@@ -2507,7 +2507,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={statusBarStyle} backgroundColor={theme.background} />
+      <StatusBar barStyle={statusBarStyle} />
 
       {/* HEADER */}
       <View style={styles.header}>

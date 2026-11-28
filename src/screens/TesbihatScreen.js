@@ -949,7 +949,7 @@ export default function TesbihatScreen({ onBack }) {
   if (!settingsLoaded) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
-        <StatusBar barStyle={barStyle} backgroundColor={theme.background} />
+        <StatusBar barStyle={barStyle} />
         <View style={styles.center}><ActivityIndicator size="large" color={theme.primary} /></View>
       </SafeAreaView>
     );
@@ -962,7 +962,7 @@ export default function TesbihatScreen({ onBack }) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle={barStyle} backgroundColor={theme.background} />
+      <StatusBar barStyle={barStyle} />
 
       {/* HEADER */}
       <Animated.View style={[styles.header, makeAnim(headerAnim, 8)]}>

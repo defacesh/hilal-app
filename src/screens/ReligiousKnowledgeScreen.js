@@ -929,7 +929,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
       style={[styles.container, { backgroundColor: theme.background }]}
       edges={['top', 'left', 'right']}
     >
-      <StatusBar barStyle={statusBarStyle} backgroundColor={theme.background} />
+      <StatusBar barStyle={statusBarStyle} />
 
       {/* HEADER */}
       <View style={styles.header}>
