@@ -1550,11 +1550,11 @@ const KerahatCard = memo(function KerahatCard({ info, theme, fontScale, highCont
       accessibilityLabel={[
         info.title,
         active
-          ? `Kerahat başladı, çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`
-          : `Kerahat vaktine ${formatMinutes(info.untilStartMinutes)} kaldı.`,
+          ? `Kerahat başladı, bitmesine ${formatMinutes(info.remainingMinutes)} kaldı.`
+          : `Kerahat başlamasına ${formatMinutes(info.untilStartMinutes)} kaldı.`,
         active
-          ? `Kerahat çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`
-          : `Başladıktan sonra çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`,
+          ? `Kerahat bitmesine ${formatMinutes(info.remainingMinutes)} kaldı.`
+          : `Başladıktan sonra bitmesine ${formatMinutes(info.remainingMinutes)} kaldı.`,
         `Başlangıç ${info.startTime}, bitiş ${info.endTime}.`,
         info.reason,
       ].join(' ')}
@@ -1573,38 +1573,87 @@ const KerahatCard = memo(function KerahatCard({ info, theme, fontScale, highCont
           <MaterialCommunityIcons name={info.icon} size={18} color={accent} />
         </View>
         <View style={styles.kerahatHeaderText}>
-          <Text style={[styles.kerahatEyebrow, { color: accent, fontSize: 9.5 * fontScale }]}>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            numberOfLines={1}
+            style={[styles.kerahatEyebrow, { color: accent, fontSize: 9.5 * fontScale }]}
+          >
             KERAHAT VAKTİ · {badge}
           </Text>
-          <Text style={[styles.kerahatTitle, { color: fg, fontSize: 13 * fontScale }]} numberOfLines={1}>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            numberOfLines={1}
+            style={[styles.kerahatTitle, { color: fg, fontSize: 13 * fontScale }]}
+          >
             {info.title}
           </Text>
         </View>
-        <Text style={[styles.kerahatClock, { color: dim, fontSize: 10.5 * fontScale }]}>
+        <Text
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          numberOfLines={1}
+          style={[styles.kerahatClock, { color: dim, fontSize: 10.5 * fontScale }]}
+        >
           {info.startTime}–{info.endTime}
         </Text>
       </View>
 
       <View style={styles.kerahatBody}>
         <View style={styles.kerahatCountdown}>
-          <Text style={[styles.kerahatBig, { color: accent, fontSize: 23 * fontScale }]} numberOfLines={1}>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            numberOfLines={1}
+            style={[styles.kerahatBig, { color: accent, fontSize: 23 * fontScale }]}
+          >
             {countdownText}
           </Text>
-          <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>
-            {active ? 'Kerahat çıkmasına kalan' : 'Kerahat vaktine kalan'}
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            numberOfLines={1}
+            style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}
+          >
+            {active ? 'Kerahat bitmesine kalan' : 'Kerahat başlamasına kalan'}
           </Text>
         </View>
         <View style={[styles.kerahatDivider, { backgroundColor: highContrast ? '#FFFFFF' : `${accent}40` }]} />
         <View style={styles.kerahatDetails}>
           <View style={styles.kerahatDetailRow}>
-            <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>Vaktine</Text>
-            <Text style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900' }}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              numberOfLines={1}
+              style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700', flexShrink: 1, minWidth: 0 }}
+            >
+              Başlamasına
+            </Text>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              numberOfLines={1}
+              style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900', flexShrink: 1, minWidth: 0 }}
+            >
               {active ? 'Başladı' : formatBigDuration(info.untilStartMinutes)}
             </Text>
           </View>
           <View style={styles.kerahatDetailRow}>
-            <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>Çıkmasına</Text>
-            <Text style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900' }}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              numberOfLines={1}
+              style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700', flexShrink: 1, minWidth: 0 }}
+            >
+              Bitmesine
+            </Text>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              numberOfLines={1}
+              style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900', flexShrink: 1, minWidth: 0 }}
+            >
               {formatBigDuration(info.remainingMinutes)}
             </Text>
           </View>
@@ -1624,7 +1673,9 @@ const KerahatCard = memo(function KerahatCard({ info, theme, fontScale, highCont
       ) : null}
 
       <Text
-        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        numberOfLines={2}
         style={{
           color: dim, fontSize: 10.5 * fontScale,
           fontWeight: highContrast ? '700' : '500',
