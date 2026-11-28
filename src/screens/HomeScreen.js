@@ -1721,7 +1721,9 @@ const PrayerStrip = memo(function PrayerStrip({
   viewStyle = 'grid', completions, onToggleCompletion,
 }) {
   const { width: windowWidth } = useWindowDimensions();
-  const [stripW, setStripW] = useState(0);
+  // İlk render'da 6 kartın tek satıra sıkışmaması için genişliği yaklaşık olarak başlat.
+  // Gerçek genişlik onLayout ile güncellenir.
+  const [stripW, setStripW] = useState(() => Math.max(0, windowWidth - 36));
   const GAP = 8;
   const COMPACT_GAP = 6;
 
@@ -1903,9 +1905,14 @@ const PrayerStrip = memo(function PrayerStrip({
                 >
                   {p.name}
                 </Text>
-                <Text style={[styles.prayerCompactTime, {
-                  color: fg, fontSize: 12 * fontScale,
-                }]}>
+                <Text
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  numberOfLines={1}
+                  style={[styles.prayerCompactTime, {
+                    color: fg, fontSize: 12 * fontScale,
+                  }]}
+                >
                   {p.time}
                 </Text>
                 <View style={[styles.prayerCompactDot, {
@@ -1925,9 +1932,10 @@ const PrayerStrip = memo(function PrayerStrip({
     );
   }
 
-  const columns = stripW > 0
-    ? (stripW >= 560 ? 6 : stripW >= 300 ? 3 : 2)
-    : (windowWidth >= 900 ? 6 : 3);
+  // "Izgara (3×2)" seçeneği her ekranda aynı düzeni vermeli. Genişliğe göre
+  // 2/3/6 sütun arasında geçiş yapmak dar telefonda 2×3, tablette 6×1
+  // görünüme yol açıyordu. Yalnızca çok dar ekranlarda 2 sütuna düşürüyoruz.
+  const columns = stripW > 0 && stripW < 240 ? 2 : 3;
   const roomy = columns < 6;
   const cellWidth = stripW > 0
     ? Math.floor((stripW - GAP * (columns - 1)) / columns)
