@@ -9,7 +9,6 @@ import {
   ScrollView,
   Pressable,
   Modal,
-  AccessibilityInfo,
   StatusBar,
   ActivityIndicator,
   RefreshControl,
@@ -21,6 +20,7 @@ import {
   AppState,
 } from 'react-native';
 import { AppText as Text } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -30,7 +30,12 @@ import {
   useReadingFontScale,
   useGlobalHaptic,
   useReadingMode,
+  DEFAULT_WIDGETS_CONFIG,
 } from '../store/useAppStore';
+import { RADIUS, SPACING, softShadow } from '../theme/ui';
+import { useBottomNavReserve } from '../hooks/useBottomNavReserve';
+import { useReducedMotion as useReduceMotion } from '../hooks/useMotion';
+import { EASE, MOTION } from '../theme/motion';
 import {
   preloadHomeData, getActiveVakitSlot,
 } from '../services/homePreloader';
@@ -73,10 +78,40 @@ const hapticImpact = (style = 'light') => {
 
 const IS_WEB = Platform.OS === 'web';
 const USE_NATIVE = !IS_WEB;
+// Web'de içerideki paylaş/yenile düğmeleriyle iç içe <button> oluşmasın.
+const HeroSurface = IS_WEB ? View : PressableScale;
+
+/** Tema hex renklerinden web/native için güvenli rgba üretir. */
+const withAlpha = (color, alpha) => {
+  const hex = String(color || '').replace('#', '').trim();
+  const full = hex.length === 3
+    ? hex.split('').map((char) => char + char).join('')
+    : hex;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return `rgba(255, 255, 255, ${alpha})`;
+  const value = parseInt(full, 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+};
+
+const CALCULATION_SHORT_LABELS = {
+  1: 'Karachi',
+  2: 'ISNA',
+  3: 'MWL',
+  4: 'Makkah',
+  5: 'Mısır',
+  13: 'Diyanet',
+};
+
+const getCalculationLabel = (method, source) => {
+  if (source === 'aladhan') return CALCULATION_SHORT_LABELS[Number(method)] || 'Aladhan';
+  if (source === 'diyanet' || Number(method) === 13) return 'Diyanet';
+  return CALCULATION_SHORT_LABELS[Number(method)] || 'Diyanet';
+};
 
 const FOCUS_RING = {
   outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2, outlineColor: '#3B82F6',
 };
+
+const STICKY_BAR_HEIGHT = 56;
 
 const TouchableOpacity = memo(forwardRef(function TouchableOpacity({
   activeOpacity = 0.7, style, disabled, hitSlop, children, ...rest
@@ -99,19 +134,6 @@ const TouchableOpacity = memo(forwardRef(function TouchableOpacity({
     </Pressable>
   );
 }));
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((v) => { if (alive) setReduce(!!v); })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => setReduce(!!v));
-    return () => { alive = false; sub?.remove?.(); };
-  }, []);
-  return reduce;
-}
 
 function useNetworkOffline() {
   const [isOffline, setIsOffline] = useState(false);
@@ -190,15 +212,6 @@ async function shareText(message) {
     return 'failed';
   }
 }
-
-const SPACING = Object.freeze({ xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 });
-const RADIUS = Object.freeze({ sm: 10, md: 14, lg: 18, xl: 22, xxl: 26, hero: 28 });
-
-const DEFAULT_WIDGETS_CONFIG = Object.freeze({
-  showVerseCard: true, showDuaCard: true, showEsmaCard: true,
-  showProgressTrack: true, showKerahatWarning: true,
-  notificationsEnabled: true, reminderBeforeMinutes: 15,
-});
 
 const FONT_SCALES = [1.0, 1.15, 1.3];
 const FONT_LABELS = ['Aa', 'Aa+', 'Aa++'];
@@ -291,6 +304,42 @@ const formatMinutesShort = (minutes) => {
   return `${total} dk`;
 };
 
+const formatBigDuration = (minutes) => {
+  const total = Math.max(0, Math.ceil(minutes));
+  if (total <= 1) return '<1 dk';
+  if (total >= 60) {
+    const h = Math.floor(total / 60), r = total % 60;
+    return r === 0 ? `${h} sa` : `${h} sa ${r} dk`;
+  }
+  return `${total} dk`;
+};
+
+const formatClock = (d) =>
+  d ? d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+
+const KERAHA_LOOKAHEAD_MINUTES = 60;
+
+const KERAHA_WINDOWS = [
+  {
+    key: 'sunrise', prayerId: 'sunrise', duration: 45,
+    title: 'Güneş doğuşu kerahatı',
+    reason: 'Güneş doğuşu çevresinde nafile namaz kılmak mekruhtur; bu süreçte nafileye ara veriniz.',
+    icon: 'weather-sunrise',
+  },
+  {
+    key: 'zeval', prayerId: 'dhuhr', offsetMinutes: -15, duration: 10,
+    title: 'Zeval kerahatı',
+    reason: 'Zeval vakti çevresinde namaz kılmak mekruhtur; öğle ezanını bekleyiniz.',
+    icon: 'weather-sunny',
+  },
+  {
+    key: 'maghrib', prayerId: 'maghrib', duration: 45,
+    title: 'Güneş batışı kerahatı',
+    reason: 'Güneş batışı çevresinde nafile namaz kılmak mekruhtur; akşam ezanını bekleyiniz.',
+    icon: 'weather-sunset',
+  },
+];
+
 const dateLabel = (d) =>
   d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -350,31 +399,49 @@ function getPreviousPrayerDate(prayers, now) {
 }
 
 function getKerahatInfo(prayers, now) {
-  const find = (id) => prayers.find((p) => p.id === id);
-  const sunrise = toDate(find('sunrise')?.time, now);
-  const maghrib = toDate(find('maghrib')?.time, now);
-  const dhuhr = toDate(find('dhuhr')?.time, now);
-  const zeval = dhuhr ? new Date(dhuhr.getTime() - 15 * 60 * 1000) : null;
+  // Kart yalnızca kerahat başlamadan önceki son 60 dakikada ve kerahat sürerken görünür.
+  const windows = [];
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset += 1) {
+    for (const def of KERAHA_WINDOWS) {
+      const prayer = prayers.find((p) => p.id === def.prayerId);
+      let start = toDate(prayer?.time, now, dayOffset);
+      if (!start) continue;
+      if (def.offsetMinutes) start = new Date(start.getTime() + def.offsetMinutes * 60000);
+      const end = new Date(start.getTime() + def.duration * 60000);
+      windows.push({ ...def, start, end, dayOffset });
+    }
+  }
+  windows.sort((a, b) => a.start.getTime() - b.start.getTime());
 
-  const window = (target, duration, reason) => {
-    if (!target) return null;
-    const elapsed = now.getTime() - target.getTime();
-    const ms = duration * 60 * 1000;
-    if (elapsed < 0 || elapsed >= ms) return null;
-    const endsAt = new Date(target.getTime() + ms);
+  const decorate = (w, status) => {
+    const totalMs = w.end.getTime() - w.start.getTime();
+    const untilStartMs = w.start.getTime() - now.getTime();
+    const untilEndMs = w.end.getTime() - now.getTime();
     return {
-      reason, endsAt,
-      remainingMinutes: Math.ceil((endsAt.getTime() - now.getTime()) / 60000),
-      progress: Math.min(1, elapsed / ms),
+      status,
+      title: w.title,
+      reason: w.reason,
+      icon: w.icon,
+      startTime: formatClock(w.start),
+      endTime: formatClock(w.end),
+      totalMinutes: w.duration,
+      untilStartMinutes: Math.max(0, untilStartMs / 60000),
+      remainingMinutes: Math.max(0, untilEndMs / 60000),
+      progress: status === 'active'
+        ? Math.min(1, Math.max(0, (now.getTime() - w.start.getTime()) / totalMs))
+        : 0,
+      tomorrow: w.dayOffset === 1,
     };
   };
 
-  return (
-    window(sunrise, 45, 'Güneş doğuşu çevresinde nafile namaz konusunda dikkatli olun.') ||
-    window(zeval, 10, 'Zeval vakti çevresinde namaz vakti konusunda dikkatli olun.') ||
-    window(maghrib, 45, 'Güneş batışı çevresinde nafile namaz konusunda dikkatli olun.') ||
-    null
-  );
+  const active = windows.find((w) => now >= w.start && now < w.end);
+  if (active) return decorate(active, 'active');
+
+  const upcoming = windows.find((w) => {
+    const untilStart = w.start.getTime() - now.getTime();
+    return untilStart > 0 && untilStart <= KERAHA_LOOKAHEAD_MINUTES * 60000;
+  });
+  return upcoming ? decorate(upcoming, 'upcoming') : null;
 }
 
 function buildNotificationPayload(times, tomorrowImsak) {
@@ -409,21 +476,20 @@ function useAlignedClock(periodMs, active = true) {
     if (!active) return undefined;
     let timer = null;
     let stopped = false;
+    const tick = () => {
+      if (stopped) return;
+      setNow(new Date());
+      schedule();
+    };
     const schedule = () => {
       clearTimeout(timer);
       const delay = periodMs - (Date.now() % periodMs) + 20;
-      timer = setTimeout(() => {
-        if (stopped) return;
-        setNow(new Date());
-        schedule();
-      }, delay);
+      timer = setTimeout(tick, delay);
     };
-    setNow(new Date());
     schedule();
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
-        setNow(new Date());
-        schedule();
+        tick();
       } else {
         clearTimeout(timer);
       }
@@ -445,10 +511,10 @@ function useSecondClock(active = true) {
   return useAlignedClock(1000, active);
 }
 
-function useStaggeredEntrance(count, { delay = 0, duration = 400, stagger = 70, start = true } = {}) {
-  const values = useRef(
+function useStaggeredEntrance(count, { delay = 0, duration = MOTION.slow, stagger = MOTION.stagger, start = true } = {}) {
+  const [values] = useState(() =>
     Array.from({ length: count }, () => new Animated.Value(0)),
-  ).current;
+  );
   const reduce = useReduceMotion();
 
   useEffect(() => {
@@ -463,7 +529,7 @@ function useStaggeredEntrance(count, { delay = 0, duration = 400, stagger = 70, 
         toValue: 1,
         duration,
         delay: delay + i * stagger,
-        easing: Easing.out(Easing.cubic),
+        easing: EASE.standard,
         useNativeDriver: USE_NATIVE,
       }),
     );
@@ -478,49 +544,6 @@ function useStaggeredEntrance(count, { delay = 0, duration = 400, stagger = 70, 
     }],
   }));
 }
-
-const PressableScale = memo(function PressableScale({
-  onPress, onLongPress, children, style, containerStyle,
-  scaleTo = 0.96, disabled, accessibilityLabel, accessibilityHint,
-  accessibilityRole = 'button', haptic = 'light',
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = useCallback(() => {
-    Animated.spring(scale, { toValue: scaleTo, useNativeDriver: USE_NATIVE, speed: 60, bounciness: 5 }).start();
-  }, [scale, scaleTo]);
-  const pressOut = useCallback(() => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: USE_NATIVE, speed: 60, bounciness: 5 }).start();
-  }, [scale]);
-  const handlePress = useCallback((e) => {
-    if (haptic) hapticImpact(haptic);
-    onPress?.(e);
-  }, [onPress, haptic]);
-  const handleLongPress = useCallback((e) => {
-    if (!onLongPress) return;
-    hapticImpact('medium');
-    onLongPress(e);
-  }, [onLongPress]);
-
-  return (
-    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={handlePress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        onLongPress={onLongPress ? handleLongPress : undefined}
-        delayLongPress={400}
-        disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-});
 
 const Reveal = memo(function Reveal({ animStyle, children, style }) {
   return (
@@ -603,7 +626,7 @@ const IslamicDecor = memo(function IslamicDecor({ color }) {
 });
 
 const AnimatedDot = memo(function AnimatedDot({ delay, theme }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const [a] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
       Animated.delay(delay),
@@ -624,7 +647,7 @@ const AnimatedDot = memo(function AnimatedDot({ delay, theme }) {
 });
 
 const RotatingOrnament = memo(function RotatingOrnament({ color }) {
-  const rot = useRef(new Animated.Value(0)).current;
+  const [rot] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
   useEffect(() => {
     if (reduce) return undefined;
@@ -663,7 +686,7 @@ const RotatingOrnament = memo(function RotatingOrnament({ color }) {
 });
 
 const LoadingScreen = memo(function LoadingScreen({ theme, subtitle, highContrast }) {
-  const fade = useRef(new Animated.Value(0)).current;
+  const [fade] = useState(() => new Animated.Value(0));
   const isDark = theme.mode === 'dark' || theme.mode === 'oled' || highContrast;
   useEffect(() => {
     Animated.timing(fade, {
@@ -696,7 +719,7 @@ const LoadingScreen = memo(function LoadingScreen({ theme, subtitle, highContras
           بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
         </Text>
         <Text style={[styles.loadingSubtitle, { color: theme.textDim, fontWeight: highContrast ? '700' : '500' }]}>
-          Rahman ve Rahîm olan{'\n'}Allah'ın adıyla
+          Rahman ve Rahîm olan{'\n'}Allah’ın adıyla
         </Text>
         <View style={[styles.loadingDivider, { backgroundColor: theme.border }]} />
         <View style={{ flexDirection: 'row' }}>
@@ -785,7 +808,7 @@ const SegmentedCountdown = memo(function SegmentedCountdown({
 });
 
 const HeroPulse = memo(function HeroPulse({ color }) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
   useEffect(() => {
     if (reduce) return undefined;
@@ -808,7 +831,7 @@ const HeroPulse = memo(function HeroPulse({ color }) {
 const NextPrayerIcon = memo(function NextPrayerIcon({
   icon, approaching, theme, size, containerSize, highContrast,
 }) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
 
   useEffect(() => {
@@ -869,24 +892,29 @@ const ProgressBar = memo(function ProgressBar({ from, to, now, theme }) {
    ================================================================ */
 const SimpleHero = memo(function SimpleHero({
   theme, fontScale, formattedDate, nextPrayer, now, isOffline,
-  refreshing, onRefresh, onShare, onLongPress, highContrast,
+  refreshing, onRefresh, onShare, onLongPress, highContrast, kerahatInfo,
 }) {
   const minutesLeft = nextPrayer?.date
     ? Math.max(0, (nextPrayer.date.getTime() - now.getTime()) / 60000)
     : null;
   const isApproaching = minutesLeft !== null && minutesLeft > 0 && minutesLeft < APPROACHING_MINUTES;
+  const statusLabel = kerahatInfo
+    ? (kerahatInfo.status === 'active' ? 'Kerahat vakti' : 'Kerahat yaklaşıyor')
+    : 'Vakitler güncel';
+  const statusIcon = kerahatInfo ? 'alert-circle-outline' : 'checkmark-circle-outline';
+  const heroSurfaceProps = IS_WEB ? {} : {
+    onPress: onLongPress,
+    onLongPress,
+    haptic: 'light',
+    accessibilityRole: 'button',
+    accessibilityLabel: nextPrayer
+      ? `Sıradaki namaz ${nextPrayer.name}, saat ${nextPrayer.time}, ${formatMinutes(minutesLeft)} kaldı`
+      : 'Vakit bilgisi',
+  };
 
   return (
-    <PressableScale
-      onPress={onLongPress}
-      onLongPress={onLongPress}
-      haptic="light"
-      accessibilityRole="button"
-      accessibilityLabel={
-        nextPrayer
-          ? `Sıradaki namaz ${nextPrayer.name}, saat ${nextPrayer.time}, ${formatMinutes(minutesLeft)} kaldı`
-          : 'Vakit bilgisi'
-      }
+    <HeroSurface
+      {...heroSurfaceProps}
       style={[
         styles.simpleHero,
         {
@@ -921,7 +949,10 @@ const SimpleHero = memo(function SimpleHero({
             </Text>
           </View>
         ) : (
-          <Text style={[styles.simpleHeroDate, { color: theme.textDim, fontSize: 11.5 * fontScale }]}>
+          <Text
+            numberOfLines={2}
+            style={[styles.simpleHeroDate, { color: theme.textDim, fontSize: 11 * fontScale }]}
+          >
             {formattedDate}
           </Text>
         )}
@@ -944,28 +975,28 @@ const SimpleHero = memo(function SimpleHero({
         </Text>
       </View>
 
-      {minutesLeft !== null ? (
-        <View
-          style={[
-            styles.simpleHeroRemainingBox,
-            {
-              backgroundColor: highContrast
-                ? '#000000'
-                : (isApproaching ? `${theme.primary}22` : `${theme.primary}12`),
-              borderColor: isApproaching ? theme.primary : `${theme.primary}30`,
-              borderWidth: highContrast ? 2 : 1,
-            },
-          ]}
+      <View
+        style={[
+          styles.simpleHeroRemainingBox,
+          {
+            backgroundColor: highContrast
+              ? '#000000'
+              : (isApproaching ? `${theme.primary}22` : `${theme.primary}12`),
+            borderColor: isApproaching ? theme.primary : `${theme.primary}30`,
+            borderWidth: highContrast ? 2 : 1,
+          },
+        ]}
+      >
+        <Ionicons name={statusIcon} size={17 * fontScale} color={theme.primary} />
+        <Text
+          style={[styles.simpleHeroRemainingText, {
+            color: theme.text, fontSize: 13.5 * fontScale, flexShrink: 1,
+          }]}
+          numberOfLines={1}
         >
-          <Ionicons name="time-outline" size={18 * fontScale} color={theme.primary} />
-          <Text
-            style={[styles.simpleHeroRemainingText, { color: theme.text, fontSize: 15 * fontScale }]}
-            numberOfLines={1}
-          >
-            {formatMinutes(minutesLeft)} kaldı
-          </Text>
-        </View>
-      ) : null}
+          {statusLabel}
+        </Text>
+      </View>
 
       <View style={[styles.simpleHeroFooter, { borderTopColor: theme.border }]}>
         <TouchableOpacity
@@ -995,7 +1026,7 @@ const SimpleHero = memo(function SimpleHero({
           </Text>
         </TouchableOpacity>
       </View>
-    </PressableScale>
+    </HeroSurface>
   );
 });
 
@@ -1120,24 +1151,76 @@ const SimplePrayerList = memo(function SimplePrayerList({
 const Hero = memo(function Hero({
   theme, compact, fontScale, isOffline, formattedDate,
   nextPrayer, previousPrayerDate, now, refreshing, showProgress,
-  showCountdown, onRefresh, onShare, onLongPress, onLayout, highContrast,
+  showCountdown, onRefresh, onShare, onLongPress, onLayout, highContrast, kerahatInfo,
+  calculationLabel, refreshNote,
 }) {
   const minutesUntilNext = nextPrayer?.date
     ? Math.max(0, (nextPrayer.date.getTime() - now.getTime()) / 60000)
     : null;
   const isApproaching = minutesUntilNext !== null
     && minutesUntilNext > 0 && minutesUntilNext < APPROACHING_MINUTES;
+  const statusLabel = kerahatInfo
+    ? (kerahatInfo.status === 'active' ? 'Kerahat vakti' : 'Kerahat yaklaşıyor')
+    : 'Vakitler güncel';
+  const statusIcon = kerahatInfo ? 'alert-circle-outline' : 'checkmark-circle-outline';
+  const heroSurfaceProps = IS_WEB ? {} : {
+    onPress: onLongPress,
+    onLongPress,
+    haptic: null,
+    containerStyle: { borderRadius: RADIUS.hero },
+  };
+
+  const reduceMotion = useReduceMotion();
+  const [refreshSpin] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!refreshing || reduceMotion) {
+      refreshSpin.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(Animated.timing(refreshSpin, {
+      toValue: 1,
+      duration: 900,
+      easing: Easing.linear,
+      useNativeDriver: USE_NATIVE,
+    }));
+    loop.start();
+    return () => {
+      loop.stop();
+      refreshSpin.setValue(0);
+    };
+  }, [refreshing, reduceMotion, refreshSpin]);
+
+  const refreshRotate = refreshSpin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+  const footerStatus = refreshing
+    ? 'Güncelleniyor...'
+    : (refreshNote === 'justUpdated' ? 'Az önce güncellendi' : statusLabel);
+  const heroBtnStyle = (state) => [
+    styles.heroIconBtn,
+    {
+      borderColor: state.hovered && !highContrast ? `${theme.primary}66` : theme.border,
+      backgroundColor: state.hovered
+        ? (highContrast ? '#000000' : withAlpha(theme.primary, 0.12))
+        : theme.background,
+      borderWidth: highContrast ? 2 : 1,
+    },
+    IS_WEB && {
+      transitionProperty: 'background-color, border-color, opacity, transform',
+      transitionDuration: '160ms',
+      transitionTimingFunction: 'ease',
+    },
+  ];
 
   const iconSize = compact ? 26 : 30;
   const containerSize = compact ? 52 : 58;
 
   return (
     <View onLayout={onLayout} style={[styles.heroShadowContainer, SHADOW_SM, { shadowColor: highContrast ? '#FFFFFF' : theme.text }]}>
-      <PressableScale
-        onPress={onLongPress}
-        onLongPress={onLongPress}
-        haptic={null}
-        containerStyle={{ borderRadius: RADIUS.hero }}
+      <HeroSurface
+        {...heroSurfaceProps}
         style={[styles.hero, {
           backgroundColor: theme.surface,
           borderColor: isApproaching ? (highContrast ? '#FFFF00' : `${theme.primary}66`) : theme.border,
@@ -1174,9 +1257,14 @@ const Hero = memo(function Hero({
             borderWidth: highContrast ? 1.5 : 1,
           }]}>
             <Ionicons name="calendar-clear-outline" size={12} color={theme.primary} />
-            <Text style={[styles.heroDateBadge, {
-              color: theme.textDim, fontWeight: highContrast ? '800' : '700',
-            }]} numberOfLines={1}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+              numberOfLines={1}
+              style={[styles.heroDateBadge, {
+                color: theme.textDim, fontWeight: highContrast ? '800' : '700',
+              }]}
+            >
               {formattedDate}
             </Text>
           </View>
@@ -1220,7 +1308,7 @@ const Hero = memo(function Hero({
                 highContrast={highContrast}
               />
             ) : null}
-            <View style={{ flexShrink: 1, alignItems: 'center' }}>
+            <View style={styles.heroNameTextBlock}>
               <Text
                 accessibilityRole="header"
                 style={[styles.heroTitle, {
@@ -1234,13 +1322,19 @@ const Hero = memo(function Hero({
               >
                 {nextPrayer?.name ?? '—'}
               </Text>
-              <Text style={[styles.heroTime, {
-                fontSize: 16 * fontScale,
-                color: theme.primary,
-                fontWeight: highContrast ? '900' : '800',
+              <View style={[styles.heroTimePill, {
+                backgroundColor: highContrast ? '#000000' : withAlpha(theme.primary, 0.14),
+                borderColor: highContrast ? '#FFFF00' : 'transparent',
+                borderWidth: highContrast ? 1 : 0,
               }]}>
-                {nextPrayer?.time ?? '--:--'}
-              </Text>
+                <Text style={[styles.heroTime, {
+                  fontSize: 15 * fontScale,
+                  color: highContrast ? '#FFFF00' : theme.primary,
+                  fontWeight: highContrast ? '900' : '800',
+                }]}>
+                  {nextPrayer?.time ?? '--:--'}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -1267,49 +1361,55 @@ const Hero = memo(function Hero({
           </View>
         ) : null}
 
-        <View style={[styles.heroFooter, {
-          borderTopColor: theme.border,
-          borderTopWidth: highContrast ? 2 : StyleSheet.hairlineWidth,
-        }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-            <Ionicons name="time-outline" size={14} color={theme.primary} />
+        <View style={styles.heroFooter}>
+          <View style={styles.heroFooterStatus}>
+            <Ionicons
+              name={refreshing ? 'refresh-outline' : statusIcon}
+              size={14}
+              color={theme.primary}
+            />
             <Text style={[styles.heroFooterRemaining, {
               color: theme.textDim, fontWeight: highContrast ? '800' : '700',
             }]} numberOfLines={1}>
-              {minutesUntilNext !== null ? `${formatMinutes(minutesUntilNext)} kaldı` : 'Vakitler güncel'}
+              {footerStatus}
             </Text>
+            {!refreshing && refreshNote !== 'justUpdated' && calculationLabel ? (
+              <Text style={[styles.heroFooterMethod, {
+                color: highContrast ? theme.text : (theme.textMuted || theme.textDim),
+              }]} numberOfLines={1}>
+                · {calculationLabel}
+              </Text>
+            ) : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <PressableScale
               onPress={onShare}
               accessibilityLabel="Vakitleri paylaş"
               haptic="light"
-              style={[styles.heroIconBtn, {
-                borderColor: theme.border,
-                backgroundColor: theme.background,
-                borderWidth: highContrast ? 2 : 1,
-              }]}
+              scaleTo={0.94}
+              style={heroBtnStyle}
             >
               <Ionicons name="share-outline" size={16} color={theme.primary} />
             </PressableScale>
             <PressableScale
               onPress={onRefresh}
               disabled={refreshing}
-              accessibilityLabel="Yenile"
+              accessibilityLabel={refreshing ? 'Yenileniyor' : 'Yenile'}
               haptic="medium"
-              style={[styles.heroIconBtn, {
-                borderColor: theme.border,
-                backgroundColor: theme.background,
-                borderWidth: highContrast ? 2 : 1,
-              }]}
+              scaleTo={0.94}
+              style={heroBtnStyle}
             >
-              {refreshing
+              {refreshing && reduceMotion
                 ? <ActivityIndicator color={theme.primary} size="small" />
-                : <Ionicons name="refresh" size={16} color={theme.primary} />}
+                : (
+                  <Animated.View style={{ transform: [{ rotate: refreshRotate }] }}>
+                    <Ionicons name="refresh" size={16} color={theme.primary} />
+                  </Animated.View>
+                )}
             </PressableScale>
           </View>
         </View>
-      </PressableScale>
+      </HeroSurface>
     </View>
   );
 });
@@ -1324,7 +1424,7 @@ const StickyMiniHero = memo(function StickyMiniHero({
     [nextPrayer?.date, live],
   );
 
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const pressIn = () => Animated.spring(scale, {
     toValue: 0.97, useNativeDriver: USE_NATIVE, speed: 60, bounciness: 4,
   }).start();
@@ -1337,7 +1437,9 @@ const StickyMiniHero = memo(function StickyMiniHero({
       style={[
         styles.stickyMini,
         {
-          backgroundColor: theme.surface,
+          backgroundColor: highContrast
+            ? theme.surface
+            : withAlpha(theme.surface || theme.background, 0.9),
           borderBottomColor: theme.border,
           borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth,
           paddingTop: topInset,
@@ -1349,6 +1451,9 @@ const StickyMiniHero = memo(function StickyMiniHero({
             }),
           }],
           shadowColor: highContrast ? '#FFFFFF' : theme.text,
+          ...(IS_WEB && !highContrast
+            ? { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }
+            : null),
         },
       ]}
     >
@@ -1413,6 +1518,109 @@ const StickyMiniHero = memo(function StickyMiniHero({
   );
 });
 
+const KerahatCard = memo(function KerahatCard({ info, theme, fontScale, highContrast }) {
+  const active = info.status === 'active';
+  const accent = highContrast ? '#FFEB3B' : (theme.isLight ? '#B45309' : '#FBBF24');
+  const bg = highContrast ? '#121212' : (theme.isLight ? '#FFF7ED' : `${accent}18`);
+  const fg = highContrast ? '#FFFFFF' : theme.text;
+  const dim = highContrast ? '#E0E0E0' : theme.textDim;
+  const countdownText = formatBigDuration(
+    active ? info.remainingMinutes : info.untilStartMinutes,
+  );
+  const badge = active ? 'ŞU ANDA' : (info.tomorrow ? 'YARIN' : 'YAKLAŞIYOR');
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={[
+        info.title,
+        active
+          ? `Kerahat başladı, çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`
+          : `Kerahat vaktine ${formatMinutes(info.untilStartMinutes)} kaldı.`,
+        active
+          ? `Kerahat çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`
+          : `Başladıktan sonra çıkmasına ${formatMinutes(info.remainingMinutes)} kaldı.`,
+        `Başlangıç ${info.startTime}, bitiş ${info.endTime}.`,
+        info.reason,
+      ].join(' ')}
+      style={[
+        styles.kerahatCard,
+        {
+          backgroundColor: bg,
+          borderColor: highContrast ? '#FFFFFF' : `${accent}66`,
+          borderWidth: highContrast ? 2 : 1,
+          ...softShadow(highContrast),
+        },
+      ]}
+    >
+      <View style={styles.kerahatHeader}>
+        <View style={[styles.kerahatIconWrap, { backgroundColor: `${accent}2E` }]}>
+          <MaterialCommunityIcons name={info.icon} size={18} color={accent} />
+        </View>
+        <View style={styles.kerahatHeaderText}>
+          <Text style={[styles.kerahatEyebrow, { color: accent, fontSize: 9.5 * fontScale }]}>
+            KERAHA VAKTİ · {badge}
+          </Text>
+          <Text style={[styles.kerahatTitle, { color: fg, fontSize: 13 * fontScale }]} numberOfLines={1}>
+            {info.title}
+          </Text>
+        </View>
+        <Text style={[styles.kerahatClock, { color: dim, fontSize: 10.5 * fontScale }]}>
+          {info.startTime}–{info.endTime}
+        </Text>
+      </View>
+
+      <View style={styles.kerahatBody}>
+        <View style={styles.kerahatCountdown}>
+          <Text style={[styles.kerahatBig, { color: accent, fontSize: 23 * fontScale }]} numberOfLines={1}>
+            {countdownText}
+          </Text>
+          <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>
+            {active ? 'Kerahat çıkmasına kalan' : 'Kerahat vaktine kalan'}
+          </Text>
+        </View>
+        <View style={[styles.kerahatDivider, { backgroundColor: highContrast ? '#FFFFFF' : `${accent}40` }]} />
+        <View style={styles.kerahatDetails}>
+          <View style={styles.kerahatDetailRow}>
+            <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>Vaktine</Text>
+            <Text style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900' }}>
+              {active ? 'Başladı' : formatBigDuration(info.untilStartMinutes)}
+            </Text>
+          </View>
+          <View style={styles.kerahatDetailRow}>
+            <Text style={{ color: dim, fontSize: 10 * fontScale, fontWeight: '700' }}>Çıkmasına</Text>
+            <Text style={{ color: fg, fontSize: 11 * fontScale, fontWeight: '900' }}>
+              {formatBigDuration(info.remainingMinutes)}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {active ? (
+        <View
+          accessibilityLabel={`Kerahat süresinin yüzde ${Math.round(info.progress * 100)} kadarı geçti`}
+          style={[styles.kerahatProgressTrack, { backgroundColor: highContrast ? '#FFFFFF' : `${accent}33` }]}
+        >
+          <View style={[styles.kerahatProgressFill, {
+            width: `${Math.round(info.progress * 100)}%`,
+            backgroundColor: accent,
+          }]} />
+        </View>
+      ) : null}
+
+      <Text
+        numberOfLines={1}
+        style={{
+          color: dim, fontSize: 10.5 * fontScale,
+          fontWeight: highContrast ? '700' : '500',
+        }}
+      >
+        {info.reason}
+      </Text>
+    </View>
+  );
+});
+
 const InfoAlert = memo(function InfoAlert({
   error, kerahatInfo, notice, onDismissNotice, onRetry, theme, fontScale, highContrast,
 }) {
@@ -1449,31 +1657,12 @@ const InfoAlert = memo(function InfoAlert({
 
   if (kerahatInfo) {
     return (
-      <View accessibilityLiveRegion="polite" style={[styles.alert, {
-        backgroundColor: highContrast ? '#121212' : (theme.primaryGlow || `${theme.primary}18`),
-        borderColor: theme.border,
-        borderWidth: highContrast ? 2 : 1,
-      }]}>
-        <MaterialCommunityIcons name="weather-sunset" size={22} color={theme.primary} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: theme.text, fontSize: 12.5 * fontScale, fontWeight: '900' }}>
-            Kerahat · {formatMinutesShort(kerahatInfo.remainingMinutes)} kaldı
-          </Text>
-          <View style={[styles.kerahatProgressTrack, { backgroundColor: theme.border }]}>
-            <View style={[styles.kerahatProgressFill, {
-              width: `${kerahatInfo.progress * 100}%`,
-              backgroundColor: theme.primary,
-            }]} />
-          </View>
-          <Text style={{
-            color: theme.textDim, fontSize: 11.5 * fontScale,
-            marginTop: 6, lineHeight: 16 * fontScale,
-            fontWeight: highContrast ? '700' : '500',
-          }}>
-            {kerahatInfo.reason}
-          </Text>
-        </View>
-      </View>
+      <KerahatCard
+        info={kerahatInfo}
+        theme={theme}
+        fontScale={fontScale}
+        highContrast={highContrast}
+      />
     );
   }
 
@@ -1509,11 +1698,11 @@ const InfoAlert = memo(function InfoAlert({
 });
 
 const AnimatedPrayerCard = memo(function AnimatedPrayerCard({ active, children }) {
-  const scale = useRef(new Animated.Value(active ? 1.03 : 1)).current;
+  const [scale] = useState(() => new Animated.Value(active ? 1.02 : 1));
 
   useEffect(() => {
     Animated.spring(scale, {
-      toValue: active ? 1.03 : 1,
+      toValue: active ? 1.02 : 1,
       useNativeDriver: USE_NATIVE,
       speed: 40,
       bounciness: 5,
@@ -1521,172 +1710,350 @@ const AnimatedPrayerCard = memo(function AnimatedPrayerCard({ active, children }
   }, [active, scale]);
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[{ width: '100%' }, { transform: [{ scale }] }]}>
       {children}
     </Animated.View>
   );
 });
 
 const PrayerStrip = memo(function PrayerStrip({
-  prayers, tomorrowImsak, now, nextPrayer, theme, fontScale, highContrast,
+  prayers, now, nextPrayer, theme, fontScale, highContrast,
+  viewStyle = 'grid', completions, onToggleCompletion,
 }) {
-  const scrollRef = useRef(null);
+  const { width: windowWidth } = useWindowDimensions();
   const [stripW, setStripW] = useState(0);
+  const GAP = 8;
+  const COMPACT_GAP = 6;
 
-  const items = useMemo(() => {
-    const base = prayers.map((p) => ({ ...p, tomorrow: false }));
-    if (tomorrowImsak) {
-      base.push({
-        id: 'imsak-tomorrow',
-        name: 'İmsak',
-        icon: 'weather-night',
-        time: tomorrowImsak,
-        isSunrise: false,
-        tomorrow: true,
-      });
-    }
-    return base;
-  }, [prayers, tomorrowImsak]);
-
-  const baseCardWidth = useMemo(
-    () => Math.round(72 + (fontScale - 1) * 26),
-    [fontScale],
+  const items = useMemo(
+    () => prayers.map((p) => ({ ...p, tomorrow: false })),
+    [prayers],
   );
-  const STRIP_GAP = 10;
-  const fits = stripW > 0 && items.length > 0
-    && stripW >= items.length * (baseCardWidth + STRIP_GAP) - STRIP_GAP + 4;
-  const cardWidth = fits
-    ? Math.floor((stripW - 4 - (items.length - 1) * STRIP_GAP) / items.length)
-    : baseCardWidth;
 
-  useEffect(() => {
-    if (items.length === 0) return;
-    let targetIdx = -1;
-    if (nextPrayer?.tomorrow) {
-      targetIdx = items.findIndex((p) => p.id === 'imsak-tomorrow');
-    } else if (nextPrayer) {
-      targetIdx = items.findIndex((p) => p.id === nextPrayer.id);
-    }
-    if (targetIdx < 0) return;
-    const t = setTimeout(() => {
-      try {
-        scrollRef.current?.scrollTo({
-          x: Math.max(0, targetIdx * (cardWidth + 10) - 30),
-          animated: true,
-        });
-      } catch {}
-    }, 400);
-    return () => clearTimeout(t);
-  }, [nextPrayer?.id, nextPrayer?.tomorrow, items.length, cardWidth]);
+  if (items.length === 0) return null;
 
-  return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      onLayout={(e) => {
-        const w = Math.round(e.nativeEvent.layout.width);
-        setStripW((prev) => (prev === w ? prev : w));
-      }}
-      scrollEnabled={!fits}
-      showsHorizontalScrollIndicator={IS_WEB && !fits}
-      contentContainerStyle={styles.prayerStripContent}
-      nestedScrollEnabled
-    >
-      {items.map((p) => {
-        const date = toDate(p.time, now, p.tomorrow ? 1 : 0);
-        const isPassed = !p.tomorrow && date && date <= now;
-        const isNext = p.tomorrow
-          ? (nextPrayer?.tomorrow === true)
-          : (nextPrayer?.id === p.id && !nextPrayer?.tomorrow);
-        const active = isNext;
+  const measure = (e) => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    setStripW((prev) => (prev === w ? prev : w));
+  };
+  const stateOf = (p) => {
+    const date = toDate(p.time, now);
+    return {
+      isPassed: Boolean(date && date <= now),
+      isNext: Boolean(nextPrayer?.id === p.id && !nextPrayer?.tomorrow),
+      completed: Boolean(completions?.[p.id]),
+    };
+  };
+  const toggle = (p) => onToggleCompletion?.(p.id);
+  const checkLabel = (p, completed) =>
+    `${p.name}, ${p.time}. ${completed ? 'Kılındı' : 'Kılınmadı'}. Değiştirmek için dokun.`;
 
-        const cardBg = active ? theme.primary : theme.surface;
-        const cardBorder = active ? (highContrast ? '#000000' : theme.primary) : theme.border;
-        const iconBg = active
-          ? (highContrast ? '#000000' : 'rgba(255,255,255,0.22)')
-          : (highContrast ? '#000000' : (theme.primaryGlow || `${theme.primary}18`));
-        const iconColor = active ? (highContrast ? '#000000' : '#FFFFFF') : theme.primary;
-        const nameColor = active
-          ? (highContrast ? '#000000' : 'rgba(255,255,255,0.92)')
-          : (isPassed ? theme.textMuted : theme.textDim);
-        const timeColor = active
-          ? (highContrast ? '#000000' : '#FFFFFF')
-          : (isPassed ? theme.textMuted : theme.text);
-
-        return (
-          <AnimatedPrayerCard key={p.id} active={active} theme={theme} highContrast={highContrast}>
-            <View
-              style={[
-                styles.prayerCard,
-                {
-                  width: cardWidth,
-                  backgroundColor: cardBg,
-                  borderColor: cardBorder,
-                  borderWidth: highContrast ? 2 : 1,
-                  borderRadius: RADIUS.lg,
+  if (viewStyle === 'list') {
+    return (
+      <View
+        onLayout={measure}
+        style={[styles.prayerListContainer, {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+          borderWidth: highContrast ? 2 : 1,
+        }]}
+      >
+        {items.map((p, index) => {
+          const { isNext, completed } = stateOf(p);
+          const fg = isNext || completed ? theme.primary : theme.text;
+          return (
+            <React.Fragment key={p.id}>
+              <View style={[styles.prayerListRow,
+                isNext && {
+                  backgroundColor: highContrast
+                    ? '#000000'
+                    : withAlpha(theme.primary, 0.08),
                 },
-                active && styles.prayerCardActiveShadow,
-                active && { shadowColor: highContrast ? '#FFFFFF' : theme.primary },
-              ]}
-            >
-              {p.tomorrow ? (
-                <View style={[styles.tomorrowBadgeInline, {
-                  backgroundColor: active
-                    ? (highContrast ? '#000000' : 'rgba(255,255,255,0.25)')
-                    : (highContrast ? '#121212' : `${theme.primary}20`),
-                  borderWidth: highContrast ? 1 : 0,
-                  borderColor: '#FFFF00',
-                }]}>
-                  <Text style={{
-                    fontSize: 8.5 * fontScale,
-                    fontWeight: '900',
-                    color: active ? (highContrast ? '#FFFF00' : '#FFF') : theme.primary,
-                    letterSpacing: 0.5,
-                  }}>
-                    YARIN
+              ]}>
+                <View style={styles.prayerListLeft}>
+                  <View style={[styles.prayerListIcon, {
+                    backgroundColor: highContrast
+                      ? '#000000'
+                      : (isNext
+                        ? withAlpha(theme.primary, 0.18)
+                        : (theme.primaryGlow || withAlpha(theme.primary, 0.1))),
+                  }]}>
+                    <MaterialCommunityIcons name={p.icon} size={15} color={theme.primary} />
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.prayerListName, {
+                      color: fg,
+                      fontSize: 13 * fontScale,
+                      fontWeight: highContrast ? '900' : '800',
+                    }]}
+                  >
+                    {p.name}
                   </Text>
                 </View>
-              ) : null}
-              <View style={[styles.prayerCardIcon, {
-                backgroundColor: iconBg,
-                borderWidth: highContrast ? 1 : 0,
-                borderColor: theme.border,
-                borderRadius: 10,
-              }]}>
-                <MaterialCommunityIcons name={p.icon} size={16} color={iconColor} />
-              </View>
-              <Text
-                style={[styles.prayerCardName, {
-                  color: nameColor, fontSize: 10.5 * fontScale,
-                  fontWeight: highContrast ? '900' : '800',
-                }]}
-                numberOfLines={1}
-              >
-                {p.name}
-              </Text>
-              <Text style={[styles.prayerCardTime, {
-                color: timeColor, fontSize: 14 * fontScale,
-                fontWeight: '900',
-              }]}>
-                {p.time}
-              </Text>
-              {isPassed && !active ? (
-                <View style={[styles.prayerCardCheck, { backgroundColor: theme.primary }]}>
-                  <Ionicons name="checkmark" size={8} color={highContrast ? '#000000' : '#FFF'} />
+
+                {isNext ? (
+                  <View style={[styles.prayerListBadge, {
+                    backgroundColor: highContrast
+                      ? '#000000'
+                      : withAlpha(theme.primary, 0.16),
+                  }]}>
+                    <Text style={[styles.prayerListBadgeText, {
+                      color: theme.primary, fontSize: 10 * fontScale,
+                    }]}>
+                      Sıradaki
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.prayerListRight}>
+                  <Text style={[styles.prayerListTime, {
+                    color: fg, fontSize: 14 * fontScale,
+                  }]}>
+                    {p.time}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => toggle(p)}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: completed }}
+                    accessibilityLabel={checkLabel(p, completed)}
+                    style={[styles.prayerListCheck, {
+                      backgroundColor: completed ? theme.primary : 'transparent',
+                      borderColor: completed ? theme.primary : theme.border,
+                      borderWidth: highContrast ? 2 : 1,
+                    }]}
+                  >
+                    {completed ? (
+                      <Ionicons
+                        name="checkmark"
+                        size={13}
+                        color={highContrast ? '#000000' : '#FFFFFF'}
+                      />
+                    ) : null}
+                  </TouchableOpacity>
                 </View>
+              </View>
+              {index < items.length - 1 ? (
+                <View style={[styles.prayerListDivider, { backgroundColor: theme.border }]} />
               ) : null}
-              {active ? <View style={[styles.prayerCardActiveDot, {
-                backgroundColor: highContrast ? '#000000' : 'rgba(255,255,255,0.9)',
-              }]} /> : null}
-            </View>
-          </AnimatedPrayerCard>
+            </React.Fragment>
+          );
+        })}
+      </View>
+    );
+  }
+
+  if (viewStyle === 'compact') {
+    const cellWidth = stripW > 0
+      ? Math.floor((stripW - COMPACT_GAP * (items.length - 1)) / items.length)
+      : null;
+    return (
+      <View
+        onLayout={measure}
+        style={[styles.prayerCompactContent, { gap: COMPACT_GAP }]}
+      >
+        {items.map((p) => {
+          const { isNext, completed } = stateOf(p);
+          const cardBg = isNext
+            ? theme.primary
+            : (completed ? withAlpha(theme.primary, 0.12) : theme.surface);
+          const cardBorder = isNext || completed
+            ? (highContrast ? '#000000' : theme.primary)
+            : theme.border;
+          const fg = isNext
+            ? (highContrast ? '#000000' : '#FFFFFF')
+            : (completed ? theme.primary : theme.text);
+          return (
+            <TouchableOpacity
+              key={p.id}
+              onPress={() => toggle(p)}
+              activeOpacity={0.82}
+              hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: completed }}
+              accessibilityLabel={checkLabel(p, completed)}
+              style={[
+                styles.prayerCompactCell,
+                cellWidth ? { width: cellWidth } : { flex: 1 },
+              ]}
+            >
+              <View style={[styles.prayerCompactCard, {
+                backgroundColor: cardBg,
+                borderColor: cardBorder,
+                borderWidth: highContrast ? 2 : (isNext || completed ? 1 : StyleSheet.hairlineWidth),
+              }]}>
+                <View style={styles.prayerCompactIcon}>
+                  <MaterialCommunityIcons
+                    name={p.icon}
+                    size={16}
+                    color={isNext
+                      ? (highContrast ? '#000000' : '#FFFFFF')
+                      : theme.primary}
+                  />
+                </View>
+                <Text
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  numberOfLines={1}
+                  style={[styles.prayerCompactName, {
+                    color: fg, fontSize: 11 * fontScale,
+                    fontWeight: highContrast ? '900' : '800',
+                  }]}
+                >
+                  {p.name}
+                </Text>
+                <Text style={[styles.prayerCompactTime, {
+                  color: fg, fontSize: 12 * fontScale,
+                }]}>
+                  {p.time}
+                </Text>
+                <View style={[styles.prayerCompactDot, {
+                  backgroundColor: completed
+                    ? (isNext
+                      ? (highContrast ? '#000000' : '#FFFFFF')
+                      : theme.primary)
+                    : 'transparent',
+                  borderColor: completed ? 'transparent' : theme.border,
+                  borderWidth: completed ? 0 : 1,
+                }]} />
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    );
+  }
+
+  const columns = stripW > 0
+    ? (stripW >= 560 ? 6 : stripW >= 300 ? 3 : 2)
+    : (windowWidth >= 900 ? 6 : 3);
+  const roomy = columns < 6;
+  const cellWidth = stripW > 0
+    ? Math.floor((stripW - GAP * (columns - 1)) / columns)
+    : null;
+  const tight = roomy && cellWidth !== null && cellWidth < 100;
+
+  return (
+    <View
+      style={[styles.prayerStripContent, { gap: GAP }]}
+      onLayout={measure}
+    >
+      {items.map((p) => {
+        const { isNext, completed } = stateOf(p);
+
+        const cardBg = isNext
+          ? theme.primary
+          : (completed ? withAlpha(theme.primary, 0.12) : theme.surface);
+        const cardBorder = isNext || completed
+          ? (highContrast ? '#000000' : theme.primary)
+          : theme.border;
+        const iconBg = isNext
+          ? (highContrast ? '#000000' : 'rgba(255,255,255,0.22)')
+          : (completed
+            ? withAlpha(theme.primary, 0.18)
+            : (highContrast ? '#000000' : (theme.primaryGlow || withAlpha(theme.primary, 0.1))));
+        const iconColor = isNext
+          ? (highContrast ? '#000000' : '#FFFFFF')
+          : theme.primary;
+        const nameColor = isNext
+          ? (highContrast ? '#000000' : 'rgba(255,255,255,0.92)')
+          : (completed ? theme.primary : theme.textDim);
+        const timeColor = isNext
+          ? (highContrast ? '#000000' : '#FFFFFF')
+          : (completed ? theme.primary : theme.text);
+        const iconSize = roomy ? (tight ? 16 : 18) : 15;
+        const nameSize = (roomy ? (tight ? 11 : 12) : 10) * fontScale;
+        const timeSize = (roomy ? (tight ? 14 : 16) : 13) * fontScale;
+
+        return (
+          <View
+            key={p.id}
+            style={[
+              styles.prayerStripCell,
+              cellWidth ? { width: cellWidth } : { flex: 1 },
+            ]}
+          >
+            <AnimatedPrayerCard active={isNext}>
+              <TouchableOpacity
+                onPress={() => toggle(p)}
+                activeOpacity={0.88}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: completed }}
+                accessibilityLabel={checkLabel(p, completed)}
+                style={styles.prayerCardPress}
+              >
+                <View
+                  style={[
+                    styles.prayerCard,
+                    {
+                      backgroundColor: cardBg,
+                      borderColor: cardBorder,
+                      borderWidth: highContrast ? 2 : 1,
+                    },
+                    isNext && styles.prayerCardActiveShadow,
+                    isNext && {
+                      shadowColor: highContrast ? '#FFFFFF' : theme.primary,
+                    },
+                  ]}
+                >
+                  <View style={[styles.prayerCardIcon, {
+                    backgroundColor: iconBg,
+                    borderWidth: highContrast ? 1 : 0,
+                    borderColor: theme.border,
+                  }]}>
+                    <MaterialCommunityIcons name={p.icon} size={iconSize} color={iconColor} />
+                  </View>
+                  <Text
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    numberOfLines={1}
+                    style={[styles.prayerCardName, {
+                      color: nameColor,
+                      fontSize: nameSize,
+                      fontWeight: highContrast ? '900' : '800',
+                    }]}
+                  >
+                    {p.name}
+                  </Text>
+                  <Text style={[styles.prayerCardTime, {
+                    color: timeColor,
+                    fontSize: timeSize,
+                    fontWeight: '900',
+                  }]}>
+                    {p.time}
+                  </Text>
+                  {completed ? (
+                    <View style={[styles.prayerCardCheckTouch, {
+                      top: roomy ? 6 : 4,
+                      right: roomy ? 6 : 4,
+                    }]}>
+                      <View style={[styles.prayerCardCheck, {
+                        backgroundColor: isNext
+                          ? (highContrast ? '#000000' : 'rgba(255,255,255,0.35)')
+                          : theme.primary,
+                      }]}>
+                        <Ionicons
+                          name="checkmark"
+                          size={roomy ? 9 : 7}
+                          color={highContrast || isNext ? '#000000' : '#FFFFFF'}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+            </AnimatedPrayerCard>
+          </View>
         );
       })}
-    </ScrollView>
+    </View>
   );
 });
 
-const CompactTimeline = memo(function CompactTimeline({ prayers, now, theme, fontScale, highContrast }) {
+const CompactTimeline = memo(function CompactTimeline({
+  prayers, now, theme, fontScale, highContrast,
+}) {
   const data = useMemo(() => {
     const items = prayers
       .filter((p) => !p.isSunrise)
@@ -1718,7 +2085,7 @@ const CompactTimeline = memo(function CompactTimeline({ prayers, now, theme, fon
         }]}>
           <MaterialCommunityIcons name="timelapse" size={20} color={theme.primary} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.compactTimelineLabel, {
             color: theme.textDim, fontSize: 10 * fontScale,
             fontWeight: highContrast ? '900' : '800',
@@ -1984,128 +2351,6 @@ const HeaderIconButton = memo(function HeaderIconButton({
   );
 });
 
-const BottomBarTab = memo(function BottomBarTab({
-  active, icon, activeIcon, label, onPress, theme, fontScale, highContrast, disabled,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = () => Animated.spring(scale, {
-    toValue: 0.92, useNativeDriver: USE_NATIVE, speed: 50, bounciness: 4,
-  }).start();
-  const pressOut = () => Animated.spring(scale, {
-    toValue: 1, useNativeDriver: USE_NATIVE, speed: 50, bounciness: 4,
-  }).start();
-
-  const content = (
-    <>
-      <View style={[styles.activeTabIcon, {
-        backgroundColor: active
-          ? (highContrast ? '#000000' : (theme.primaryGlow || `${theme.primary}18`))
-          : 'transparent',
-        borderWidth: highContrast && active ? 2 : 0,
-        borderColor: theme.border,
-        width: Math.round(48 * fontScale),
-        height: Math.round(34 * fontScale),
-        borderRadius: RADIUS.md,
-      }]}>
-        <Ionicons
-          name={active ? activeIcon : icon}
-          size={Math.round(22 * fontScale)}
-          color={active ? theme.primary : theme.textDim}
-        />
-      </View>
-      <Text style={[styles.bottomBarText, {
-        color: active ? theme.primary : theme.textDim,
-        fontSize: Math.round(11 * fontScale),
-        fontWeight: active ? '900' : '700',
-      }]}>
-        {label}
-      </Text>
-    </>
-  );
-
-  if (active) {
-    return (
-      <View
-        style={styles.bottomBarButton}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: true }}
-        accessibilityLabel={label}
-      >
-        {content}
-      </View>
-    );
-  }
-
-  return (
-    <PressableScale
-      onPress={disabled ? undefined : onPress}
-      accessibilityRole="tab"
-      accessibilityLabel={label}
-      containerStyle={{ flex: 1 }}
-      style={styles.bottomBarButton}
-    >
-      <Animated.View
-        onTouchStart={pressIn}
-        onTouchEnd={pressOut}
-        style={{ transform: [{ scale }], alignItems: 'center', gap: 6 }}
-      >
-        {content}
-      </Animated.View>
-    </PressableScale>
-  );
-});
-
-const BottomBar = memo(function BottomBar({
-  theme, fontScale, onPressHome, onOpenTools, onOpenSettings, activeTab = 'home', highContrast,
-}) {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View style={[styles.bottomBar, {
-      backgroundColor: theme.surfaceElevated || theme.surface,
-      borderTopColor: theme.border,
-      borderTopWidth: highContrast ? 2 : StyleSheet.hairlineWidth,
-      paddingBottom: Math.max(8, insets.bottom),
-      shadowColor: highContrast ? '#FFFFFF' : theme.text,
-    }]}>
-      <View style={styles.bottomBarInner} accessibilityRole="tablist">
-        <BottomBarTab
-          active={activeTab === 'home'}
-          icon="home-outline"
-          activeIcon="home"
-          label="Ana Sayfa"
-          onPress={onPressHome}
-          theme={theme}
-          fontScale={fontScale}
-          highContrast={highContrast}
-        />
-        <BottomBarTab
-          active={activeTab === 'tools'}
-          icon="grid-outline"
-          activeIcon="grid"
-          label="Araçlar"
-          onPress={onOpenTools}
-          theme={theme}
-          fontScale={fontScale}
-          highContrast={highContrast}
-          disabled={!onOpenTools}
-        />
-        <BottomBarTab
-          active={activeTab === 'settings'}
-          icon="settings-outline"
-          activeIcon="settings"
-          label="Ayarlar"
-          onPress={onOpenSettings}
-          theme={theme}
-          fontScale={fontScale}
-          highContrast={highContrast}
-          disabled={!onOpenSettings}
-        />
-      </View>
-    </View>
-  );
-});
-
 const ActionSheet = memo(function ActionSheet({
   visible, title, message, actions, onClose, theme, highContrast, fontScale, centered,
 }) {
@@ -2189,8 +2434,8 @@ const ActionSheet = memo(function ActionSheet({
    ================================================================ */
 export default function HomeScreen({
   hasShownIntro: hasShownIntroProp,
-  onOpenQibla, onOpenSettings, onOpenTools, onOpenZikir, onOpenDua,
-  onOpenCalendar, onOpenNotificationSettings, onOpenHome, onOpenLocation,
+  onOpenQibla, onOpenSettings, onOpenZikir, onOpenDua,
+  onOpenCalendar, onOpenNotificationSettings, onOpenLocation,
   active = true,
 }) {
   const getTheme = useAppStore((s) => s.getTheme);
@@ -2203,6 +2448,8 @@ export default function HomeScreen({
   const isSimpleMode = useAppStore((s) => s.isSimpleMode);
   const storedWidgetsConfig = useAppStore((s) => s.widgetsConfig);
   const prayerMethod = useAppStore((s) => s.prayerMethod) ?? 13;
+  const prayerDataSource = useAppStore((s) => s.prayerDataSource) ?? 'auto';
+  const prayerViewStyle = useAppStore((s) => s.prayerViewStyle) ?? 'grid';
   const tuneMinutes = useAppStore((s) => s.tuneMinutes) ?? 0;
   const mealEdition = useAppStore((s) => s.mealEdition) ?? 'tr.diyanet';
   const showArabic = useAppStore((s) => s.showArabic) ?? true;
@@ -2218,6 +2465,8 @@ export default function HomeScreen({
   const hasShownIntro = hasShownIntroProp ?? storeHasShownIntro;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState('idle');
+  const refreshNoteTimer = useRef(null);
   const [loadingSubtitle, setLoadingSubtitle] = useState('Hazırlanıyor…');
   const [error, setError] = useState(null);
   const [prayerData, setPrayerData] = useState(null);
@@ -2236,7 +2485,13 @@ export default function HomeScreen({
   const scrollRef = useRef(null);
   const showStickyRef = useRef(false);
   const [stickyVisible, setStickyVisible] = useState(false);
-  const stickyAnim = useRef(new Animated.Value(0)).current;
+  const [stickyAnim] = useState(() => new Animated.Value(0));
+  // Height native driver ile animasyonlanamadığı için spacer ayrı, JS sürücülü değer kullanır.
+  const [stickySpacerAnim] = useState(() => new Animated.Value(0));
+  const [completionDayState, setCompletionDayState] = useState(() => ({
+    day: getLocalDateString(),
+    ids: {},
+  }));
 
   const now = useCurrentTime(active);
   const { width } = useWindowDimensions();
@@ -2247,24 +2502,11 @@ export default function HomeScreen({
   }, [storeLocation]);
 
   const widgetsConfig = storedWidgetsConfig || DEFAULT_WIDGETS_CONFIG;
+  // getTheme reads themeMode/accentColor from the store; these deps force a rebuild.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const rawTheme = useMemo(() => getTheme(), [getTheme, themeModeSel, accentSel]);
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      textMuted: '#BDBDBD',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-      onPrimary: '#000000',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const compact = width < 360;
   const isMedium = width >= 600;
@@ -2288,14 +2530,14 @@ export default function HomeScreen({
     return ['full', 'arabic-only', 'arabic-latin'].includes(readingMode);
   }, [showArabic, readingMode]);
 
-  const daySeed = useMemo(
-    () => Math.floor(now.getTime() / (24 * 60 * 60 * 1000)),
-    [now],
-  );
-
   const [
     group1Anim, group2Anim, group3Anim, group4Anim,
-  ] = useStaggeredEntrance(4, { delay: 0, duration: 260, stagger: 40, start: isTransitionReady });
+  ] = useStaggeredEntrance(4, {
+    delay: 0,
+    duration: MOTION.entrance,
+    stagger: MOTION.stagger,
+    start: isTransitionReady,
+  });
 
   useEffect(() => {
     mounted.current = true;
@@ -2306,6 +2548,7 @@ export default function HomeScreen({
       mounted.current = false;
       requestId.current += 1;
       clearTimeout(timer);
+      clearTimeout(refreshNoteTimer.current);
     };
   }, []);
 
@@ -2316,14 +2559,21 @@ export default function HomeScreen({
     if (shouldShow !== showStickyRef.current) {
       showStickyRef.current = shouldShow;
       setStickyVisible(shouldShow);
+      const toValue = shouldShow ? 1 : 0;
       Animated.timing(stickyAnim, {
-        toValue: shouldShow ? 1 : 0,
+        toValue,
         duration: 220,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE,
       }).start();
+      Animated.timing(stickySpacerAnim, {
+        toValue,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }).start();
     }
-  }, [stickyAnim, heroHeight]);
+  }, [stickyAnim, stickySpacerAnim, heroHeight]);
 
   const handleHeroLayout = useCallback((e) => {
     const { height } = e.nativeEvent.layout;
@@ -2390,14 +2640,22 @@ export default function HomeScreen({
 
   useEffect(() => {
     if (!isNetworkOffline && notice === 'Çevrimdışısınız. Kayıtlı vakitler gösteriliyor.') {
-      setNotice('');
+      const timer = setTimeout(() => setNotice(''), 0);
+      return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isNetworkOffline, notice]);
 
-  const introRef = useRef({ shown: hasShownIntro, mark: markIntroShown });
-  introRef.current = { shown: hasShownIntro, mark: markIntroShown };
+  const introRef = useRef({ shown: false, mark: null });
   const hasDataRef = useRef(false);
-  hasDataRef.current = Boolean(prayerData);
+
+  useEffect(() => {
+    introRef.current = { shown: hasShownIntro, mark: markIntroShown };
+  }, [hasShownIntro, markIntroShown]);
+
+  useEffect(() => {
+    hasDataRef.current = Boolean(prayerData);
+  }, [prayerData]);
 
   const loadDayRef = useRef(getLocalDateString());
   const [reloadTick, setReloadTick] = useState(0);
@@ -2449,7 +2707,7 @@ export default function HomeScreen({
         applyPartial(result);
         if (result?.prayerData) setError(null);
         else if (result?.errors?.length && !hasDataRef.current) setError(result.errors[0]);
-      } catch (e) {
+      } catch {
         if (isCurrent() && !hasDataRef.current) setError('Vakitler güncellenemedi.');
       } finally {
         if (isCurrent()) {
@@ -2466,6 +2724,8 @@ export default function HomeScreen({
   const handleRefresh = useCallback(async () => {
     const currentRequest = ++requestId.current;
     setRefreshing(true);
+    setRefreshNote('updating');
+    clearTimeout(refreshNoteTimer.current);
     setError(null);
     hapticImpact();
     try {
@@ -2477,7 +2737,13 @@ export default function HomeScreen({
         setError(e?.message || 'Veriler yenilenemedi.');
       }
     } finally {
-      if (mounted.current && currentRequest === requestId.current) setRefreshing(false);
+      if (mounted.current && currentRequest === requestId.current) {
+        setRefreshing(false);
+        setRefreshNote('justUpdated');
+        refreshNoteTimer.current = setTimeout(() => {
+          if (mounted.current) setRefreshNote('idle');
+        }, 2200);
+      }
     }
   }, [preloadParams, applyPreloadResult]);
 
@@ -2487,6 +2753,26 @@ export default function HomeScreen({
       .map((cfg) => ({ ...cfg, time: prayerData.times[cfg.id] }))
       .filter((p) => Boolean(p.time));
   }, [prayerData]);
+
+  const manualCompletions = useMemo(
+    () => (completionDayState.day === dayKey ? completionDayState.ids : {}),
+    [completionDayState, dayKey],
+  );
+  const completionState = useMemo(() => {
+    const state = {};
+    for (const p of prayers) {
+      const date = toDate(p.time, now);
+      state[p.id] = manualCompletions[p.id] ?? Boolean(date && date <= now);
+    }
+    return state;
+  }, [prayers, now, manualCompletions]);
+  const togglePrayerCompletion = useCallback((id) => {
+    hapticImpact('light');
+    setCompletionDayState((prev) => {
+      const ids = prev.day === dayKey ? prev.ids : {};
+      return { day: dayKey, ids: { ...ids, [id]: !completionState[id] } };
+    });
+  }, [completionState, dayKey]);
 
   const nextPrayer = useMemo(
     () => getNextPrayer(prayers, now, prayerData?.tomorrowImsak),
@@ -2526,6 +2812,16 @@ export default function HomeScreen({
 
   const hijri = hijriData?.formatted || prayerData?.hijri || '';
   const formattedDate = useMemo(() => dateLabel(now), [now]);
+  const calculationLabel = useMemo(
+    () => getCalculationLabel(prayerMethod, prayerDataSource),
+    [prayerMethod, prayerDataSource],
+  );
+  const heroDateLabel = useMemo(
+    () => (hijri && homePrefs.showHijriInHeader !== false
+      ? `${formattedDate} · ${hijri}`
+      : formattedDate),
+    [formattedDate, hijri, homePrefs.showHijriInHeader],
+  );
   const dailyFemale = useMemo(() => islamicNames.find((i) => i.gender === 'Kız') || null, [islamicNames]);
   const dailyMale = useMemo(() => islamicNames.find((i) => i.gender === 'Erkek') || null, [islamicNames]);
 
@@ -2581,16 +2877,18 @@ export default function HomeScreen({
     else if (onOpenSettings) onOpenSettings();
   }, [onOpenLocation, onOpenSettings]);
 
-  const bottomBarPadding = 90 + insets.bottom;
+  const bottomBarPadding = useBottomNavReserve();
+  const stickyReserve = !isSimpleMode && Boolean(prayerData)
+    && homePrefs.showStickyHero !== false;
   const greeting = getGreeting(now);
   const notificationsOn = widgetsConfig.notificationsEnabled;
 
+  const maneviContentEnabled = homePrefs.showManeviContent !== false;
   const showContentSection =
-    homePrefs.showManeviContent !== false && (
+    maneviContentEnabled && (
       (widgetsConfig.showVerseCard ?? true) ||
       (widgetsConfig.showDuaCard ?? true) ||
-      (widgetsConfig.showEsmaCard ?? true) ||
-      homePrefs.showDailyVerse
+      (widgetsConfig.showEsmaCard ?? true)
     );
 
   const renderManeviSection = () => {
@@ -2601,23 +2899,9 @@ export default function HomeScreen({
         subtitle={contentShowArabic ? 'Arapça + Türkçe' : 'Türkçe'}
         theme={theme}
         fontScale={fontScale}
-        icon="hands-pray"
+        icon="book-open-page-variant"
         highContrast={highContrast}
       >
-        {homePrefs.showDailyVerse ? (
-          <VakitContentCard
-            kind="ayet"
-            prayerId={activePrayerId}
-            seed={daySeed}
-            theme={theme}
-            fontScale={fontScale}
-            mealEdition={mealEdition}
-            showArabic={contentShowArabic}
-            readingMode={readingMode}
-            initialData={null}
-          />
-        ) : null}
-
         {widgetsConfig.showVerseCard !== false ? (
           <VakitContentCard
             kind="ayet"
@@ -2698,6 +2982,18 @@ export default function HomeScreen({
             />
           }
         >
+          {stickyReserve ? (
+            <Animated.View
+              pointerEvents="none"
+              style={{
+                height: stickySpacerAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, STICKY_BAR_HEIGHT],
+                }),
+              }}
+            />
+          ) : null}
+
           {/* ================================================================
               BASİT MOD GÖRÜNÜMÜ
               ================================================================ */}
@@ -2722,14 +3018,6 @@ export default function HomeScreen({
                     </Text>
                     <Ionicons name="chevron-down" size={16} color={theme.textDim} style={{ marginLeft: 4 }} />
                   </TouchableOpacity>
-                  {hijri ? (
-                    <Text
-                      style={[styles.hijriSubtitle, { color: theme.textDim, fontSize: 12.5 * fontScale }]}
-                      numberOfLines={1}
-                    >
-                      {hijri}
-                    </Text>
-                  ) : null}
                 </View>
 
                 <PressableScale
@@ -2767,7 +3055,7 @@ export default function HomeScreen({
               <SimpleHero
                 theme={theme}
                 fontScale={fontScale}
-                formattedDate={formattedDate}
+                formattedDate={heroDateLabel}
                 nextPrayer={nextPrayer}
                 now={now}
                 isOffline={isNetworkOffline}
@@ -2776,6 +3064,7 @@ export default function HomeScreen({
                 onShare={handleShare}
                 onLongPress={handleHeroLongPress}
                 highContrast={highContrast}
+                kerahatInfo={kerahatInfo}
               />
 
               <SimplePrayerList
@@ -2821,7 +3110,7 @@ export default function HomeScreen({
                 </Section>
               ) : null}
 
-              {renderManeviSection()}
+              {maneviContentEnabled ? renderManeviSection() : null}
             </View>
           ) : (
             /* ================================================================
@@ -2831,6 +3120,9 @@ export default function HomeScreen({
               styles.page,
               pageMaxWidth ? { maxWidth: pageMaxWidth } : null,
               isWide ? styles.pageRow : null,
+              IS_WEB && stickyReserve && stickyVisible
+                ? { scrollMarginTop: STICKY_BAR_HEIGHT }
+                : null,
             ]}>
               {/* HEADER BÖLÜMÜ */}
               <View style={isWide ? styles.colLeft : styles.colFull}>
@@ -2868,17 +3160,6 @@ export default function HomeScreen({
                         <Ionicons name="chevron-down" size={14} color={theme.textDim} style={{ marginLeft: 4 }} />
                       </TouchableOpacity>
 
-                      {homePrefs.showHijriInHeader !== false && hijri ? (
-                        <Text
-                          style={[styles.hijriSubtitle, {
-                            color: theme.textDim, fontSize: 11.5 * fontScale,
-                            fontWeight: highContrast ? '700' : '600',
-                          }]}
-                          numberOfLines={1}
-                        >
-                          {hijri}
-                        </Text>
-                      ) : null}
                     </View>
 
                     <View style={styles.headerActions}>
@@ -2935,7 +3216,7 @@ export default function HomeScreen({
                       compact={compact}
                       fontScale={fontScale}
                       isOffline={isNetworkOffline}
-                      formattedDate={formattedDate}
+                      formattedDate={heroDateLabel}
                       nextPrayer={nextPrayer}
                       previousPrayerDate={previousPrayerDate}
                       now={now}
@@ -2947,6 +3228,9 @@ export default function HomeScreen({
                       onLongPress={handleHeroLongPress}
                       onLayout={handleHeroLayout}
                       highContrast={highContrast}
+                      kerahatInfo={kerahatInfo}
+                      calculationLabel={calculationLabel}
+                      refreshNote={refreshNote}
                     />
                   </View>
                 </Reveal>
@@ -2957,12 +3241,14 @@ export default function HomeScreen({
                     <View style={{ marginBottom: 14 }}>
                       <PrayerStrip
                         prayers={prayers}
-                        tomorrowImsak={prayerData?.tomorrowImsak}
                         now={now}
                         nextPrayer={nextPrayer}
                         theme={theme}
                         fontScale={fontScale}
                         highContrast={highContrast}
+                        viewStyle={prayerViewStyle}
+                        completions={completionState}
+                        onToggleCompletion={togglePrayerCompletion}
                       />
                     </View>
                   ) : null}
@@ -3034,9 +3320,11 @@ export default function HomeScreen({
                 </Reveal>
 
                 {/* MANEVİ İÇERİKLER */}
-                <Reveal animStyle={group4Anim}>
-                  {renderManeviSection()}
-                </Reveal>
+                {maneviContentEnabled ? (
+                  <Reveal animStyle={group4Anim}>
+                    {renderManeviSection()}
+                  </Reveal>
+                ) : null}
               </View>
             </View>
           )}
@@ -3067,15 +3355,6 @@ export default function HomeScreen({
           />
         ) : null}
 
-        <BottomBar
-          theme={theme}
-          fontScale={fontScale}
-          onPressHome={onOpenHome || scrollToTop}
-          onOpenTools={onOpenTools}
-          onOpenSettings={onOpenSettings}
-          activeTab="home"
-          highContrast={highContrast}
-        />
       </SafeAreaView>
     </ActiveContext.Provider>
   );
@@ -3115,9 +3394,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 14,
     paddingHorizontal: 4,
-    paddingTop: 8,
+    paddingTop: 6,
     gap: 10,
   },
   headerText: { flex: 1, minWidth: 0 },
@@ -3154,9 +3433,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.sm,
     backgroundColor: 'rgba(239,68,68,0.15)',
   },
-  kerahatProgressTrack: {
-    height: 4, borderRadius: 2, marginTop: 8, overflow: 'hidden',
+  kerahatCard: {
+    borderRadius: RADIUS.lg, padding: SPACING.md,
+    marginBottom: SPACING.md, gap: SPACING.sm,
   },
+  kerahatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  kerahatIconWrap: {
+    width: 30, height: 30, borderRadius: RADIUS.sm,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  kerahatHeaderText: { flex: 1, minWidth: 0 },
+  kerahatEyebrow: { fontWeight: '900', letterSpacing: 0.8, marginBottom: 1 },
+  kerahatTitle: { fontWeight: '900' },
+  kerahatClock: { fontWeight: '800', flexShrink: 0 },
+  kerahatBody: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  kerahatCountdown: { flex: 1, minWidth: 0 },
+  kerahatDivider: { width: 1, alignSelf: 'stretch' },
+  kerahatDetails: { flex: 1, minWidth: 0, gap: 3 },
+  kerahatDetailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  kerahatBig: { fontWeight: '900', lineHeight: undefined },
+  kerahatProgressTrack: { height: 4, borderRadius: 2, overflow: 'hidden' },
   kerahatProgressFill: { height: '100%', borderRadius: 2 },
 
   offlinePill: {
@@ -3310,7 +3606,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   heroDateBadge: {
-    fontSize: 11.5,
+    fontSize: 10.8,
     fontWeight: '700',
     textTransform: 'capitalize',
     flexShrink: 1,
@@ -3335,21 +3631,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 14,
     justifyContent: 'center',
   },
+  heroNameTextBlock: {
+    flexShrink: 1, alignItems: 'flex-start', minWidth: 0,
+  },
   heroIcon: {
     alignItems: 'center', justifyContent: 'center',
   },
   heroTitle: { fontWeight: '900', letterSpacing: -0.5 },
+  heroTimePill: {
+    alignSelf: 'flex-start',
+    marginTop: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
   heroTime: {
     fontWeight: '800', letterSpacing: 1,
-    marginTop: 2, fontVariant: ['tabular-nums'],
+    fontVariant: ['tabular-nums'],
   },
   heroProgressWrap: { marginTop: 16 },
   heroFooter: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth, marginTop: 16, paddingTop: 14,
-    gap: 8,
+    marginTop: 0, paddingTop: 14, gap: 8,
   },
-  heroFooterRemaining: { fontSize: 12, fontWeight: '700' },
+  heroFooterStatus: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0,
+  },
+  heroFooterRemaining: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  heroFooterMethod: { fontSize: 10.5, fontWeight: '600', flexShrink: 1 },
   heroIconBtn: {
     width: 32, height: 32, borderRadius: RADIUS.sm, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
@@ -3450,10 +3759,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  prayerStripContent: { gap: 10, paddingHorizontal: 2, paddingVertical: 4 },
+  prayerStripContent: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2,
+  },
+  prayerStripCell: { minWidth: 0 },
+  prayerCardPress: { width: '100%' },
   prayerCard: {
-    alignItems: 'center', paddingVertical: 12, paddingHorizontal: 8,
-    gap: 6, position: 'relative',
+    width: '100%',
+    alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6,
+    gap: 6, position: 'relative', overflow: 'hidden', borderRadius: 14,
   },
   prayerCardActiveShadow: Platform.select({
     web: { boxShadow: '0 4px 12px rgba(0,0,0,0.22)' },
@@ -3463,16 +3777,59 @@ const styles = StyleSheet.create({
     },
   }),
   prayerCardIcon: {
-    width: 30, height: 30,
+    width: 30, height: 30, borderRadius: 9,
     alignItems: 'center', justifyContent: 'center',
   },
   prayerCardName: { fontWeight: '800', letterSpacing: 0.3 },
   prayerCardTime: { fontWeight: '900', fontVariant: ['tabular-nums'] },
-  prayerCardCheck: {
-    position: 'absolute', top: 6, right: 6,
-    width: 14, height: 14, borderRadius: 7,
+  prayerCardCheckTouch: {
+    position: 'absolute', top: 4, right: 4,
+    width: 13, height: 13,
     alignItems: 'center', justifyContent: 'center',
   },
+  prayerCardCheck: {
+    width: 13, height: 13, borderRadius: 6.5,
+    alignItems: 'center', justifyContent: 'center',
+  },
+
+  prayerListContainer: {
+    borderRadius: RADIUS.lg, overflow: 'hidden',
+  },
+  prayerListRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 12, gap: 10, minHeight: 56,
+  },
+  prayerListLeft: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    flexShrink: 1, minWidth: 0,
+  },
+  prayerListIcon: {
+    width: 30, height: 30, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  prayerListName: { fontWeight: '800', flexShrink: 1 },
+  prayerListBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  prayerListBadgeText: { fontWeight: '900', letterSpacing: 0.3 },
+  prayerListRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  prayerListTime: { fontWeight: '900', fontVariant: ['tabular-nums'] },
+  prayerListCheck: {
+    width: 22, height: 22, borderRadius: 11,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  prayerListDivider: { height: StyleSheet.hairlineWidth },
+
+  prayerCompactContent: {
+    flexDirection: 'row', flexWrap: 'nowrap', paddingVertical: 2,
+  },
+  prayerCompactCell: { minWidth: 0 },
+  prayerCompactCard: {
+    width: '100%', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4,
+    gap: 3, borderRadius: 14,
+  },
+  prayerCompactIcon: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  prayerCompactName: { fontWeight: '800', letterSpacing: 0.2 },
+  prayerCompactTime: { fontWeight: '900', fontVariant: ['tabular-nums'] },
+  prayerCompactDot: { width: 5, height: 5, borderRadius: 2.5, marginTop: 2 },
   prayerCardActiveDot: {
     position: 'absolute', bottom: 4, left: '50%',
     marginLeft: -3, width: 6, height: 6, borderRadius: 3,
@@ -3531,30 +3888,6 @@ const styles = StyleSheet.create({
   nameTitle: { fontWeight: '900', letterSpacing: 0.2, marginTop: 2 },
   nameMeaning: { marginTop: 2, fontWeight: '500' },
   namesDivider: { height: StyleSheet.hairlineWidth },
-
-  bottomBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-    paddingTop: 12, paddingHorizontal: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    ...Platform.select({
-      web: { boxShadow: '0 -6px 12px rgba(0,0,0,0.07)' },
-      default: {
-        shadowOffset: { width: 0, height: -6 },
-        shadowOpacity: 0.06, shadowRadius: 12, elevation: 15,
-      },
-    }),
-  },
-  bottomBarButton: {
-    flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6,
-  },
-  activeTabIcon: {
-    alignItems: 'center', justifyContent: 'center',
-  },
-  bottomBarText: { fontWeight: '700' },
-  bottomBarInner: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-    width: '100%', maxWidth: 560, alignSelf: 'center',
-  },
 
   sheetRoot: {
     flex: 1, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)',

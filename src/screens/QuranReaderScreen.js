@@ -12,10 +12,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
-  Animated,
   ScrollView,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -133,47 +133,6 @@ const SURAH_START_PAGE = {
   107: 602, 108: 602, 109: 603, 110: 603, 111: 603, 112: 604,
   113: 604, 114: 604,
 };
-
-/* ================================================================
-   PressableScale
-   ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, onLongPress, children, style, scaleTo = 0.97, disabled,
-  accessibilityLabel, accessibilityRole = 'button', h = 'light',
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = () => {
-    Animated.spring(scale, {
-      toValue: scaleTo, useNativeDriver: true, speed: 50, bounciness: 4,
-    }).start();
-  };
-  const pressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1, useNativeDriver: true, speed: 50, bounciness: 4,
-    }).start();
-  };
-  const handlePress = (e) => {
-    if (h) haptic(h);
-    onPress?.(e);
-  };
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPress={handlePress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        onLongPress={onLongPress}
-        disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-});
 
 /* ================================================================
    WordChip
@@ -2006,22 +1965,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
 
   const highContrast = Boolean(rawHighContrast);
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      textMuted: '#CCCCCC',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-      onPrimary: '#000000',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const insets = useSafeAreaInsets();
 

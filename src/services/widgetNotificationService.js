@@ -3,6 +3,7 @@
 // günlük motivasyon/hatırlatma bildirimidir. Ana ekran widget'ı ile
 // doğrudan bağlantısı yoktur.
 
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {
   fetchTodayHijri,
@@ -268,7 +269,7 @@ export async function scheduleDailyWidgetNotification() {
         body,
         data: { type: DAILY_NOTIFICATION_TYPE },
         sound: 'default',
-        channelId: Platform.OS === 'android' ? 'prayer-reminders-v2' : undefined,
+        channelId: Platform.OS === 'android' ? 'prayer-reminders-v4-sound-vibration' : undefined,
       },
       trigger: {
         hour: DAILY_NOTIFICATION_HOUR,

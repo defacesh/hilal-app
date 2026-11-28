@@ -31,15 +31,16 @@ import {
   ActivityIndicator,
   Vibration,
   Modal,
-  Switch,
-  AccessibilityInfo,
   useWindowDimensions,
 } from 'react-native';
 import { AppText as Text } from '../components/AppText';
+import { ToggleSwitch } from '../components/ToggleSwitch';
+import { PressableScale } from '../components/PressableScale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppStore } from '../store/useAppStore';
+import { useReducedMotion } from '../hooks/useMotion';
 import {
   TESBIHAT_TYPES,
   getTesbihatTypeById,
@@ -69,7 +70,6 @@ const FONT_SCALES = [1, 1.25, 1.5];
 const FONT_LABELS = ['Aa', 'Aa+', 'Aa++'];
 const FONT_NAMES = ['Normal', 'Büyük', 'Çok Büyük'];
 const FONT_KEY = 'nida-tesbihat-font-idx-v2';
-const AUTO_KEY = 'nida-tesbihat-auto-v1';
 const AUTO_ADVANCE_MS = 1400;
 const DONE = '#24A875';
 const DANGER = '#D6453D';
@@ -107,43 +107,6 @@ const IslamicDecor = memo(function IslamicDecor({ color }) {
         style={{ position: 'absolute', right: -50, top: -50, opacity: 0.05, transform: [{ rotate: '22.5deg' }] }}
       />
     </View>
-  );
-});
-
-const PressableScale = memo(function PressableScale({
-  onPress, onLongPress, children, style, containerStyle, disabled,
-  scaleTo = 0.96, accessibilityLabel, accessibilityRole = 'button',
-  accessibilityState, haptic = 'light', delayLongPress = 500,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = useCallback(() => {
-    Animated.spring(scale, { toValue: scaleTo, useNativeDriver: true, speed: 60, bounciness: 5 }).start();
-  }, [scale, scaleTo]);
-  const pressOut = useCallback(() => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 60, bounciness: 5 }).start();
-  }, [scale]);
-  const handlePress = useCallback((e) => {
-    if (haptic) hapticImpact(haptic);
-    onPress?.(e);
-  }, [onPress, haptic]);
-  return (
-    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={handlePress}
-        onLongPress={onLongPress}
-        delayLongPress={delayLongPress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityState={accessibilityState}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
   );
 });
 
@@ -708,10 +671,9 @@ function StepsSheet({
                     Sayaç dolunca sonraki adıma geç
                   </Text>
                 </View>
-                <Switch
+                <ToggleSwitch
                   value={autoAdvance}
-                  onValueChange={(v) => { hapticImpact(); setAutoAdvance(v); }}
-                  trackColor={{ true: theme.primary, false: theme.border }}
+                  onValueChange={setAutoAdvance}
                   accessibilityLabel="Otomatik ilerle"
                 />
               </View>
@@ -746,23 +708,14 @@ export default function TesbihatScreen({ onBack }) {
   const highContrast = useAppStore((s) => s.highContrast);
 
   const rawTheme = getTheme();
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const readingMode = useAppStore((st) => st.readingMode) ?? 'full';
   const setReadingMode = useAppStore((st) => st.setReadingMode);
+  // "Otomatik ilerle" ayarının tek kaynağı mağaza: Ayarlar ekranındaki toggle
+  // artık Tesbihat ekranına da doğrudan yansır.
+  const autoAdvance = useAppStore((st) => st.tesbihatAutoAdvance) ?? true;
+  const setAutoAdvance = useAppStore((st) => st.setTesbihatAutoAdvance);
   const insets = useSafeAreaInsets();
   try { useKeepAwake(); } catch {}
 
@@ -770,10 +723,9 @@ export default function TesbihatScreen({ onBack }) {
 
   const [data, setData] = useState({ typeId: recommendedId, counts: {}, idx: 0 });
   const [fontIdx, setFontIdx] = useState(0);
-  const [autoAdvance, setAutoAdvance] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [readingModeSheetOpen, setReadingModeSheetOpen] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [toast, setToast] = useState({ message: '', visible: false, kind: 'success' });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
 
@@ -786,13 +738,6 @@ export default function TesbihatScreen({ onBack }) {
   const scrollRef = useRef(null);
   const toastTimer = useRef(null);
   const advanceTimer = useRef(null);
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.().then((v) => mounted && setReduceMotion(v));
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotion);
-    return () => { mounted = false; sub?.remove?.(); };
-  }, []);
 
   useEffect(() => {
     if (!settingsLoaded) return undefined;
@@ -866,8 +811,6 @@ export default function TesbihatScreen({ onBack }) {
       try {
         const f = parseInt(await AsyncStorage.getItem(FONT_KEY), 10);
         if (f >= 0 && f < FONT_SCALES.length) setFontIdx(f);
-        const a = await AsyncStorage.getItem(AUTO_KEY);
-        if (a === '0') setAutoAdvance(false);
       } catch {}
       setSettingsLoaded(true);
     })();
@@ -880,11 +823,6 @@ export default function TesbihatScreen({ onBack }) {
       AsyncStorage.setItem(FONT_KEY, String(n)).catch(() => {});
       return n;
     });
-  }, []);
-
-  const changeAuto = useCallback((v) => {
-    setAutoAdvance(v);
-    AsyncStorage.setItem(AUTO_KEY, v ? '1' : '0').catch(() => {});
   }, []);
 
   const onReadingModeSelect = useCallback((id) => {
@@ -1223,7 +1161,7 @@ export default function TesbihatScreen({ onBack }) {
         theme={theme} fs={fs} steps={steps} counts={counts} idx={idx}
         onJump={(i) => { setSheetOpen(false); goTo(i); }}
         onResetAll={resetAll}
-        autoAdvance={autoAdvance} setAutoAdvance={changeAuto}
+        autoAdvance={autoAdvance} setAutoAdvance={setAutoAdvance}
         typeName={type.name} bottomInset={insets.bottom}
         canGoTo={(targetIdx) => {
           if (targetIdx <= idx) return true;

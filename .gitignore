@@ -34,6 +34,12 @@ yarn-error.*
 # local env files
 .env*.local
 
+# local backups and Android bundle artifacts
+/.backups
+*.aab
+build-*.aab
+build-*.apk
+
 # typescript
 *.tsbuildinfo
 

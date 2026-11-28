@@ -1,117 +1,187 @@
 // src/components/DuaToolbar.js
-import React, { memo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { memo, useState, useRef, useEffect, useCallback } from 'react';
+import { StyleSheet, Pressable, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppText as Text } from './AppText';
+import { useAppStore, useTheme } from '../store/useAppStore';
+import { softShadow, TOUCH } from '../theme/ui';
+
+export const DUA_FONT_SCALES = {
+  small: 0.9,
+  normal: 1,
+  large: 1.15,
+};
 
 const FONT_SIZES = [
-  { id: 'small', label: 'A-', scale: 0.9 },
-  { id: 'normal', label: 'A', scale: 1 },
-  { id: 'large', label: 'A+', scale: 1.15 },
+  { id: 'small', label: 'A-', hint: 'Yazı boyutunu küçültür', scale: DUA_FONT_SCALES.small },
+  { id: 'normal', label: 'A', hint: 'Varsayılan yazı boyutu', scale: DUA_FONT_SCALES.normal },
+  { id: 'large', label: 'A+', hint: 'Yazı boyutunu büyütür', scale: DUA_FONT_SCALES.large },
 ];
 
+const SHADOW_SUBTLE = {
+  ...softShadow(false),
+  ...Platform.select({
+    web: { boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },
+    default: {},
+  }),
+};
+
 export const DuaToolbar = memo(function DuaToolbar({
-  fontScaleId,
+  fontScaleId = 'normal',
   onFontSizeChange,
   onCopy,
   onShare,
-  theme,
-  highContrast,
+  theme: themeProp,
+  highContrast: hcProp,
+  largeTouchTargets: bigProp,
   haptic,
 }) {
+  const storeTheme = useTheme();
+  const storeHc = useAppStore((s) => s.highContrast) ?? false;
+  const storeBig = useAppStore((s) => s.largeTouchTargets) ?? false;
+
+  const theme = themeProp || storeTheme;
+  const highContrast = hcProp ?? storeHc;
+  const big = bigProp ?? storeBig;
+
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
+
+  const handleCopy = useCallback(() => {
+    haptic?.();
+    onCopy?.();
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+  }, [haptic, onCopy]);
+
+  const btnSize = big ? TOUCH.md : TOUCH.sm;
+  const iconSize = big ? 20 : 18;
+  const borderColor = highContrast ? theme.text : theme.border;
+  const containerBg = highContrast ? '#121212' : (theme.surfaceElevated || theme.surface);
+  const idleBtnBg = highContrast ? '#000000' : theme.surface;
+  const activeFg = highContrast ? '#000000' : (theme.onPrimary || '#FFFFFF');
+
   return (
-    <View style={[
-      styles.toolbarContainer,
-      {
-        backgroundColor: highContrast ? '#1E1E1E' : (theme.surfaceElevated || theme.surface),
-        borderColor: theme.border,
-        borderWidth: highContrast ? 2 : 1,
-      }
-    ]}>
+    <View
+      style={[
+        styles.toolbarContainer,
+        {
+          backgroundColor: containerBg,
+          borderColor,
+          borderWidth: highContrast ? 2 : 1,
+        },
+        !highContrast && SHADOW_SUBTLE,
+      ]}
+    >
       {/* Yazı Boyutu Kontrolleri */}
-      <View style={styles.fontGroup}>
+      <View
+        style={styles.fontGroup}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Yazı boyutu seçenekleri"
+      >
         {FONT_SIZES.map((f) => {
           const isSelected = fontScaleId === f.id;
           return (
-            <TouchableOpacity
+            <Pressable
               key={f.id}
               onPress={() => {
+                if (isSelected) return;
                 haptic?.();
-                onFontSizeChange?.(f.id);
+                onFontSizeChange?.(f.id, f.scale);
               }}
-              style={[
+              style={({ pressed }) => [
                 styles.fontBtn,
                 {
-                  backgroundColor: isSelected
-                    ? theme.primary
-                    : (highContrast ? '#121212' : theme.surface),
-                  borderColor: isSelected ? theme.primary : theme.border,
+                  minWidth: btnSize,
+                  height: btnSize,
+                  backgroundColor: isSelected ? theme.primary : idleBtnBg,
+                  borderColor: isSelected ? (highContrast ? theme.text : theme.primary) : borderColor,
                   borderWidth: highContrast ? 2 : 1,
                 },
+                pressed && { opacity: 0.78 },
               ]}
+              accessibilityRole="radio"
               accessibilityLabel={`Yazı boyutu ${f.label}`}
-              accessibilityState={{ selected: isSelected }}
-              activeOpacity={0.8}
+              accessibilityHint={f.hint}
+              accessibilityState={{ selected: isSelected, checked: isSelected }}
             >
-              <Text style={[
-                styles.fontBtnText,
-                {
-                  color: isSelected
-                    ? (highContrast ? '#000000' : (theme.onPrimary || '#FFF'))
-                    : theme.text,
-                  fontWeight: '900',
-                },
-              ]}>
+              <Text
+                style={[
+                  styles.fontBtnText,
+                  {
+                    fontSize: big ? 14 : 13,
+                    color: isSelected ? activeFg : theme.text,
+                    fontWeight: isSelected || highContrast ? '900' : '700',
+                  },
+                ]}
+              >
                 {f.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
 
       {/* Aksiyon Butonları (Kopyala & Paylaş) */}
-      <View style={styles.actionGroup}>
-        {typeof onCopy === 'function' && (
-          <TouchableOpacity
-            onPress={() => {
-              haptic?.();
-              onCopy();
-            }}
-            style={[
-              styles.actionBtn,
-              {
-                borderColor: theme.border,
-                borderWidth: highContrast ? 2 : 1,
-                backgroundColor: highContrast ? '#121212' : theme.surface,
-              },
-            ]}
-            accessibilityLabel="Metni kopyala"
-            activeOpacity={0.8}
-          >
-            <Ionicons name="copy-outline" size={18} color={theme.text} />
-          </TouchableOpacity>
-        )}
+      {(typeof onCopy === 'function' || typeof onShare === 'function') && (
+        <View style={styles.actionGroup}>
+          {typeof onCopy === 'function' && (
+            <Pressable
+              onPress={handleCopy}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                {
+                  width: btnSize,
+                  height: btnSize,
+                  borderColor: copied ? theme.primary : borderColor,
+                  borderWidth: highContrast ? 2 : 1,
+                  backgroundColor: copied ? `${theme.primary}1A` : idleBtnBg,
+                },
+                pressed && { opacity: 0.78 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={copied ? 'Metin kopyalandı' : 'Metni kopyala'}
+              accessibilityHint="Dua metnini panoya kopyalar"
+            >
+              <Ionicons
+                name={copied ? 'checkmark' : 'copy-outline'}
+                size={iconSize}
+                color={copied ? theme.primary : theme.text}
+              />
+            </Pressable>
+          )}
 
-        {typeof onShare === 'function' && (
-          <TouchableOpacity
-            onPress={() => {
-              haptic?.();
-              onShare();
-            }}
-            style={[
-              styles.actionBtn,
-              {
-                borderColor: theme.border,
-                borderWidth: highContrast ? 2 : 1,
-                backgroundColor: highContrast ? '#121212' : theme.surface,
-              },
-            ]}
-            accessibilityLabel="Paylaş"
-            activeOpacity={0.8}
-          >
-            <Ionicons name="share-outline" size={18} color={theme.text} />
-          </TouchableOpacity>
-        )}
-      </View>
+          {typeof onShare === 'function' && (
+            <Pressable
+              onPress={() => {
+                haptic?.();
+                onShare();
+              }}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                {
+                  width: btnSize,
+                  height: btnSize,
+                  borderColor,
+                  borderWidth: highContrast ? 2 : 1,
+                  backgroundColor: idleBtnBg,
+                },
+                pressed && { opacity: 0.78 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Paylaş"
+              accessibilityHint="Dua metnini paylaşma menüsünü açar"
+            >
+              <Ionicons name="share-outline" size={iconSize} color={theme.text} />
+            </Pressable>
+          )}
+        </View>
+      )}
     </View>
   );
 });
@@ -123,7 +193,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 16,
     marginBottom: 14,
     gap: 12,
   },
@@ -133,15 +203,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fontBtn: {
-    minWidth: 36,
-    height: 36,
-    borderRadius: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
   },
   fontBtnText: {
-    fontSize: 13,
+    letterSpacing: -0.2,
   },
   actionGroup: {
     flexDirection: 'row',
@@ -149,9 +217,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   actionBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },

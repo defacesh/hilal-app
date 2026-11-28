@@ -1,16 +1,14 @@
 // src/components/VakitContentCard.js
-import React, { useState, useEffect, memo, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, memo, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
   Share,
-  Clipboard,
-  Alert,
   Platform,
+  Animated,
 } from 'react-native';
-// ─── YENİ: AppText — disleksi desteği ───
 import { AppText as Text } from './AppText';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
@@ -21,10 +19,53 @@ import {
 } from '../services/ummahContentApi';
 import { getVakitBaslik, DEFAULT_MEAL_EDITION } from '../data/vakitContent';
 import { formatVerseReference, buildVerseReference } from '../utils/quranReferences';
+import { useAppStore, useTheme } from '../store/useAppStore';
+import { cardSurface, RADIUS, SPACING } from '../theme/ui';
+import { EASE, MOTION, runTiming } from '../theme/motion';
+import { useReducedMotion } from '../hooks/useMotion';
+
+let Clipboard = null;
+try {
+  const mod = require('expo-clipboard');
+  Clipboard = mod?.default || mod;
+} catch {}
+
+let Haptics = null;
+try {
+  const mod = require('expo-haptics');
+  Haptics = mod?.default || mod;
+} catch {}
+
+const IS_WEB = Platform.OS === 'web';
+const USE_NATIVE = !IS_WEB;
+
+const triggerHaptic = (style = 'light') => {
+  try {
+    if (useAppStore.getState().globalHaptic === false) return;
+    if (!Haptics || typeof Haptics.impactAsync !== 'function') return;
+    const map = Haptics.ImpactFeedbackStyle ?? {};
+    const arg = style === 'medium' ? map.Medium : map.Light;
+    if (arg !== undefined) Haptics.impactAsync(arg);
+  } catch {}
+};
+
+async function copyToClipboard(text) {
+  try {
+    if (Clipboard?.setStringAsync) {
+      await Clipboard.setStringAsync(text);
+      return true;
+    }
+    if (IS_WEB && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  return false;
+}
 
 function safeRender(value) {
   if (value == null) return null;
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return value.trim() || null;
   if (typeof value === 'number') return String(value);
   if (typeof value === 'boolean') return null;
   if (Array.isArray(value)) {
@@ -41,95 +82,291 @@ function safeRender(value) {
       value.value ??
       value.meaning ??
       value.description;
-    if (typeof v === 'string') return v;
+    if (typeof v === 'string') return v.trim() || null;
     if (v && typeof v === 'object') return safeRender(v);
     return null;
   }
   return null;
 }
 
+const ActionBtn = memo(function ActionBtn({
+  onPress,
+  label,
+  hint,
+  children,
+  size = 34,
+  theme,
+  hc,
+  active = false,
+  disabled = false,
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled }}
+      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+      style={({ pressed, focused }) => [
+        styles.actionIconBtn,
+        {
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.32),
+          backgroundColor: active
+            ? (hc ? theme.primary : `${theme.primary}1F`)
+            : (hc ? '#000000' : (theme.surfaceElevated || theme.background)),
+          borderColor: active ? theme.primary : (hc ? '#FFFFFF' : theme.border),
+          borderWidth: hc ? 1.5 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
+        },
+        IS_WEB && { cursor: disabled ? 'default' : 'pointer' },
+        IS_WEB && focused && { outlineStyle: 'solid', outlineWidth: 2, outlineColor: theme.primary },
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+});
+
+const ScriptureBlocks = memo(function ScriptureBlocks({
+  arabic,
+  transliteration,
+  text,
+  kaynak,
+  showArabicBlock,
+  showLatinBlock,
+  showMeaningBlock,
+  arabicSize,
+  arabicLineHeight,
+  arabicFont,
+  fontScale,
+  theme,
+  hc,
+  badgeBg,
+  badgeBorder,
+}) {
+  const hasArabic = showArabicBlock && !!arabic;
+  const hasLatin = showLatinBlock && !!transliteration;
+  const hasMeaning = showMeaningBlock && !!text;
+
+  return (
+    <>
+      {hasArabic ? (
+        <Text
+          style={{
+            color: theme.text,
+            fontSize: arabicSize * fontScale,
+            textAlign: 'right',
+            marginTop: 4,
+            lineHeight: arabicLineHeight * fontScale,
+            writingDirection: 'rtl',
+            fontFamily: arabicFont,
+          }}
+        >
+          {arabic}
+        </Text>
+      ) : null}
+
+      {hasLatin ? (
+        <Text
+          style={{
+            color: theme.textDim,
+            fontSize: 13 * fontScale,
+            lineHeight: 20 * fontScale,
+            fontStyle: 'italic',
+            marginTop: hasArabic ? 10 : 4,
+          }}
+        >
+          {transliteration}
+        </Text>
+      ) : null}
+
+      {hasMeaning ? (
+        <Text
+          style={{
+            color: theme.text,
+            fontSize: 14 * fontScale,
+            lineHeight: 23 * fontScale,
+            marginTop: hasArabic || hasLatin ? 12 : 4,
+            fontWeight: hc ? '600' : '400',
+          }}
+        >
+          {text}
+        </Text>
+      ) : null}
+
+      {kaynak ? (
+        <View
+          style={[
+            styles.sourceBadge,
+            {
+              backgroundColor: badgeBg,
+              borderColor: badgeBorder,
+              borderWidth: hc ? 1.5 : 1,
+            },
+          ]}
+        >
+          <Text
+            style={{
+              color: theme.primary,
+              fontSize: 11 * fontScale,
+              fontWeight: '800',
+            }}
+          >
+            {kaynak}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+});
+
 const VakitContentCard = memo(function VakitContentCard({
   kind,
   prayerId,
-  seed,
-  theme,
-  fontScale,
+  seed = 0,
+  theme: themeProp,
+  fontScale = 1,
   mealEdition = DEFAULT_MEAL_EDITION,
   showArabic = true,
+  readingMode = 'full',
   initialData = null,
 }) {
+  const storeTheme = useTheme();
+  const highContrast = useAppStore((s) => s.highContrast) ?? false;
+  const largeTouchTargets = useAppStore((s) => s.largeTouchTargets) ?? false;
+  const reduceMotion = useReducedMotion();
+
+  const baseTheme = themeProp || storeTheme;
+  const theme = baseTheme;
+
   const [data, setData] = useState(initialData);
   const [loading, setLoading] = useState(!initialData);
   const [ayahIndex, setAyahIndex] = useState(0);
-  const [refreshTick, setRefreshTick] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const refreshStepRef = useRef(0);
+  const requestIdRef = useRef(0);
+  const copiedTimerRef = useRef(null);
+  const spinAnim = useRef(new Animated.Value(0)).current;
+  const contentFade = useRef(new Animated.Value(initialData ? 1 : 0)).current;
+
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
+
+  const animateContentIn = useCallback(() => {
+    contentFade.setValue(0);
+    runTiming(contentFade, 1, {
+      reduceMotion,
+      duration: MOTION.normal,
+      easing: EASE.standard,
+      useNativeDriver: USE_NATIVE,
+    });
+  }, [reduceMotion, contentFade]);
 
   const baslik = getVakitBaslik(prayerId);
 
   const loadContent = useCallback(
     async (isRefresh = false) => {
+      const reqId = ++requestIdRef.current;
+      if (isRefresh) refreshStepRef.current += 1;
+      const effectiveSeed = seed + refreshStepRef.current;
+
       setLoading(true);
       try {
         let res;
         if (kind === 'ayet') {
-          res = await fetchVakitAyah(
-            prayerId,
-            isRefresh ? seed + refreshTick : seed,
-            mealEdition,
-          );
-          if (res && !isRefresh) setAyahIndex(0);
+          res = await fetchVakitAyah(prayerId, effectiveSeed, mealEdition);
+          if (reqId === requestIdRef.current && res && !isRefresh) {
+            setAyahIndex(0);
+          }
         } else if (kind === 'dua') {
-          res = await fetchVakitDua(prayerId, seed + refreshTick);
+          res = await fetchVakitDua(prayerId, effectiveSeed);
         } else {
-          res = await fetchVakitEsma(prayerId, seed + refreshTick);
+          res = await fetchVakitEsma(prayerId, effectiveSeed);
         }
-        setData(res);
+        if (reqId === requestIdRef.current) {
+          setData(res);
+          animateContentIn();
+        }
       } catch (err) {
-        console.warn(`VakitContentCard ${kind} hata:`, err?.message);
-        setData(null);
+        if (__DEV__) console.warn(`VakitContentCard ${kind} hata:`, err?.message);
+        if (reqId === requestIdRef.current) {
+          setData(null);
+        }
       } finally {
-        setLoading(false);
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
     },
-    [kind, prayerId, seed, refreshTick, mealEdition],
+    [kind, prayerId, seed, mealEdition, animateContentIn],
   );
 
   useEffect(() => {
+    refreshStepRef.current = 0;
     if (initialData) {
+      requestIdRef.current += 1;
       setData(initialData);
       setLoading(false);
+      animateContentIn();
       return;
     }
-    loadContent();
-  }, [initialData, loadContent]);
+    loadContent(false);
+  }, [initialData, loadContent, animateContentIn]);
 
-  const onRefresh = async () => {
+  const triggerSpin = useCallback(() => {
+    if (reduceMotion) return;
+    spinAnim.setValue(0);
+    runTiming(spinAnim, 1, {
+      duration: MOTION.refresh,
+      easing: EASE.standard,
+      useNativeDriver: USE_NATIVE,
+    });
+  }, [reduceMotion, spinAnim]);
+
+  const onRefresh = useCallback(async () => {
+    triggerHaptic('light');
+    triggerSpin();
+    setCopied(false);
+
     if (kind === 'ayet') {
       const next = getNextAyahRef(prayerId, ayahIndex);
       if (!next) {
-        setRefreshTick((v) => v + 1);
+        await loadContent(true);
         return;
       }
+      const reqId = ++requestIdRef.current;
       setLoading(true);
-      const res = await fetchVakitAyah(
-        prayerId,
-        next.index,
-        mealEdition,
-      );
-      setData(res);
-      setAyahIndex(next.index);
-      setLoading(false);
+      try {
+        const res = await fetchVakitAyah(prayerId, next.index, mealEdition);
+        if (reqId === requestIdRef.current) {
+          setData(res);
+          setAyahIndex(next.index);
+          animateContentIn();
+        }
+      } catch {
+        if (reqId === requestIdRef.current) setData(null);
+      } finally {
+        if (reqId === requestIdRef.current) setLoading(false);
+      }
     } else {
-      setRefreshTick((v) => v + 1);
+      await loadContent(true);
     }
-  };
+  }, [kind, prayerId, ayahIndex, mealEdition, loadContent, triggerSpin, animateContentIn]);
 
   const text = safeRender(data?.text);
   const arabic = safeRender(data?.arabic);
+  const transliteration = safeRender(data?.transliteration ?? data?.okunus);
   const rawKaynak = safeRender(data?.kaynak);
   const esmaName = safeRender(data?.name);
   const esmaMeaning = safeRender(data?.meaning);
+  const esmaCount = safeRender(data?.zikirCount ?? data?.ebced ?? data?.count);
 
-  // Ayet referansını İngilizce'den Türkçe'ye çevirerek güvenli biçimde oluştur
   const verseRefFormatted = useMemo(() => {
     if (!data || kind !== 'ayet') return null;
 
@@ -150,35 +387,62 @@ const VakitContentCard = memo(function VakitContentCard({
     return rawKaynak ? formatVerseReference(rawKaynak) : null;
   }, [kind, verseRefFormatted, rawKaynak]);
 
-  const handleShare = async () => {
-    try {
-      const contentString = [
-        arabic,
-        text || esmaMeaning,
-        kaynak
-          ? `(${kaynak})`
-          : esmaName
-          ? `(${esmaName})`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+  const showArabicBlock = useMemo(() => {
+    if (showArabic === false) return false;
+    return ['full', 'arabic-only', 'arabic-latin'].includes(readingMode);
+  }, [showArabic, readingMode]);
 
-      await Share.share({
-        message: contentString,
-      });
-    } catch (error) {
-      console.warn('Paylaşım hatası:', error);
+  const showLatinBlock = useMemo(
+    () => ['full', 'latin-only', 'latin-meaning', 'arabic-latin'].includes(readingMode),
+    [readingMode],
+  );
+
+  const showMeaningBlock = useMemo(() => {
+    if (readingMode === 'arabic-only') return false;
+    if (readingMode === 'latin-only' && transliteration) return false;
+    if (readingMode === 'arabic-latin' && transliteration) return false;
+    return true;
+  }, [readingMode, transliteration]);
+
+  const buildShareOrCopyParts = useCallback(() => {
+    if (kind === 'esma') {
+      return [
+        showArabicBlock ? arabic : null,
+        esmaName,
+        showLatinBlock && transliteration && transliteration !== esmaName ? transliteration : null,
+        showMeaningBlock ? esmaMeaning : null,
+        esmaCount ? `Zikir adedi: ${esmaCount}` : null,
+      ].filter(Boolean);
     }
-  };
+    return [
+      showArabicBlock ? arabic : null,
+      showLatinBlock ? transliteration : null,
+      showMeaningBlock ? text : null,
+      kaynak,
+    ].filter(Boolean);
+  }, [kind, showArabicBlock, showLatinBlock, showMeaningBlock, arabic, esmaName, transliteration, esmaMeaning, esmaCount, text, kaynak]);
 
-  const handleCopy = () => {
-    const copyText = [arabic, text || esmaMeaning, kaynak]
-      .filter(Boolean)
-      .join('\n');
-    Clipboard.setString(copyText);
-    Alert.alert('Kopyalandı', 'İçerik panoya kopyalandı.');
-  };
+  const handleShare = useCallback(async () => {
+    triggerHaptic('light');
+    try {
+      const parts = buildShareOrCopyParts();
+      if (parts.length === 0) return;
+      await Share.share({ message: [...parts, '— Hilal'].join('\n\n') });
+    } catch {}
+  }, [buildShareOrCopyParts]);
+
+  const handleCopy = useCallback(async () => {
+    triggerHaptic('medium');
+    const parts = buildShareOrCopyParts();
+    if (parts.length === 0) return;
+
+    const ok = await copyToClipboard(parts.join('\n'));
+    if (ok) {
+      setCopied(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 1800);
+    }
+  }, [buildShareOrCopyParts]);
 
   const baslikUpper = baslik.toLocaleUpperCase('tr-TR');
   const headerLabel =
@@ -186,9 +450,8 @@ const VakitContentCard = memo(function VakitContentCard({
       ? `${baslikUpper} AYETİ`
       : kind === 'dua'
       ? `${baslikUpper} DUASI`
-      : `ESMAÜL HÜSNA · ${baslikUpper}`;
+      : 'ESMAÜL HÜSNA';
 
-  const showArabicBlock = showArabic !== false;
   const noTurkishWarning =
     !loading &&
     data &&
@@ -196,109 +459,146 @@ const VakitContentCard = memo(function VakitContentCard({
     !showArabicBlock &&
     !(kind === 'esma' && esmaMeaning);
 
+  const btnSize = largeTouchTargets ? 42 : 34;
+  const spinDeg = spinAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  const badgeBg = highContrast ? '#000000' : (theme.primaryGlow || `${theme.primary}18`);
+  const badgeBorder = highContrast ? '#FFFFFF' : `${theme.primary}33`;
+
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        cardSurface(theme, {
+          highContrast,
+          radius: RADIUS.xl,
+          padding: SPACING.lg,
+        }),
+        Platform.OS === 'web' && !highContrast && {
+          boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
+        },
       ]}
     >
       {/* ÜST BAŞLIK VE KONTROL BUTONLARI */}
       <View style={styles.header}>
         <View style={styles.titleLine}>
-          {kind === 'ayet' && (
-            <Ionicons
-              name="book-outline"
-              size={17}
-              color={theme.primary}
-            />
-          )}
-          {kind === 'dua' && (
-            <MaterialCommunityIcons
-              name="hands-pray"
-              size={18}
-              color={theme.primary}
-            />
-          )}
-          {kind === 'esma' && (
-            <MaterialCommunityIcons
-              name="star-crescent"
-              size={18}
-              color={theme.primary}
-            />
-          )}
+          <View
+            style={[
+              styles.kindBadge,
+              {
+                backgroundColor: badgeBg,
+                borderColor: badgeBorder,
+                borderWidth: highContrast ? 1.5 : 1,
+              },
+            ]}
+          >
+            {kind === 'ayet' && (
+              <Ionicons name="book-outline" size={15} color={theme.primary} />
+            )}
+            {kind === 'dua' && (
+              <MaterialCommunityIcons
+                name="book-open-page-variant"
+                size={15}
+                color={theme.primary}
+              />
+            )}
+            {kind === 'esma' && (
+              <MaterialCommunityIcons
+                name="star-crescent"
+                size={15}
+                color={theme.primary}
+              />
+            )}
+          </View>
           <Text
+            numberOfLines={1}
+            accessibilityLiveRegion="polite"
             style={{
               color: theme.primary,
-              fontWeight: '800',
+              fontWeight: '900',
               fontSize: 11 * fontScale,
+              letterSpacing: 0.6,
+              flexShrink: 1,
             }}
           >
-            {headerLabel}
+            {copied ? 'KOPYALANDI' : headerLabel}
           </Text>
         </View>
 
         <View style={styles.headerActions}>
           {data && !loading && (
             <>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="İçeriği kopyala"
+              <ActionBtn
                 onPress={handleCopy}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={styles.actionIconBtn}
+                label={copied ? 'Kopyalandı' : 'İçeriği kopyala'}
+                hint="Metni panoya kopyalar"
+                size={btnSize}
+                theme={theme}
+                hc={highContrast}
+                active={copied}
               >
                 <Ionicons
-                  name="copy-outline"
-                  size={16}
-                  color={theme.textDim}
+                  name={copied ? 'checkmark' : 'copy-outline'}
+                  size={15}
+                  color={copied ? (highContrast ? '#000000' : theme.primary) : theme.textDim}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="İçeriği paylaş"
+              </ActionBtn>
+
+              <ActionBtn
                 onPress={handleShare}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={styles.actionIconBtn}
+                label="İçeriği paylaş"
+                hint="Paylaşma menüsünü açar"
+                size={btnSize}
+                theme={theme}
+                hc={highContrast}
               >
-                <Ionicons
-                  name="share-social-outline"
-                  size={16}
-                  color={theme.textDim}
-                />
-              </TouchableOpacity>
+                <Ionicons name="share-social-outline" size={15} color={theme.textDim} />
+              </ActionBtn>
             </>
           )}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Başka içerik göster"
+
+          <ActionBtn
             onPress={onRefresh}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={styles.actionIconBtn}
+            label="Başka içerik göster"
+            hint="Yeni bir içerik yükler"
+            size={btnSize}
+            theme={theme}
+            hc={highContrast}
+            disabled={loading}
           >
-            <Ionicons
-              name="refresh-outline"
-              size={17}
-              color={theme.textDim}
-            />
-          </TouchableOpacity>
+            <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
+              <Ionicons name="refresh-outline" size={16} color={theme.textDim} />
+            </Animated.View>
+          </ActionBtn>
         </View>
       </View>
 
-      <View style={[styles.divider, { backgroundColor: theme.border }]} />
+      <View
+        style={[
+          styles.divider,
+          {
+            backgroundColor: highContrast ? theme.text : theme.border,
+            height: highContrast ? 1.5 : StyleSheet.hairlineWidth,
+          },
+        ]}
+      />
 
       {/* YÜKLENİYOR DURUMU */}
       {loading && (
-        <View style={styles.centerBox}>
+        <View style={styles.centerBox} accessibilityLiveRegion="polite">
           <ActivityIndicator size="small" color={theme.primary} />
           <Text
             style={{
               color: theme.textDim,
-              fontSize: 11,
+              fontSize: 11.5 * fontScale,
               marginTop: 8,
+              fontWeight: '500',
             }}
           >
-            Manevi içerik yükleniyor...
+            İçerik yükleniyor…
           </Text>
         </View>
       )}
@@ -306,203 +606,180 @@ const VakitContentCard = memo(function VakitContentCard({
       {/* HATA / VERİ YOK DURUMU */}
       {!loading && !data && (
         <View style={styles.errorBox}>
-          <Ionicons
-            name="cloud-offline-outline"
-            size={24}
-            color={theme.textDim}
-          />
+          <Ionicons name="cloud-offline-outline" size={24} color={theme.textDim} />
           <Text
             style={{
               color: theme.textDim,
-              fontSize: 12,
+              fontSize: 12.5 * fontScale,
               marginTop: 6,
               textAlign: 'center',
             }}
           >
             İçerik yüklenemedi.
           </Text>
-          <TouchableOpacity
+          <Pressable
             onPress={() => loadContent(true)}
-            style={[styles.retryButton, { borderColor: theme.primary }]}
+            accessibilityRole="button"
+            accessibilityLabel="Tekrar dene"
+            style={({ pressed }) => [
+              styles.retryButton,
+              {
+                borderColor: theme.primary,
+                backgroundColor: highContrast ? '#000000' : `${theme.primary}12`,
+                borderWidth: highContrast ? 1.5 : 1,
+                opacity: pressed ? 0.75 : 1,
+              },
+            ]}
           >
             <Text
               style={{
                 color: theme.primary,
-                fontSize: 11,
-                fontWeight: '700',
+                fontSize: 12 * fontScale,
+                fontWeight: '800',
               }}
             >
               Tekrar Dene
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 
       {noTurkishWarning && (
         <Text
           style={{
-            color: '#D8A14F',
-            fontSize: 11 * fontScale,
-            marginTop: 10,
+            color: highContrast ? '#FFFF00' : '#D97706',
+            fontSize: 11.5 * fontScale,
+            marginTop: 8,
             fontStyle: 'italic',
+            lineHeight: 17 * fontScale,
           }}
         >
-          ⓘ Bu içerik için Türkçe çeviri yok. Arapça metni görmek için
-          ayarlardan "Arapça Metni Göster" seçeneğini açın.
+          ⓘ Bu içerik için Türkçe çeviri yok. Arapça metni görmek için ayarlardan “Arapça metni göster” seçeneğini açın.
         </Text>
       )}
 
-      {/* AYET İÇERİĞİ */}
-      {!loading && data && kind === 'ayet' && (
-        <>
-          {showArabicBlock && arabic ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 22 * fontScale,
-                textAlign: 'right',
-                marginTop: 6,
-                lineHeight: 34 * fontScale,
-                writingDirection: 'rtl',
-                // ⚠️ Arapça için ÖZEL font — AppText korur (containsArabic + fontFamily)
-                fontFamily:
-                  Platform.OS === 'ios'
-                    ? 'Traditional Arabic'
-                    : 'sans-serif',
-              }}
-            >
-              {arabic}
-            </Text>
-          ) : null}
-
-          {text ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 14 * fontScale,
-                lineHeight: 23 * fontScale,
-                marginTop: showArabicBlock && arabic ? 12 : 6,
-              }}
-            >
-              {text}
-            </Text>
-          ) : null}
-
-          {kaynak ? (
-            <View style={styles.sourceBadge}>
-              <Text
-                style={{
-                  color: theme.primary,
-                  fontSize: 11 * fontScale,
-                  fontWeight: '700',
-                }}
-              >
-                {kaynak}
-              </Text>
-            </View>
-          ) : null}
-        </>
-      )}
-
-      {/* DUA İÇERİĞİ */}
-      {!loading && data && kind === 'dua' && (
-        <>
-          {showArabicBlock && arabic ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 20 * fontScale,
-                textAlign: 'right',
-                marginTop: 6,
-                lineHeight: 30 * fontScale,
-                writingDirection: 'rtl',
-                // Arapça fontu — AppText `writingDirection` + içerikten Arapça tespit eder
-                // ama ek güvence için explicit set
-                fontFamily:
-                  Platform.OS === 'ios' ? 'Geeza Pro' : 'sans-serif',
-              }}
-            >
-              {arabic}
-            </Text>
-          ) : null}
-
-          {text ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 14 * fontScale,
-                lineHeight: 23 * fontScale,
-                marginTop: showArabicBlock && arabic ? 12 : 6,
-              }}
-            >
-              {text}
-            </Text>
-          ) : null}
-
-          {kaynak ? (
-            <View style={styles.sourceBadge}>
-              <Text
-                style={{
-                  color: theme.primary,
-                  fontSize: 11 * fontScale,
-                  fontWeight: '700',
-                }}
-              >
-                {kaynak}
-              </Text>
-            </View>
-          ) : null}
-        </>
+      {/* AYET VE DUA İÇERİĞİ */}
+      {!loading && data && (kind === 'ayet' || kind === 'dua') && (
+        <Animated.View style={{ opacity: contentFade }}>
+          <ScriptureBlocks
+            arabic={arabic}
+            transliteration={transliteration}
+            text={text}
+            kaynak={kaynak}
+            showArabicBlock={showArabicBlock}
+            showLatinBlock={showLatinBlock}
+            showMeaningBlock={showMeaningBlock}
+            arabicSize={kind === 'ayet' ? 22 : 20}
+            arabicLineHeight={kind === 'ayet' ? 36 : 32}
+            arabicFont={
+              Platform.OS === 'ios'
+                ? (kind === 'ayet' ? 'Traditional Arabic' : 'Geeza Pro')
+                : 'sans-serif'
+            }
+            fontScale={fontScale}
+            theme={theme}
+            hc={highContrast}
+            badgeBg={badgeBg}
+            badgeBorder={badgeBorder}
+          />
+        </Animated.View>
       )}
 
       {/* ESMAÜL HÜSNA İÇERİĞİ */}
       {!loading && data && kind === 'esma' && (
-        <>
-          {showArabicBlock && arabic ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 26 * fontScale,
-                textAlign: 'right',
-                marginTop: 6,
-                writingDirection: 'rtl',
-                // Arapça için özel font — AppText korur
-                fontFamily:
-                  Platform.OS === 'ios'
-                    ? 'Traditional Arabic'
-                    : 'sans-serif',
-              }}
-            >
-              {arabic}
-            </Text>
-          ) : null}
+        <Animated.View style={{ opacity: contentFade }}>
+          <View style={styles.esmaTopRow}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {esmaName ? (
+                <Text
+                  style={{
+                    color: theme.text,
+                    fontSize: 18 * fontScale,
+                    fontWeight: '900',
+                    letterSpacing: -0.2,
+                  }}
+                >
+                  {esmaName}
+                </Text>
+              ) : null}
 
-          {esmaName ? (
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 17 * fontScale,
-                fontWeight: '800',
-                marginTop: showArabicBlock && arabic ? 6 : 4,
-              }}
-            >
-              {esmaName}
-            </Text>
-          ) : null}
+              {showLatinBlock && transliteration && transliteration !== esmaName ? (
+                <Text
+                  style={{
+                    color: theme.primary,
+                    fontSize: 12.5 * fontScale,
+                    fontStyle: 'italic',
+                    marginTop: 2,
+                  }}
+                >
+                  {transliteration}
+                </Text>
+              ) : null}
 
-          {esmaMeaning ? (
-            <Text
-              style={{
-                color: theme.textDim,
-                fontSize: 13 * fontScale,
-                lineHeight: 20 * fontScale,
-                marginTop: 4,
-              }}
+              {showMeaningBlock && esmaMeaning ? (
+                <Text
+                  style={{
+                    color: theme.textDim,
+                    fontSize: 13.5 * fontScale,
+                    lineHeight: 20 * fontScale,
+                    marginTop: 5,
+                    fontWeight: highContrast ? '600' : '500',
+                  }}
+                >
+                  {esmaMeaning}
+                </Text>
+              ) : null}
+            </View>
+
+            {showArabicBlock && arabic ? (
+              <View
+                style={[
+                  styles.esmaArabicBox,
+                  {
+                    backgroundColor: badgeBg,
+                    borderColor: badgeBorder,
+                    borderWidth: highContrast ? 1.5 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: theme.primary,
+                    fontSize: 24 * fontScale,
+                    textAlign: 'center',
+                    writingDirection: 'rtl',
+                    fontFamily: Platform.OS === 'ios' ? 'Traditional Arabic' : 'sans-serif',
+                  }}
+                >
+                  {arabic}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          {esmaCount ? (
+            <View
+              style={[
+                styles.sourceBadge,
+                {
+                  backgroundColor: badgeBg,
+                  borderColor: badgeBorder,
+                  borderWidth: highContrast ? 1.5 : 1,
+                },
+              ]}
             >
-              {esmaMeaning}
-            </Text>
+              <Text
+                style={{
+                  color: theme.primary,
+                  fontSize: 11 * fontScale,
+                  fontWeight: '800',
+                }}
+              >
+                Zikir adedi: {esmaCount}
+              </Text>
+            </View>
           ) : null}
-        </>
+        </Animated.View>
       )}
     </View>
   );
@@ -510,8 +787,7 @@ const VakitContentCard = memo(function VakitContentCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 22,
     padding: 16,
     marginBottom: 14,
   },
@@ -519,27 +795,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: 10,
+    paddingBottom: 12,
+    gap: 8,
   },
   titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    flexShrink: 1,
+    gap: 9,
+    flex: 1,
+    minWidth: 0,
+  },
+  kindBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 7,
   },
   actionIconBtn: {
-    padding: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divider: {
-    height: 1,
     width: '100%',
-    opacity: 0.6,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   centerBox: {
     paddingVertical: 24,
@@ -552,19 +836,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   retryButton: {
-    marginTop: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
   },
   sourceBadge: {
     alignSelf: 'flex-end',
-    marginTop: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: 'rgba(0,0,0,0.03)',
+    marginTop: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  esmaTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  esmaArabicBox: {
+    minWidth: 74,
+    minHeight: 62,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

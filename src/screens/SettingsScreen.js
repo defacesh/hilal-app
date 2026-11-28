@@ -1,4 +1,5 @@
 // src/screens/SettingsScreen.js
+import { EASE, MOTION } from '../theme/motion';
 import React, { useState, useMemo, useRef, useEffect, useCallback, memo, useContext } from 'react';
 import {
   StyleSheet,
@@ -10,7 +11,7 @@ import {
   Modal,
   ActivityIndicator,
   Animated,
-  Easing,
+  AppState,
   Share,
   Platform,
   Linking,
@@ -18,8 +19,11 @@ import {
   KeyboardAvoidingView,
   BackHandler,
   Image,
+  Keyboard,
+  Dimensions,
 } from 'react-native';
 import * as ReactNative from 'react-native';
+import { useBottomNavReserve } from '../hooks/useBottomNavReserve';
 
 const InteractionManager =
   ReactNative.InteractionManager && typeof ReactNative.InteractionManager.runAfterInteractions === 'function'
@@ -43,8 +47,14 @@ import { clearDiyanetCache } from '../services/diyanetApi';
 import { clearHomeCache } from '../services/homePreloader';
 import { MEAL_EDITIONS, getMealEditionName } from '../data/vakitContent';
 import { QURAN_SOURCE_LIST, clearAllQuranCache } from '../services/quranReaderService';
-import { ThemedSwitch } from '../components/ThemedSwitch';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { TURKEY_CITIES, detectIsTurkey } from '../data/turkeyLocations';
+
+let Notifications = null;
+try {
+  const mod = require('expo-notifications');
+  Notifications = mod && mod.default ? mod.default : mod;
+} catch {}
 
 /* ================================================================
    Uygulama Simgesi
@@ -120,6 +130,33 @@ const normalizeForSearch = (s) =>
     .replace(/[İIıŞşĞğÜüÖöÇç]/g, (ch) => TR_CHAR_MAP[ch] || ch)
     .toLowerCase()
     .trim();
+
+const TR_METROPOLITAN_CENTERS = {
+  kocaeli: 'İzmit',
+  sakarya: 'Adapazarı',
+  hatay: 'Antakya',
+  mersin: 'Akdeniz',
+  aydin: 'Efeler',
+  balikesir: 'Karesi',
+  denizli: 'Pamukkale',
+  diyarbakir: 'Bağlar',
+  erzurum: 'Yakutiye',
+  eskisehir: 'Odunpazarı',
+  gaziantep: 'Şahinbey',
+  kahramanmaras: 'Onikişubat',
+  kayseri: 'Melikgazi',
+  konya: 'Selçuklu',
+  malatya: 'Yeşilyurt',
+  manisa: 'Şehzadeler',
+  mardin: 'Artuklu',
+  mugla: 'Menteşe',
+  ordu: 'Altınordu',
+  samsun: 'İlkadım',
+  sanliurfa: 'Eyyübiye',
+  tekirdag: 'Süleymanpaşa',
+  trabzon: 'Ortahisar',
+  van: 'İpekyolu',
+};
 
 const CITY_GROUP_LIST = TURKEY_CITIES.map((c, idx) => ({
   id: `city-${c.plate ?? idx}`,
@@ -220,7 +257,7 @@ function calcDistanceKm(lat1, lon1, lat2, lon2) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function findNearestTurkeyDistricts(lat, lon, maxDistanceKm = 35, limit = 12) {
+function findNearestTurkeyDistricts(lat, lon, maxDistanceKm = 60, limit = 30) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
   const districts = getFlatDistricts();
   const candidates = [];
@@ -235,60 +272,86 @@ function findNearestTurkeyDistricts(lat, lon, maxDistanceKm = 35, limit = 12) {
   return candidates.slice(0, limit);
 }
 
-function findNearestTurkeyDistrict(lat, lon, maxDistanceKm = 20) {
-  const list = findNearestTurkeyDistricts(lat, lon, maxDistanceKm, 1);
-  return list[0] || null;
-}
-
 function resolveBestTurkeyLocation(lat, lon, place) {
-  const candidates = findNearestTurkeyDistricts(lat, lon, 40, 15);
+  const candidates = findNearestTurkeyDistricts(lat, lon, 60, 30);
   if (candidates.length === 0) return null;
 
-  const normRegion = normalizeForSearch(place?.region || place?.city || '');
-  const normSubregion = normalizeForSearch(
-    place?.subregion || place?.district || place?.city || '',
-  );
+  // Android ve iOS farklı alanlara il/ilçe yazar; tüm aday metinleri topla
+  const rawFields = [
+    place?.region,
+    place?.subregion,
+    place?.city,
+    place?.district,
+    place?.name,
+  ]
+    .filter(Boolean)
+    .map((v) => normalizeForSearch(v))
+    .filter((v) => v && !v.includes('bolgesi'));
 
-  // 1) Hem il hem ilçe tam/yakın eşleşmesi (Körfez/deniz aşırı komşu ilçeleri eler)
-  if (normRegion && normSubregion) {
-    const exactBoth = candidates.find((c) => {
-      const cCity = normalizeForSearch(c.city);
-      const cDist = normalizeForSearch(c.district);
-      const cityMatch = cCity === normRegion || cCity.includes(normRegion) || normRegion.includes(cCity);
-      const distMatch = cDist === normSubregion || cDist.includes(normSubregion) || normSubregion.includes(cDist);
-      return cityMatch && distMatch;
-    });
-    if (exactBoth) return exactBoth;
-  }
-
-  // 2) Reverse geocode il bilgisiyle eşleşen en yakın ilçe (ör. Kocaeli -> Darıca/Gebze)
-  if (normRegion) {
-    const sameCityCandidates = candidates.filter((c) => {
-      const cCity = normalizeForSearch(c.city);
-      return cCity === normRegion || cCity.includes(normRegion) || normRegion.includes(cCity);
-    });
-    if (sameCityCandidates.length > 0) {
-      if (normSubregion) {
-        const distInSameCity = sameCityCandidates.find((c) => {
-          const cDist = normalizeForSearch(c.district);
-          return cDist === normSubregion || cDist.includes(normSubregion) || normSubregion.includes(cDist);
-        });
-        if (distInSameCity) return distInSameCity;
-      }
-      return sameCityCandidates[0];
+  // 1) Önce Türkiye 81 il listesinde tam il eşleşmesi ara
+  let matchedCityObj = null;
+  for (const field of rawFields) {
+    const exactCity = TURKEY_CITIES.find((c) => normalizeForSearch(c.city) === field);
+    if (exactCity) {
+      matchedCityObj = exactCity;
+      break;
     }
   }
 
-  // 3) Reverse geocode ilçe adıyla eşleşen aday
-  if (normSubregion) {
-    const distMatch = candidates.find((c) => {
-      const cDist = normalizeForSearch(c.district);
-      return cDist === normSubregion || cDist.includes(normSubregion) || normSubregion.includes(cDist);
-    });
-    if (distMatch) return distMatch;
+  // Tam il eşleşmediyse yakın adayların illeri üzerinden kontrol et
+  if (!matchedCityObj) {
+    for (const field of rawFields) {
+      const nearCity = candidates.find((c) => normalizeForSearch(c.city) === field);
+      if (nearCity) {
+        matchedCityObj = TURKEY_CITIES.find((c) => c.city === nearCity.city) || null;
+        break;
+      }
+    }
   }
 
-  // 4) Geocode yoksa veya Türkiye dışı isim döndüyse en yakın ilçe
+  // 2) İl tespit edildiyse, o ilin ilçeleri içinde reverse geocode alanlarıyla tam eşleşme ara
+  if (matchedCityObj) {
+    const cityDistricts = getCityDistrictItems(matchedCityObj);
+    const normCityName = normalizeForSearch(matchedCityObj.city);
+
+    for (const field of rawFields) {
+      if (field === normCityName) continue;
+      const exactDist = cityDistricts.find((d) => normalizeForSearch(d.district) === field);
+      if (exactDist) return exactDist;
+    }
+
+    for (const field of rawFields) {
+      if (field === normCityName || field.length < 3) continue;
+      const tokenDist = cityDistricts.find((d) => {
+        const nd = normalizeForSearch(d.district);
+        return field.split(/[\s,/.-]+/).includes(nd);
+      });
+      if (tokenDist) return tokenDist;
+    }
+
+    if (rawFields.includes('merkez')) {
+      const metroCenter = TR_METROPOLITAN_CENTERS[normCityName];
+      const centerItem = cityDistricts.find(
+        (d) => normalizeForSearch(d.district) === normalizeForSearch(metroCenter || matchedCityObj.city),
+      );
+      if (centerItem) return centerItem;
+    }
+
+    // İl kesin biliniyor ama ilçe metinden çözülemediyse: YALNIZCA bu ilin ilçeleri içinden en yakınını seç
+    const sameCityCandidates = candidates.filter(
+      (c) => normalizeForSearch(c.city) === normCityName,
+    );
+    if (sameCityCandidates.length > 0) return sameCityCandidates[0];
+  }
+
+  // 3) İl bulunamadıysa yakın 60 km içindeki ilçelerde tam ilçe adı eşleşmesi ara
+  for (const field of rawFields) {
+    if (field.length < 3) continue;
+    const exactDist = candidates.find((c) => normalizeForSearch(c.district) === field);
+    if (exactDist) return exactDist;
+  }
+
+  // 4) Son çare: koordinata en yakın ilçe
   return candidates[0];
 }
 
@@ -327,6 +390,82 @@ const IS_WEB = Platform.OS === 'web';
 const USE_NATIVE = !IS_WEB;
 
 const FOCUS_RING = { outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2, outlineColor: '#2563EB' };
+
+const normalizePermission = (status) => (
+  status === 'granted' ? 'granted' : (status === 'denied' ? 'denied' : 'prompt')
+);
+
+const queryLocationPermission = async () => {
+  if (IS_WEB) {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return 'denied';
+    try {
+      if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return 'prompt';
+      const result = await navigator.permissions.query({ name: 'geolocation' });
+      return normalizePermission(result.state);
+    } catch {
+      return 'prompt';
+    }
+  }
+  try {
+    const result = await Location.getForegroundPermissionsAsync();
+    return normalizePermission(result.status);
+  } catch {
+    return 'prompt';
+  }
+};
+
+const queryNotificationPermission = async () => {
+  if (IS_WEB) {
+    if (typeof Notification === 'undefined') return 'denied';
+    return normalizePermission(Notification.permission);
+  }
+  try {
+    const result = await Notifications.getPermissionsAsync?.();
+    return normalizePermission(result?.status);
+  } catch {
+    return 'prompt';
+  }
+};
+
+const requestLocationPermission = async () => {
+  if (IS_WEB) {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return false;
+    return new Promise((resolve) => {
+      try {
+        navigator.geolocation.getCurrentPosition(
+          () => resolve(true),
+          () => resolve(false),
+          { timeout: 8000, maximumAge: 60000 },
+        );
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+  try {
+    const result = await Location.requestForegroundPermissionsAsync();
+    return result.status === 'granted';
+  } catch {
+    return false;
+  }
+};
+
+const requestNotificationPermission = async () => {
+  if (IS_WEB) {
+    if (typeof Notification === 'undefined') return false;
+    try {
+      return normalizePermission(await Notification.requestPermission()) === 'granted';
+    } catch {
+      return false;
+    }
+  }
+  try {
+    const result = await Notifications.requestPermissionsAsync?.();
+    return result?.status === 'granted';
+  } catch {
+    return false;
+  }
+};
 
 let KEYBOARD_NAV = false;
 if (IS_WEB && typeof document !== 'undefined') {
@@ -373,6 +512,7 @@ const CONTACT_EMAIL = 'mailto:krkyhsn@proton.me';
 const CATEGORIES = [
   { id: 'prayer',        label: 'Konum ve vakitler',    icon: 'location-outline' },
   { id: 'notifications', label: 'Bildirimler',          icon: 'notifications-outline' },
+  { id: 'permissions',  label: 'Uygulama İzinleri',    icon: 'shield-checkmark-outline' },
   { id: 'look',          label: 'Görünüm ve ana sayfa', icon: 'color-palette-outline' },
   { id: 'reading',       label: "Okuma ve Kur'an",      icon: 'book-outline' },
   { id: 'access',        label: 'Erişilebilirlik',      icon: 'accessibility-outline' },
@@ -385,6 +525,28 @@ const ACCESSIBILITY_PRESETS = [
   { id: 'large',  label: 'Büyük',     desc: 'Büyük yazı ve düğmeler', sampleSize: 26, settings: { readingFontScale: 1.15, largeTouchTargets: true } },
   { id: 'extra',  label: 'Çok büyük', desc: 'En büyük yazı boyutu',   sampleSize: 32, settings: { readingFontScale: 1.3,  largeTouchTargets: true } },
 ];
+
+const NAVBAR_SURFACE_OPTIONS = Object.freeze([
+  { id: 'frosted', label: 'Buzlu Cam', desc: 'Modern bulanık cam efekti', icon: 'snow-outline' },
+  { id: 'solid', label: 'Opak', desc: 'Temayla uyumlu tam opak yüzey, düşük GPU kullanımı', icon: 'square-outline' },
+]);
+
+const NAVBAR_LAYOUT_OPTIONS = Object.freeze([
+  { id: 'floating', label: 'Yüzen', desc: 'Hap formunda, alttan içeride kapsül', icon: 'ellipse-outline' },
+  { id: 'docked', label: 'Birleşik', desc: 'Tam genişlik, ekran altına oturan bar', icon: 'menu-outline' },
+]);
+
+const NAVBAR_CONTENT_OPTIONS = Object.freeze([
+  { id: 'both', label: 'Simge + Metin', desc: 'İkon üstte, sekme adı altta', icon: 'grid-outline' },
+  { id: 'icon', label: 'Sadece Simge', desc: 'Daha kompakt, yalnızca ikonlar', icon: 'apps-outline' },
+  { id: 'label', label: 'Sadece Metin', desc: 'Daha kompakt, yalnızca sekme adları', icon: 'text-outline' },
+]);
+
+const PRAYER_VIEW_OPTIONS = Object.freeze([
+  { id: 'grid', label: 'Izgara (3×2)', desc: 'Geniş kutucuklu kart görünümü', icon: 'grid-outline' },
+  { id: 'list', label: 'Dikey Liste', desc: 'Klasik satır satır okuma düzeni', icon: 'list-outline' },
+  { id: 'compact', label: 'Kompakt Şerit', desc: 'Tek satırda yer tasarruflu görünüm', icon: 'apps-outline' },
+]);
 
 const A11Y_DEFAULTS = Object.freeze({
   readingFontScale: 1.0,
@@ -621,18 +783,49 @@ const IconChip = memo(function IconChip({ name, size = 38, tone = 'accent' }) {
 
 const Toast = memo(function Toast({ message, visible }) {
   const { theme, calm, hc, onPrimary } = useUI();
-  const insets = useSafeAreaInsets();
-  const translateY = useRef(new Animated.Value(20)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
+  const screenWidth = useMemo(() => Dimensions.get('window').width, []);
+  const motion = useMemo(() => ({
+    opacity: new Animated.Value(0),
+    translateX: new Animated.Value(0),
+    translateY: new Animated.Value(-56),
+  }), []);
 
   useEffect(() => {
-    if (!visible && calm) { translateY.setValue(0); opacity.setValue(0); return; }
-    if (calm) { translateY.setValue(0); opacity.setValue(visible ? 1 : 0); return; }
-    Animated.parallel([
-      Animated.timing(translateY, { toValue: visible ? 0 : 20, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE }),
-      Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: 200, useNativeDriver: USE_NATIVE }),
-    ]).start();
-  }, [visible, calm, translateY, opacity]);
+    const { opacity, translateX, translateY } = motion;
+
+    if (calm) {
+      translateX.setValue(0);
+      translateY.setValue(0);
+      opacity.setValue(visible ? 1 : 0);
+      return undefined;
+    }
+
+    if (visible) {
+      const entries = [
+        { x: 24, y: 0 },
+        { x: 0, y: -16 },
+      ];
+      const from = entries[Math.floor(Math.random() * entries.length)];
+      translateX.setValue(from.x);
+      translateY.setValue(from.y);
+      opacity.setValue(0);
+
+      const animation = Animated.parallel([
+        Animated.timing(translateX, { toValue: 0, duration: MOTION.toast, easing: EASE.standard, useNativeDriver: USE_NATIVE }),
+        Animated.timing(translateY, { toValue: 0, duration: MOTION.toast, easing: EASE.standard, useNativeDriver: USE_NATIVE }),
+        Animated.timing(opacity, { toValue: 1, duration: MOTION.toast, useNativeDriver: USE_NATIVE }),
+      ]);
+      animation.start();
+      return () => animation.stop();
+    }
+
+    const animation = Animated.parallel([
+      Animated.timing(translateY, { toValue: -8, duration: MOTION.toast, easing: EASE.standard, useNativeDriver: USE_NATIVE }),
+      Animated.timing(opacity, { toValue: 0, duration: MOTION.toast, useNativeDriver: USE_NATIVE }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [visible, calm, motion, screenWidth]);
 
   if (!message && !visible) return null;
 
@@ -648,14 +841,21 @@ const Toast = memo(function Toast({ message, visible }) {
       importantForAccessibility={visible ? 'yes' : 'no-hide-descendants'}
       style={[
         styles.toast,
-        { bottom: insets.bottom + 20, backgroundColor: theme.primary, opacity, transform: [{ translateY }] },
-        !calm && SHADOW_RAISED,
+        {
+          top: 12,
+          right: 14,
+          maxWidth: Math.min(260, screenWidth - 88),
+          backgroundColor: theme.primary,
+          opacity: motion.opacity,
+          transform: [{ translateX: motion.translateX }, { translateY: motion.translateY }],
+        },
+        !calm && SHADOW_SOFT,
       ]}
     >
       <View style={[styles.toastIconWrap, { backgroundColor: iconBg }]}>
-        <Ionicons name="checkmark" size={16} color={iconFg} />
+        <Ionicons name="checkmark" size={13} color={iconFg} />
       </View>
-      <Text style={{ color: textColor, fontSize: 14, fontWeight: '700', flex: 1 }} numberOfLines={2}>{message}</Text>
+      <Text style={{ color: textColor, fontSize: 12.5, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{message}</Text>
     </Animated.View>
   );
 });
@@ -732,7 +932,7 @@ const Row = memo(function Row({ item, last }) {
       </View>
       {isSwitch ? (
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <ThemedSwitch value={!!item.on} onValueChange={() => {}} disabled={item.disabled} />
+          <ToggleSwitch value={!!item.on} onValueChange={() => {}} disabled={item.disabled} haptic={false} />
         </View>
       ) : item.busy ? (
         <ActivityIndicator size="small" color={theme.primary} />
@@ -743,6 +943,76 @@ const Row = memo(function Row({ item, last }) {
         <View style={[styles.divider, { backgroundColor: hc ? theme.text : border, left: item.icon ? (big ? 72 : 66) : 16 }]} />
       ) : null}
     </Tap>
+  );
+});
+
+const PermissionRow = memo(function PermissionRow({
+  icon, title, description, status, busy, last, onPress, label,
+}) {
+  const { theme, hc, big, dim, danger, success, border, fs } = useUI();
+  const granted = status === 'granted';
+  const denied = status === 'denied';
+  const badgeLabel = granted ? 'İzin Verildi' : (denied ? 'Reddedildi' : 'İzin İste');
+  const badgeIcon = granted ? 'checkmark-circle' : (denied ? 'close-circle' : 'arrow-forward-circle');
+  const badgeFg = granted ? (hc ? theme.background : success) : (denied ? danger : (hc ? theme.text : theme.primary));
+  const badgeBg = granted
+    ? (hc ? theme.text : `${theme.primary}18`)
+    : (denied ? `${danger}18` : (hc ? theme.surfaceElevated : `${theme.primary}0E`));
+  const badgeBorder = granted ? (hc ? theme.text : theme.primary) : (denied ? danger : border);
+
+  return (
+    <Tap
+      onPress={onPress}
+      disabled={busy}
+      role="button"
+      label={`${label}. ${badgeLabel}. ${busy ? 'Kontrol ediliyor' : 'Yönetmek için dokun.'}`}
+      pressedStyle={{ backgroundColor: `${theme.primary}0D` }}
+      style={[styles.row, big && styles.rowBig, busy && { opacity: 0.7 }]}
+    >
+      <View style={{ marginRight: 14 }}>
+        <IconChip name={icon} size={big ? 42 : 38} tone={denied ? 'danger' : 'accent'} />
+      </View>
+      <View style={{ flex: 1, paddingRight: 10 }}>
+        <Text style={{ color: theme.text, fontSize: fs(15), fontWeight: hc ? '800' : '600', letterSpacing: -0.1 }}>
+          {title}
+        </Text>
+        <Text style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), lineHeight: fs(18), marginTop: 4 }}>
+          {description}
+        </Text>
+      </View>
+      {busy ? (
+        <ActivityIndicator size="small" color={theme.primary} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={[styles.permissionBadge, {
+            backgroundColor: badgeBg,
+            borderColor: badgeBorder,
+            borderWidth: hc ? 2 : 1,
+          }]}>
+            <Ionicons name={badgeIcon} size={13} color={badgeFg} />
+            <Text style={{ color: badgeFg, fontSize: fs(10.5), fontWeight: '800', marginLeft: 4 }}>
+              {badgeLabel}
+            </Text>
+          </View>
+          {denied ? <Ionicons name="chevron-forward" size={16} color={hc ? theme.text : theme.textMuted} /> : null}
+        </View>
+      )}
+      {!last ? (
+        <View style={[styles.divider, { backgroundColor: hc ? theme.text : border, left: big ? 72 : 66 }]} />
+      ) : null}
+    </Tap>
+  );
+});
+
+const PermissionNote = memo(function PermissionNote() {
+  const { theme, hc, dim, border, fs } = useUI();
+  return (
+    <View style={{ paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 }}>
+      <View style={[styles.divider, { backgroundColor: hc ? theme.text : border, left: 0, right: 0 }]} />
+      <Text style={{ color: hc ? theme.text : dim, fontSize: fs(11.5), lineHeight: fs(16), marginTop: 10 }}>
+        İzinleri sistem ayarlarından değiştirdiğinizde durum otomatik olarak güncellenir.
+      </Text>
+    </View>
   );
 });
 
@@ -857,6 +1127,7 @@ const SearchField = memo(function SearchField({ value, onChange }) {
         placeholderTextColor={theme.textMuted}
         style={[{ flex: 1, color: theme.text, fontSize: fs(15), paddingVertical: 10 }, IS_WEB && { outlineStyle: 'none' }]}
         returnKeyType="search"
+        onSubmitEditing={() => Keyboard.dismiss()}
         autoCorrect={false}
         autoCapitalize="none"
         accessibilityLabel="Ayarlarda ara"
@@ -982,6 +1253,79 @@ const ThemeLivePreview = memo(function ThemeLivePreview({ item, currentTheme, ac
         <Text style={{ color: hc ? theme.text : dim, fontSize: fs(11.5), fontWeight: '600', flex: 1 }} numberOfLines={1}>
           {isDark ? 'Koyu tema' : 'Aydınlık tema'} · {accentName} vurgu
         </Text>
+      </View>
+    </View>
+  );
+});
+
+const NavbarSettingGroup = memo(function NavbarSettingGroup({
+  icon, title, options, value, onChange, theme, hc, dim, fs, accentFg,
+}) {
+  const selectedOption = options.find((option) => option.id === value) || options[0];
+
+  return (
+    <View style={[styles.navbarGroup, {
+      backgroundColor: theme.surface,
+      borderColor: hc ? theme.text : theme.border,
+      borderWidth: hc ? 2 : 1,
+    }]}
+    >
+      <View style={styles.navbarGroupHeader}>
+        <View style={[styles.navbarGroupIcon, {
+          backgroundColor: hc ? theme.text : `${theme.primary}18`,
+        }]}
+        >
+          <Ionicons
+            name={icon}
+            size={17}
+            color={hc ? theme.background : theme.primary}
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: theme.text, fontSize: fs(13.5), fontWeight: '800' }} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={{ color: hc ? theme.text : dim, fontSize: fs(11.5), marginTop: 1 }} numberOfLines={1}>
+            {selectedOption?.desc}
+          </Text>
+        </View>
+      </View>
+
+      <View style={[styles.navbarSegments, {
+        backgroundColor: theme.surfaceElevated || theme.surface,
+      }]}
+      >
+        {options.map((option) => {
+          const selected = value === option.id;
+          return (
+            <Tap
+              key={option.id}
+              onPress={() => onChange(option.id)}
+              role="radio"
+              state={{ selected, checked: selected }}
+              label={`${title}: ${option.label}. ${option.desc}${selected ? '. Seçili' : ''}`}
+              style={[styles.navbarSegment, selected && { backgroundColor: theme.primary }]}
+              pressedStyle={{ opacity: 0.85 }}
+            >
+              <Ionicons
+                name={option.icon}
+                size={14}
+                color={selected ? accentFg : (hc ? theme.text : theme.textMuted)}
+              />
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: selected ? accentFg : theme.text,
+                  fontSize: fs(10.8),
+                  fontWeight: selected ? '800' : '600',
+                  marginLeft: 5,
+                }}
+              >
+                {option.label}
+              </Text>
+            </Tap>
+          );
+        })}
       </View>
     </View>
   );
@@ -1242,7 +1586,7 @@ const AccessibilityPage = memo(function AccessibilityPage({
    ANA EKRAN
    ================================================================ */
 export default function SettingsScreen({ onBack }) {
-  const insets = useSafeAreaInsets();
+  const bottomBarPadding = useBottomNavReserve();
   const [page, setPage] = useState(null);
   const [picker, setPicker] = useState(null);
   const [info, setInfo] = useState(null);
@@ -1251,6 +1595,11 @@ export default function SettingsScreen({ onBack }) {
   const [themeTab, setThemeTab] = useState('theme');
   const [searchQuery, setSearchQuery] = useState('');
   const [resetting, setResetting] = useState(false);
+  const [permissionState, setPermissionState] = useState({
+    location: 'prompt', notifications: 'prompt',
+  });
+  const [checkingPermission, setCheckingPermission] = useState(null);
+  const permissionsMounted = useRef(true);
 
   const defaultRegion = useMemo(() => {
     const loc = useAppStore.getState().selectedLocation;
@@ -1277,9 +1626,73 @@ export default function SettingsScreen({ onBack }) {
   }, []);
   useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
+  const checkPermissions = useCallback(async () => {
+    const [locationStatus, notificationStatus] = await Promise.all([
+      queryLocationPermission(),
+      queryNotificationPermission(),
+    ]);
+    if (!permissionsMounted.current) return;
+    setPermissionState({ location: locationStatus, notifications: notificationStatus });
+  }, []);
+
+  const handlePermissionPress = useCallback(async (kind) => {
+    const current = permissionState[kind];
+    hapticImpact('light');
+    if (current === 'prompt') {
+      setCheckingPermission(kind);
+      try {
+        const granted = kind === 'location'
+          ? await requestLocationPermission()
+          : await requestNotificationPermission();
+        if (permissionsMounted.current) {
+          showToast(granted ? 'İzin verildi' : 'İzin verilmedi');
+        }
+      } finally {
+        await checkPermissions();
+        if (permissionsMounted.current) setCheckingPermission(null);
+      }
+      return;
+    }
+    if (!IS_WEB && typeof Linking.openSettings === 'function') {
+      try { await Linking.openSettings(); return; } catch {}
+    }
+    Alert.alert(
+      kind === 'location' ? 'Konum izni' : 'Bildirim izni',
+      IS_WEB
+        ? 'Tarayıcı adres çubuğundaki site bilgileri simgesinden bu izni değiştirebilirsiniz.'
+        : 'İzinleri cihaz ayarlarından yönetebilirsiniz.',
+    );
+  }, [permissionState, checkPermissions, showToast]);
+
+  useEffect(() => {
+    permissionsMounted.current = true;
+    const refresh = () => { if (permissionsMounted.current) checkPermissions(); };
+    refresh();
+    let subscription = null;
+    if (IS_WEB && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', refresh);
+      if (typeof window !== 'undefined') window.addEventListener('focus', refresh);
+    } else {
+      subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh();
+      });
+    }
+    return () => {
+      permissionsMounted.current = false;
+      if (IS_WEB && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', refresh);
+        if (typeof window !== 'undefined') window.removeEventListener('focus', refresh);
+      }
+      subscription?.remove?.();
+    };
+  }, [checkPermissions]);
+
   const rawTheme = useTheme();
   const themeMode = useAppStore((s) => s.themeMode);
   const accentColor = useAppStore((s) => s.accentColor);
+  const navbarSurface = useAppStore((s) => s.navbarSurface) ?? 'frosted';
+  const navbarLayout = useAppStore((s) => s.navbarLayout) ?? 'floating';
+  const navbarContent = useAppStore((s) => s.navbarContent) ?? 'both';
   const isSimpleMode = useAppStore((s) => s.isSimpleMode);
   const location = useAppStore((s) => s.selectedLocation);
   const setSelectedLocation = useAppStore((s) => s.setSelectedLocation);
@@ -1300,7 +1713,7 @@ export default function SettingsScreen({ onBack }) {
     fridayReminder: false, quietHoursEnabled: false,
   };
   const homePrefs = useAppStore((s) => s.homePrefs) || {
-    showCountdown: true, showDailyVerse: false,
+    showCountdown: true,
     showStickyHero: true, showHijriInHeader: true, showPrayerStrip: true,
     showDailyProgress: true, showQuickActions: true, showDailyNames: true,
     showNotificationsCard: true, showManeviContent: true,
@@ -1314,20 +1727,24 @@ export default function SettingsScreen({ onBack }) {
   const mealEdition = useAppStore((s) => s.mealEdition) ?? 'tr.diyanet';
   const showArabic = useAppStore((s) => s.showArabic) ?? true;
   const prayerDataSource = useAppStore((s) => s.prayerDataSource) ?? 'auto';
+  const prayerViewStyle = useAppStore((s) => s.prayerViewStyle) ?? 'grid';
   const quranSource = useAppStore((s) => s.quranSource) ?? 'offline';
   const readingMode = useAppStore((s) => s.readingMode) ?? 'full';
 
   const setThemeMode = useAppStore((s) => s.setThemeMode);
   const setAccentColor = useAppStore((s) => s.setAccentColor);
+  const setNavbarSurface = useAppStore((s) => s.setNavbarSurface);
+  const setNavbarLayout = useAppStore((s) => s.setNavbarLayout);
+  const setNavbarContent = useAppStore((s) => s.setNavbarContent);
   const setSimpleMode = useAppStore((s) => s.setSimpleMode);
-  const toggleSimpleMode = useAppStore((s) => s.toggleSimpleMode);
-  const toggleWidget = useAppStore((s) => s.toggleWidget);
+  const setWidget = useAppStore((s) => s.setWidget);
   const setReminderBeforeMinutes = useAppStore((s) => s.setReminderBeforeMinutes);
   const setPrayerMethod = useAppStore((s) => s.setPrayerMethod);
   const setTuneMinutes = useAppStore((s) => s.setTuneMinutes);
   const setMealEdition = useAppStore((s) => s.setMealEdition);
-  const toggleShowArabic = useAppStore((s) => s.toggleShowArabic);
+  const setShowArabic = useAppStore((s) => s.setShowArabic);
   const setPrayerDataSource = useAppStore((s) => s.setPrayerDataSource);
+  const setPrayerViewStyle = useAppStore((s) => s.setPrayerViewStyle);
   const setQuranSource = useAppStore((s) => s.setQuranSource);
   const setReadingMode = useAppStore((s) => s.setReadingMode);
   const setReadingFontScale = useAppStore((s) => s.setReadingFontScale);
@@ -1336,15 +1753,7 @@ export default function SettingsScreen({ onBack }) {
   const setGlobalHaptic = useAppStore((s) => s.setGlobalHaptic);
   const resetAll = useAppStore((s) => s.resetAll);
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000', surface: '#121212', surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF', textDim: '#E0E0E0', textMuted: '#BDBDBD', border: '#FFFFFF',
-      primary: '#FFFF00', primaryGlow: 'rgba(255, 255, 0, 0.3)', onPrimary: '#000000',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const isLight = !highContrast && LIGHT_MODES.includes(theme.mode);
   const statusBarStyle = isLight ? 'dark-content' : 'light-content';
@@ -1366,7 +1775,7 @@ export default function SettingsScreen({ onBack }) {
     scrollRef.current?.scrollTo?.({ y: 0, animated: false });
     if (reduceMotion) { fade.setValue(1); return; }
     fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE }).start();
+    Animated.timing(fade, { toValue: 1, duration: MOTION.fast, easing: EASE.standard, useNativeDriver: USE_NATIVE }).start();
   }, [page, reduceMotion, fade]);
 
   useEffect(() => {
@@ -1481,26 +1890,27 @@ export default function SettingsScreen({ onBack }) {
     } catch (e) { if (__DEV__) console.warn('[Settings] Preset error:', e); }
   }, [setReadingFontScale, setLargeTouchTargets, showToast]);
 
-  const onSimpleModeToggle = useCallback(() => {
+  const onSimpleModeToggle = useCallback((v) => {
     hapticImpact('medium');
-    const willEnable = !isSimpleMode;
-    toggleSimpleMode();
+    // Row, ToggleSwitch'in yeni değerini geçirir; tersleme yerine doğrudan yaz.
+    const willEnable = typeof v === 'boolean' ? v : !isSimpleMode;
+    setSimpleMode(willEnable);
     if (willEnable) hapticSuccess();
     showToast(willEnable ? 'Basit mod açıldı' : 'Basit mod kapatıldı');
-  }, [isSimpleMode, toggleSimpleMode, showToast]);
+  }, [isSimpleMode, setSimpleMode, showToast]);
 
   const setHomePrefWithFeedback = useCallback((key, value, label) => {
     setHomePref(key, value);
     showToast(`${label}: ${value ? 'açık' : 'kapalı'}`);
   }, [setHomePref, showToast]);
 
-  const onNotificationsToggle = useCallback(async () => {
-    const willEnable = !notifEnabled;
-    toggleWidget('notificationsEnabled');
+  const onNotificationsToggle = useCallback(async (v) => {
+    const willEnable = typeof v === 'boolean' ? v : !notifEnabled;
+    setWidget('notificationsEnabled', willEnable);
     if (!willEnable) { try { await cancelPrayerNotifications(); } catch {} }
     hapticSuccess();
     showToast(willEnable ? 'Bildirimler açıldı' : 'Bildirimler kapatıldı');
-  }, [notifEnabled, toggleWidget, showToast]);
+  }, [notifEnabled, setWidget, showToast]);
 
   const onToggleHighContrast = useCallback((v) => { setHighContrast(v); showToast(`Yüksek kontrast: ${v ? 'açık' : 'kapalı'}`); }, [setHighContrast, showToast]);
   const onToggleDyslexia = useCallback((v) => { setDyslexiaFont(v); showToast(`Okuma dostu yazı tipi: ${v ? 'açık' : 'kapalı'}`); }, [setDyslexiaFont, showToast]);
@@ -1543,73 +1953,65 @@ export default function SettingsScreen({ onBack }) {
       if (permission.status !== 'granted') permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== 'granted') { Alert.alert('İzin verilmedi', 'Vakitleri otomatik hesaplamak için konum izni gerekiyor.'); return; }
 
-      // Android'de ağ/baz istasyonu yerine gerçek GPS donanımını zorla
       if (Platform.OS === 'android' && typeof Location.enableNetworkProviderAsync === 'function') {
-        try { await withTimeout(Location.enableNetworkProviderAsync(), 5000); } catch {}
+        try { await withTimeout(Location.enableNetworkProviderAsync(), 4000); } catch {}
       }
 
-      // 1) Son bilinen konum: yalnız çok taze (30 sn) ve yüksek doğruluklu (<= 35m) ise ön aday al
+      // Bayat lastKnownPosition yerine doğrudan taze GPS sabitlemesi al
       let best = null;
+      let bestAcc = Infinity;
+      let watcher = null;
+
       try {
-        best = await Location.getLastKnownPositionAsync({
-          maxAge: 30 * 1000,
-          requiredAccuracy: 35,
+        await new Promise((resolve) => {
+          let settled = false;
+          let sampleCount = 0;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(maxTimer);
+            try { watcher?.remove?.(); } catch {}
+            resolve();
+          };
+
+          const maxTimer = setTimeout(finish, 10000);
+
+          Location.watchPositionAsync(
+            {
+              accuracy: Location.Accuracy.BestForNavigation ?? Location.Accuracy.Highest,
+              timeInterval: 600,
+              distanceInterval: 0,
+            },
+            (pos) => {
+              if (!pos?.coords) return;
+              sampleCount += 1;
+              const acc = pos.coords.accuracy ?? Infinity;
+              if (!best || acc < bestAcc) {
+                best = pos;
+                bestAcc = acc;
+              }
+              // İlk okuma bazen IP/baz istasyonu olur; en az 2 okuma veya <=25m doğruluk bekle
+              if (acc <= 25 || (sampleCount >= 2 && acc <= 60)) {
+                finish();
+              }
+            },
+          )
+            .then((sub) => {
+              if (settled) {
+                try { sub?.remove?.(); } catch {}
+              } else {
+                watcher = sub;
+              }
+            })
+            .catch(() => finish());
         });
-      } catch { best = null; }
+      } catch {}
 
-      let bestAcc = best?.coords?.accuracy ?? Infinity;
-
-      // 2) Taze GPS sabitlemesi için BestForNavigation / Highest ile çoklu okuma (watchPositionAsync)
-      if (!best || bestAcc > 35) {
-        let watcher = null;
-        try {
-          await new Promise((resolve) => {
-            let settled = false;
-            const finish = () => {
-              if (settled) return;
-              settled = true;
-              clearTimeout(maxTimer);
-              try { watcher?.remove?.(); } catch {}
-              resolve();
-            };
-
-            const maxTimer = setTimeout(finish, 12000);
-
-            Location.watchPositionAsync(
-              {
-                accuracy: Location.Accuracy.BestForNavigation ?? Location.Accuracy.Highest,
-                timeInterval: 800,
-                distanceInterval: 0,
-              },
-              (pos) => {
-                if (!pos?.coords) return;
-                const acc = pos.coords.accuracy ?? Infinity;
-                if (!best || acc < bestAcc) {
-                  best = pos;
-                  bestAcc = acc;
-                }
-                // 30m altına inildiyse yeterli hassasiyete ulaşıldı
-                if (acc <= 30) finish();
-              },
-            )
-              .then((sub) => {
-                if (settled) {
-                  try { sub?.remove?.(); } catch {}
-                } else {
-                  watcher = sub;
-                }
-              })
-              .catch(() => finish());
-          });
-        } catch {}
-      }
-
-      // 3) Hâlâ konum yoksa tek seferlik High fallback
       if (!best) {
         try {
           best = await withTimeout(
             Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
-            15000,
+            12000,
           );
         } catch {}
       }
@@ -1622,14 +2024,12 @@ export default function SettingsScreen({ onBack }) {
       const { latitude, longitude, accuracy } = best.coords;
       const accLabel = formatAccuracy(accuracy);
 
-      // 4) İdari sınır doğrulaması (İzmit Körfezi gibi kıyı/deniz aşırı ilçelerin karışmasını önler)
       let place = null;
       try {
         const results = await withTimeout(Location.reverseGeocodeAsync({ latitude, longitude }), 6000);
         place = Array.isArray(results) ? results[0] : null;
       } catch { place = null; }
 
-      // 5) Türkiye il/ilçe veri tabanıyla idari + mesafe bazlı eşleştirme
       const isTurkeyCoord =
         normalizeForSearch(place?.country) === 'turkiye' ||
         place?.isoCountryCode === 'TR' ||
@@ -1655,7 +2055,6 @@ export default function SettingsScreen({ onBack }) {
         }
       }
 
-      // 6) Yurt dışı / genel reverse geocode fallback
       if (!place) {
         Alert.alert(
           'Konum belirlenemedi',
@@ -1665,7 +2064,7 @@ export default function SettingsScreen({ onBack }) {
       }
 
       const city = place.region || place.city || place.subregion || 'Konumum';
-      const districtCandidate = place.subregion || place.city || place.district;
+      const districtCandidate = place.district || place.subregion || place.city;
       const district = districtCandidate && districtCandidate !== city ? districtCandidate : city;
 
       if (typeof setSelectedLocation === 'function') {
@@ -1722,6 +2121,49 @@ export default function SettingsScreen({ onBack }) {
     setAccentColor(id);
     showToast(`Renk: ${color.name}`);
   }, [allowedAccentIds, setAccentColor, showToast]);
+
+  const handleNavbarSurfaceSelect = useCallback((surface) => {
+    const option = NAVBAR_SURFACE_OPTIONS.find((item) => item.id === surface);
+    if (!option) return;
+    hapticImpact('light');
+    setNavbarSurface(surface);
+    showToast(`Alt menü zemini: ${option.label}`);
+  }, [setNavbarSurface, showToast]);
+
+  const handleNavbarLayoutSelect = useCallback((layout) => {
+    const option = NAVBAR_LAYOUT_OPTIONS.find((item) => item.id === layout);
+    if (!option) return;
+    hapticImpact('light');
+    setNavbarLayout(layout);
+    showToast(`Alt menü: ${option.label}`);
+  }, [setNavbarLayout, showToast]);
+
+  const handleNavbarContentSelect = useCallback((content) => {
+    const option = NAVBAR_CONTENT_OPTIONS.find((item) => item.id === content);
+    if (!option) return;
+    hapticImpact('light');
+    setNavbarContent(content);
+    showToast(`Görünüm: ${option.label}`);
+  }, [setNavbarContent, showToast]);
+
+  const handlePrayerViewSelect = useCallback((style) => {
+    const option = PRAYER_VIEW_OPTIONS.find((item) => item.id === style);
+    if (!option) return;
+    hapticImpact('light');
+    setPrayerViewStyle(style);
+    showToast(`Vakitler görünümü: ${option.label}`);
+  }, [setPrayerViewStyle, showToast]);
+
+  const navbarSummary = useMemo(() => [
+    NAVBAR_SURFACE_OPTIONS.find((item) => item.id === navbarSurface)?.label ?? 'Buzlu Cam',
+    NAVBAR_LAYOUT_OPTIONS.find((item) => item.id === navbarLayout)?.label ?? 'Yüzen',
+    NAVBAR_CONTENT_OPTIONS.find((item) => item.id === navbarContent)?.label ?? 'Simge + Metin',
+  ].join(' · '), [navbarSurface, navbarLayout, navbarContent]);
+
+  const prayerViewSummary = useMemo(
+    () => PRAYER_VIEW_OPTIONS.find((item) => item.id === prayerViewStyle)?.label ?? 'Izgara (3×2)',
+    [prayerViewStyle],
+  );
 
   const handleResetAll = () => {
     if (resetting) return;
@@ -1791,7 +2233,7 @@ export default function SettingsScreen({ onBack }) {
     const list = [];
     const add = (cat, group, it) => list.push({ ...it, cat, group });
     const homeToggle = (id, group, icon, label, desc, key, fb, def = true) => add('look', group, { id, type: 'switch', icon, label, desc, keywords: fb, on: def ? homePrefs[key] !== false : homePrefs[key] === true, onChange: (v) => setHomePrefWithFeedback(key, v, fb) });
-    const cardToggle = (id, group, icon, label, desc, key) => add('look', group, { id, type: 'switch', icon, label, desc, on: widgetsConfig[key] !== false, onChange: () => toggleWidget(key) });
+    const cardToggle = (id, group, icon, label, desc, key) => add('look', group, { id, type: 'switch', icon, label, desc, on: widgetsConfig[key] !== false, onChange: (v) => setWidget(key, v) });
 
     add('prayer', 'Konum', { id: 'location', type: 'link', icon: 'location-outline', label: 'Konum', desc: 'Namaz vakitleri bu konuma göre hesaplanır', value: locationLabel, keywords: 'şehir il ilçe lokasyon gps türkiye yurt dışı', onPress: openLocationModal });
     add('prayer', 'Hesaplama', { id: 'dataSource', type: 'link', icon: 'server-outline', label: 'Veri kaynağı', desc: 'Vakitler nereden alınsın', value: selectedDataSource.name, keywords: 'diyanet aladhan api sunucu', onPress: () => setPicker('dataSource') });
@@ -1800,12 +2242,40 @@ export default function SettingsScreen({ onBack }) {
 
     add('notifications', 'Vakit bildirimleri', { id: 'notifications', type: 'switch', icon: notifEnabled ? 'notifications-outline' : 'notifications-off-outline', label: 'Vakit bildirimleri', desc: notifEnabled ? 'Açık' : 'Kapalı', keywords: 'hatırlatma alarm ezan', on: notifEnabled, onChange: onNotificationsToggle });
     add('notifications', 'Vakit bildirimleri', { id: 'reminder', type: 'link', icon: 'alarm-outline', label: 'Hatırlatma zamanı', desc: notifEnabled ? 'Vakitten ne kadar önce bildirim gelsin' : 'Önce vakit bildirimlerini açın', value: notifEnabled ? reminderText : undefined, keywords: 'dakika önce', disabled: !notifEnabled, onPress: () => setPicker('reminder') });
-    add('notifications', 'Bildirim tarzı', { id: 'notifSound', type: 'switch', icon: 'volume-medium-outline', label: 'Bildirim sesi', desc: 'Bildirimlerde ses çal', keywords: 'ses uyarı', on: widgetsConfig.notificationSound !== false, onChange: () => toggleWidget('notificationSound') });
-    add('notifications', 'Bildirim tarzı', { id: 'notifVibrate', type: 'switch', icon: 'phone-portrait-outline', label: 'Bildirim titreşimi', desc: 'Bildirimlerde titret', keywords: 'titreşim vibrate', on: widgetsConfig.notificationVibrate !== false, onChange: () => toggleWidget('notificationVibrate') });
-    add('notifications', 'Özel zamanlar', { id: 'fridayReminder', type: 'switch', icon: 'calendar-outline', label: 'Cuma hatırlatması', desc: 'Cuma günleri özel hatırlatma', keywords: 'cuma günü', on: widgetsConfig.fridayReminder === true, onChange: () => toggleWidget('fridayReminder') });
-    add('notifications', 'Özel zamanlar', { id: 'quietHours', type: 'switch', icon: 'moon-outline', label: 'Sessiz saatler', desc: '00:00 – 05:00 arası bildirim yok', keywords: 'gece rahatsız etme', on: widgetsConfig.quietHoursEnabled === true, onChange: () => toggleWidget('quietHoursEnabled') });
+    add('notifications', 'Bildirim tarzı', { id: 'notifSound', type: 'switch', icon: 'volume-medium-outline', label: 'Bildirim sesi', desc: 'Bildirimlerde ses çal', keywords: 'ses uyarı', on: widgetsConfig.notificationSound !== false, onChange: (v) => setWidget('notificationSound', v) });
+    add('notifications', 'Bildirim tarzı', { id: 'notifVibrate', type: 'switch', icon: 'phone-portrait-outline', label: 'Bildirim titreşimi', desc: 'Bildirimlerde titret', keywords: 'titreşim vibrate', on: widgetsConfig.notificationVibrate !== false, onChange: (v) => setWidget('notificationVibrate', v) });
+    add('notifications', 'Özel zamanlar', { id: 'fridayReminder', type: 'switch', icon: 'calendar-outline', label: 'Cuma hatırlatması', desc: 'Cuma günleri özel hatırlatma', keywords: 'cuma günü', on: widgetsConfig.fridayReminder === true, onChange: (v) => setWidget('fridayReminder', v) });
+    add('notifications', 'Özel zamanlar', { id: 'quietHours', type: 'switch', icon: 'moon-outline', label: 'Sessiz saatler', desc: '00:00 – 05:00 arası bildirim yok', keywords: 'gece rahatsız etme', on: widgetsConfig.quietHoursEnabled === true, onChange: (v) => setWidget('quietHoursEnabled', v) });
+
+    add('permissions', 'Uygulama İzinleri', { id: 'permissionLocation', type: 'custom', render: () => (
+      <PermissionRow
+        icon="location-outline"
+        title="Konum İzni"
+        description="Bulunduğunuz şehre göre doğru vakit ve kıble yönü için"
+        status={permissionState.location}
+        busy={checkingPermission === 'location'}
+        last={false}
+        label="Konum İzni"
+        onPress={() => handlePermissionPress('location')}
+      />
+    ) });
+    add('permissions', 'Uygulama İzinleri', { id: 'permissionNotifications', type: 'custom', render: () => (
+      <PermissionRow
+        icon="notifications-outline"
+        title="Bildirim İzni"
+        description="Ezan vakti hatırlatmaları ve günlük bildirimler için"
+        status={permissionState.notifications}
+        busy={checkingPermission === 'notifications'}
+        last={false}
+        label="Bildirim İzni"
+        onPress={() => handlePermissionPress('notifications')}
+      />
+    ) });
+    add('permissions', 'Uygulama İzinleri', { id: 'permissionNote', type: 'custom', render: () => <PermissionNote /> });
 
     add('look', 'Tema', { id: 'theme', type: 'link', icon: 'color-palette-outline', label: 'Tema ve renk', desc: 'Uygulamanın genel görünümü', value: `${selectedThemeMode.name} · ${accentName}`, keywords: 'karanlık aydınlık dark light siyah vurgu', onPress: () => { setThemeTab('theme'); setThemeModal(true); } });
+    add('look', 'Görünüm ve ana sayfa', { id: 'navbarStyle', type: 'link', icon: 'apps-outline', label: 'Gezinme Çubuğu Stili', desc: 'Zemin, yerleşim ve görünüm modu', value: navbarSummary, keywords: 'alt menü navbar buzlu cam opak yüzen birleşik simge metin performans', onPress: () => { setThemeTab('navbar'); setThemeModal(true); } });
+    add('look', 'Görünüm ve ana sayfa', { id: 'prayerViewStyle', type: 'link', icon: 'grid-outline', label: 'Vakitler Görünümü', desc: 'Izgara, dikey liste veya kompakt şerit', value: prayerViewSummary, keywords: 'vakit listesi stili ızgara grid liste kompakt şerit günlük vakitler', onPress: () => { setThemeTab('prayers'); setThemeModal(true); } });
     homeToggle('showStickyHero', 'Ana sayfanın üstü', 'albums-outline', 'Sabit mini kart', 'Aşağı kaydırınca üstte sıradaki vakit görünür', 'showStickyHero', 'Sabit kart');
     homeToggle('showHijriInHeader', 'Ana sayfanın üstü', 'moon-outline', 'Hicri tarih', 'Başlığın altında hicri tarihi göster', 'showHijriInHeader', 'Hicri tarih');
     homeToggle('showPrayerStrip', 'Ana sayfanın üstü', 'apps-outline', 'Vakit şeridi', 'Yatay vakit kartları', 'showPrayerStrip', 'Vakit şeridi');
@@ -1815,16 +2285,17 @@ export default function SettingsScreen({ onBack }) {
     homeToggle('showDailyNames', 'Ana sayfa içeriği', 'library-outline', 'Günün isimleri', 'Kız ve erkek isim önerileri', 'showDailyNames', 'Günün isimleri');
     homeToggle('showNotificationsCard', 'Ana sayfa içeriği', 'notifications-outline', 'Hatırlatmalar kartı', 'Bildirim ayarlarına hızlı erişim', 'showNotificationsCard', 'Hatırlatmalar kartı');
     homeToggle('showManeviContent', 'Ana sayfa içeriği', 'sparkles-outline', 'Manevi içerik bölümü', 'Vakte özel ayet, dua ve esma kartları', 'showManeviContent', 'Manevi içerik');
-    homeToggle('showDailyVerse', 'Ana sayfa içeriği', 'book-outline', 'Günün ayeti', 'Her gün farklı bir ayet', 'showDailyVerse', 'Günün ayeti', false);
-    cardToggle('verseCard', 'Manevi içerik kartları', 'albums-outline', 'Vakit ayeti', 'Ayet kartını göster', 'showVerseCard');
-    cardToggle('duaCard', 'Manevi içerik kartları', 'heart-outline', 'Vakit duası', 'Dua kartını göster', 'showDuaCard');
-    cardToggle('esmaCard', 'Manevi içerik kartları', 'sparkles-outline', 'Esmaül Hüsna', 'Esma kartını göster', 'showEsmaCard');
+    if (homePrefs.showManeviContent !== false) {
+      cardToggle('verseCard', 'Manevi içerik kartları', 'albums-outline', 'Vakit ayeti', 'Ayet kartını göster', 'showVerseCard');
+      cardToggle('duaCard', 'Manevi içerik kartları', 'heart-outline', 'Vakit duası', 'Dua kartını göster', 'showDuaCard');
+      cardToggle('esmaCard', 'Manevi içerik kartları', 'sparkles-outline', 'Esmaül Hüsna', 'Esma kartını göster', 'showEsmaCard');
+    }
     cardToggle('progressTrack', 'Vakit kartı', 'pie-chart-outline', 'İlerleme çubuğu', 'Vakit içi ilerleme göstergesi', 'showProgressTrack');
     cardToggle('kerahat', 'Vakit kartı', 'warning-outline', 'Kerahat uyarıları', 'Kerahat vakitlerinde görsel uyarı', 'showKerahatWarning');
 
     add('reading', "Kur'an", { id: 'quranSource', type: 'link', icon: 'library-outline', label: "Kur'an kaynağı", desc: 'Metin ve meal kaynağı', value: selectedQuranSource.label, keywords: 'quran offline diyanet', onPress: () => setPicker('quranSource') });
     add('reading', 'Meal ve gösterim', { id: 'readingMode', type: 'link', icon: 'reader-outline', label: 'Okuma modu', desc: 'Arapça, okunuş ve meal gösterimi', value: readingModeLabel, keywords: 'arapça türkçe meal okunuş', onPress: () => setPicker('readingMode') });
-    add('reading', 'Meal ve gösterim', { id: 'showArabic', type: 'switch', icon: 'language-outline', label: 'Arapça metni göster', desc: 'Kapalıysa yalnızca Türkçe görünür', keywords: 'arapça gizle', on: showArabic, onChange: () => toggleShowArabic() });
+    add('reading', 'Meal ve gösterim', { id: 'showArabic', type: 'switch', icon: 'language-outline', label: 'Arapça metni göster', desc: 'Kapalıysa yalnızca Türkçe görünür', keywords: 'arapça gizle', on: showArabic, onChange: (v) => setShowArabic(v) });
     add('reading', 'Meal ve gösterim', { id: 'mealEdition', type: 'link', icon: 'document-text-outline', label: 'Meal kaynağı', desc: "Ana sayfa vakit ayetleri ve Kur'an çevirisi için kullanılır", value: mealEditionLabel, keywords: 'meal edition kaynak çeviri ayet ana sayfa vakit kuran diyanet', onPress: () => setPicker('meal') });
     add('reading', 'Tesbihat', { id: 'tesbihatAuto', type: 'switch', icon: 'play-forward-outline', label: 'Otomatik ilerle', desc: 'Sayaç dolunca sonraki adıma geç', keywords: 'tesbihat sayaç', on: tesbihatAutoAdvance !== false, onChange: (v) => setTesbihatAutoAdvance(v) });
 
@@ -1848,7 +2319,7 @@ export default function SettingsScreen({ onBack }) {
     add('about', 'Destek', { id: 'feedback', type: 'action', icon: 'chatbubble-ellipses-outline', label: 'Geri bildirim gönder', desc: 'Düşüncelerinizi ve önerilerinizi paylaşın', keywords: 'öneri hata şikayet', onPress: handleFeedback });
 
     return list;
-  }, [locationLabel, openLocationModal, selectedDataSource.name, selectedMethodName, tuneMinutes, notifEnabled, onNotificationsToggle, reminderText, widgetsConfig, selectedThemeMode.name, accentName, homePrefs, setHomePrefWithFeedback, toggleWidget, selectedQuranSource.label, readingModeLabel, showArabic, toggleShowArabic, mealEdition, mealEditionLabel, tesbihatAutoAdvance, setTesbihatAutoAdvance, currentPreset, applyPreset, readingFontLabel, highContrast, onToggleHighContrast, dyslexiaFont, onToggleDyslexia, largeTouchTargets, onToggleLargeTargets, isSimpleMode, onSimpleModeToggle, reduceMotion, onToggleReduceMotion, globalHaptic, onToggleHaptic, onResetAccessibility, resetting]);
+  }, [locationLabel, openLocationModal, selectedDataSource.name, selectedMethodName, tuneMinutes, notifEnabled, onNotificationsToggle, reminderText, widgetsConfig, selectedThemeMode.name, accentName, navbarSummary, prayerViewSummary, permissionState, checkingPermission, handlePermissionPress, homePrefs, setHomePrefWithFeedback, setWidget, selectedQuranSource.label, readingModeLabel, showArabic, setShowArabic, mealEdition, mealEditionLabel, tesbihatAutoAdvance, setTesbihatAutoAdvance, currentPreset, applyPreset, readingFontLabel, highContrast, onToggleHighContrast, dyslexiaFont, onToggleDyslexia, largeTouchTargets, onToggleLargeTargets, isSimpleMode, onSimpleModeToggle, reduceMotion, onToggleReduceMotion, globalHaptic, onToggleHaptic, onResetAccessibility, resetting]);
 
   const searching = searchQuery.trim().length > 0;
   const q = normalize(searchQuery.trim());
@@ -1864,6 +2335,10 @@ export default function SettingsScreen({ onBack }) {
     switch (id) {
       case 'prayer': return location?.district ? `${location.district} · ${selectedDataSource.name}` : 'Konum seçilmedi';
       case 'notifications': return notifEnabled ? reminderText : 'Kapalı';
+      case 'permissions': {
+        const label = (s) => (s === 'granted' ? 'Verildi' : (s === 'denied' ? 'Reddedildi' : 'Bekliyor'));
+        return `Konum: ${label(permissionState.location)} · Bildirim: ${label(permissionState.notifications)}`;
+      }
       case 'look': return `${selectedThemeMode.name} · ${accentName}`;
       case 'reading': return `${readingModeLabel} · ${mealEditionLabel}`;
       case 'access': return [currentPreset ? ACCESSIBILITY_PRESETS.find((p) => p.id === currentPreset)?.label : 'Özel boyut', highContrast ? 'Yüksek kontrast' : null].filter(Boolean).join(' · ');
@@ -1920,7 +2395,7 @@ export default function SettingsScreen({ onBack }) {
           <Animated.View style={{ flex: 1, opacity: fade }}>
             <ScrollView
               ref={scrollRef}
-              contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(56, insets.bottom + 56) }]}
+              contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarPadding }]}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
@@ -2005,6 +2480,7 @@ export default function SettingsScreen({ onBack }) {
               )}
             </ScrollView>
           </Animated.View>
+
         </View>
 
         <Toast message={toast.message} visible={toast.visible} />
@@ -2030,6 +2506,8 @@ export default function SettingsScreen({ onBack }) {
             {[
               { id: 'theme', label: 'Tema', icon: 'color-palette' },
               { id: 'accent', label: 'Vurgu', icon: 'brush-outline' },
+              { id: 'navbar', label: 'Alt Menü', icon: 'apps-outline' },
+              { id: 'prayers', label: 'Vakitler', icon: 'grid-outline' },
             ].map((t) => {
               const active = themeTab === t.id;
               return (
@@ -2103,7 +2581,7 @@ export default function SettingsScreen({ onBack }) {
                 </Text>
               </View>
             </View>
-          ) : (
+          ) : themeTab === 'accent' ? (
             <View>
               <View style={{ marginBottom: 20 }}>
                 <ThemeLivePreview
@@ -2158,6 +2636,72 @@ export default function SettingsScreen({ onBack }) {
                   </View>
                 </View>
               ))}
+            </View>
+          ) : themeTab === 'navbar' ? (
+            <View style={{ gap: 10 }}>
+              <SectionTitle title="Gezinme Çubuğu Stili" count={3} />
+              <Text style={{ color: hc ? theme.text : dim, fontSize: ui.fs(11.5), lineHeight: ui.fs(16), marginBottom: 4 }}>
+                Değişiklikler alttaki çubuğa anında uygulanır ve saklanır.
+              </Text>
+
+              <NavbarSettingGroup
+                icon="color-palette-outline"
+                title="Arka Plan Stili"
+                options={NAVBAR_SURFACE_OPTIONS}
+                value={navbarSurface}
+                onChange={handleNavbarSurfaceSelect}
+                theme={theme}
+                hc={hc}
+                dim={dim}
+                fs={ui.fs}
+                accentFg={onPrimaryColor}
+              />
+
+              <NavbarSettingGroup
+                icon="apps-outline"
+                title="Menü Yerleşimi"
+                options={NAVBAR_LAYOUT_OPTIONS}
+                value={navbarLayout}
+                onChange={handleNavbarLayoutSelect}
+                theme={theme}
+                hc={hc}
+                dim={dim}
+                fs={ui.fs}
+                accentFg={onPrimaryColor}
+              />
+
+              <NavbarSettingGroup
+                icon="grid-outline"
+                title="Görünüm Modu"
+                options={NAVBAR_CONTENT_OPTIONS}
+                value={navbarContent}
+                onChange={handleNavbarContentSelect}
+                theme={theme}
+                hc={hc}
+                dim={dim}
+                fs={ui.fs}
+                accentFg={onPrimaryColor}
+              />
+            </View>
+          ) : (
+            <View style={{ gap: 10 }}>
+              <SectionTitle title="Vakitler Görünümü" count={3} />
+              <Text style={{ color: hc ? theme.text : dim, fontSize: ui.fs(11.5), lineHeight: ui.fs(16), marginBottom: 4 }}>
+                Günlük vakitlerin ana sayfada nasıl gösterileceğini seçin. Değişiklik anında kaydedilir.
+              </Text>
+
+              <NavbarSettingGroup
+                icon="grid-outline"
+                title="Vakitler Görünümü"
+                options={PRAYER_VIEW_OPTIONS}
+                value={prayerViewStyle}
+                onChange={handlePrayerViewSelect}
+                theme={theme}
+                hc={hc}
+                dim={dim}
+                fs={ui.fs}
+                accentFg={onPrimaryColor}
+              />
             </View>
           )}
         </Sheet>
@@ -2385,6 +2929,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, minHeight: 66 },
   rowBig: { paddingVertical: 20, minHeight: 82 },
   divider: { position: 'absolute', right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
+  permissionBadge: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 9, paddingVertical: 5, borderRadius: 9,
+  },
 
   presetRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   presetTile: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 16, borderRadius: 18, position: 'relative' },
@@ -2394,8 +2942,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
   ghostBtn: { marginTop: 18, minHeight: 48, paddingHorizontal: 22, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 
-  toast: { position: 'absolute', left: 20, right: 20, alignSelf: 'center', maxWidth: 480, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20, zIndex: 999 },
-  toastIconWrap: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  toast: { position: 'absolute', alignSelf: 'flex-end', maxWidth: 280, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, zIndex: 999 },
+  toastIconWrap: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: { width: '100%', maxWidth: 680, alignSelf: 'center', maxHeight: '92%', borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, paddingHorizontal: 22, paddingTop: 12 },
@@ -2404,12 +2952,16 @@ const styles = StyleSheet.create({
   closeBtn: { alignItems: 'center', justifyContent: 'center' },
 
   gpsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 18 },
-  primaryBtn: { minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 
   cityBreadcrumb: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, marginTop: 12 },
 
   themeTabs: { flexDirection: 'row', padding: 4, borderRadius: 16, marginBottom: 18, gap: 4 },
   themeTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12 },
+  navbarGroup: { padding: 12, borderRadius: 14, gap: 12 },
+  navbarGroupHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  navbarGroupIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  navbarSegments: { flexDirection: 'row', padding: 4, borderRadius: 12, gap: 4 },
+  navbarSegment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 38, paddingHorizontal: 5, borderRadius: 9 },
 
   themeLiveWrap: { borderRadius: 22, padding: 16 },
   themeLiveBadgePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
@@ -2438,7 +2990,6 @@ const styles = StyleSheet.create({
   colorCircle: { width: 52, height: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center' },
 
   aboutHero: { alignItems: 'center', padding: 26, borderRadius: 24 },
-  aboutIconWrap: { width: 84, height: 84, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, marginTop: 16 },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
 
@@ -2450,6 +3001,5 @@ const styles = StyleSheet.create({
 
   fontSizeRow: { flexDirection: 'row', gap: 10 },
   fontSizeTile: { flex: 1, borderRadius: 18, paddingHorizontal: 8, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  fontSizeAa: { height: 44, alignItems: 'center', justifyContent: 'center' },
   fontSizeCheck: { position: 'absolute', top: 10, right: 10, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

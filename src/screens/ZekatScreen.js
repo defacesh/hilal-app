@@ -17,6 +17,7 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -120,35 +121,6 @@ const SECTION_META = {
 /* ================================================================
    UI Bileşenleri
    ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, children, style, disabled, scaleTo = 0.97, reduceMotion,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = useCallback(() => {
-    if (reduceMotion) return;
-    Animated.spring(scale, { toValue: scaleTo, useNativeDriver: true, speed: 60, bounciness: 4 }).start();
-  }, [scale, scaleTo, reduceMotion]);
-  const pressOut = useCallback(() => {
-    if (reduceMotion) return;
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 60, bounciness: 4 }).start();
-  }, [scale, reduceMotion]);
-
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={onPress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        disabled={disabled}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-});
-
 const Toast = memo(function Toast({ message, visible, theme, fontScale = 1.0, reduceMotion, styles }) {
   const translateY = useRef(new Animated.Value(-20)).current;
   const opacity = useRef(new Animated.Value(0)).current;

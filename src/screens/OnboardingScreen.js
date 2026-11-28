@@ -16,7 +16,6 @@ import {
   Pressable,
   StatusBar,
   ActivityIndicator,
-  Switch,
   Modal,
   FlatList,
   ScrollView,
@@ -29,6 +28,7 @@ import {
   AppText as Text,
   AppTextInput as TextInput,
 } from "../components/AppText";
+import { ToggleSwitch } from "../components/ToggleSwitch";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -37,6 +37,11 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useAppStore } from "../store/useAppStore";
 import { detectIsTurkey, TURKEY_CITIES } from "../data/turkeyLocations";
+
+let Notifications = null;
+try {
+  Notifications = require("expo-notifications");
+} catch {}
 
 const APP_LOGO = require("../../assets/icon.png");
 
@@ -170,6 +175,26 @@ function mapGeocodingResult(item) {
   };
 }
 
+async function ensureNotificationPermission(requestIfNeeded = true) {
+  if (
+    !Notifications ||
+    typeof Notifications.getPermissionsAsync !== "function"
+  ) {
+    return true;
+  }
+  try {
+    let statusObj = await Notifications.getPermissionsAsync();
+    if (statusObj.status !== "granted" && requestIfNeeded) {
+      if (typeof Notifications.requestPermissionsAsync === "function") {
+        statusObj = await Notifications.requestPermissionsAsync();
+      }
+    }
+    return statusObj.status === "granted";
+  } catch {
+    return false;
+  }
+}
+
 /* ================================================================
    Animasyonlu İlerleme Çubuğu
    ================================================================ */
@@ -290,7 +315,6 @@ const CelestialLogoStage = memo(function CelestialLogoStage({
 
   return (
     <View style={styles.celestialStage}>
-      {/* Nefes alan arka plan ışık halesi */}
       <Animated.View
         style={[
           styles.auraGlow,
@@ -302,7 +326,6 @@ const CelestialLogoStage = memo(function CelestialLogoStage({
         ]}
       />
 
-      {/* Dış Astrolab Yörüngesi */}
       <Animated.View
         style={[
           styles.orbitOuter,
@@ -317,7 +340,6 @@ const CelestialLogoStage = memo(function CelestialLogoStage({
         />
       </Animated.View>
 
-      {/* İç Ters Yörünge */}
       <Animated.View
         style={[
           styles.orbitInner,
@@ -335,7 +357,6 @@ const CelestialLogoStage = memo(function CelestialLogoStage({
         />
       </Animated.View>
 
-      {/* Merkez Uygulama Logosu */}
       <Animated.View
         style={[
           styles.logoCore,
@@ -370,7 +391,6 @@ const WelcomeStep = memo(function WelcomeStep({
   largeTouchTargets,
   onOpenHelp,
 }) {
-  // 4 kademeli sahne giriş animasyonu
   const anims = useRef([
     new Animated.Value(reduceMotion ? 1 : 0),
     new Animated.Value(reduceMotion ? 1 : 0),
@@ -410,7 +430,6 @@ const WelcomeStep = memo(function WelcomeStep({
       contentContainerStyle={styles.welcomeScroll}
     >
       <View style={styles.welcomeInner}>
-        {/* 1. Sahne: Besmele */}
         <Animated.View style={[styles.bismillahHeader, stageStyle(0)]}>
           <View
             style={[
@@ -436,7 +455,6 @@ const WelcomeStep = memo(function WelcomeStep({
           </View>
         </Animated.View>
 
-        {/* 2. Sahne: Yörüngeli Logo & Tipografi */}
         <Animated.View style={[styles.heroBlock, stageStyle(1)]}>
           <CelestialLogoStage theme={theme} reduceMotion={reduceMotion} />
 
@@ -464,7 +482,6 @@ const WelcomeStep = memo(function WelcomeStep({
           </Text>
         </Animated.View>
 
-        {/* 3. Sahne: Zarif Kapsül Özellik Şeridi */}
         <Animated.View style={[styles.pillarsRow, stageStyle(2)]}>
           {PILLARS.map((p) => (
             <View
@@ -491,7 +508,6 @@ const WelcomeStep = memo(function WelcomeStep({
           ))}
         </Animated.View>
 
-        {/* 4. Sahne: Yardıma İhtiyacınız Mı Var? Açılır Butonu */}
         <Animated.View style={stageStyle(3)}>
           <TouchableOpacity
             onPress={onOpenHelp}
@@ -1080,7 +1096,6 @@ const ThemeStep = memo(function ThemeStep({
         </Text>
       </View>
 
-      {/* Yay Animasyonlu Canlı Önizleme Kartı */}
       <Animated.View
         style={[
           styles.themeStage,
@@ -1242,6 +1257,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
   onSimpleModeChange,
   notificationsEnabled,
   onToggleNotifications,
+  notifNotice,
 }) {
   const isEasyPresetActive =
     isSimpleMode && largeTouchTargets && readingFontScale >= 1.15;
@@ -1370,6 +1386,30 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
             </TouchableOpacity>
           </View>
 
+          {notifNotice ? (
+            <View
+              style={[
+                styles.errorBanner,
+                {
+                  backgroundColor: "rgba(239,68,68,0.08)",
+                  borderColor: "rgba(239,68,68,0.35)",
+                },
+              ]}
+            >
+              <Ionicons name="notifications-off" size={18} color="#EF4444" />
+              <Text
+                style={{
+                  color: theme.text,
+                  flex: 1,
+                  fontSize: 12.5 * uiScale,
+                  lineHeight: 17 * uiScale,
+                }}
+              >
+                {notifNotice}
+              </Text>
+            </View>
+          ) : null}
+
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 16 }}
@@ -1417,12 +1457,14 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                   Çok büyük yazı, basit mod ve yüksek kontrastı aynı anda açar
                 </Text>
               </View>
-              <Switch
-                value={isEasyPresetActive}
-                onValueChange={toggleEasyPreset}
-                trackColor={{ false: theme.border, true: theme.primary }}
-                thumbColor="#FFF"
-              />
+              <View pointerEvents="none">
+                <ToggleSwitch
+                  value={isEasyPresetActive}
+                  onValueChange={() => {}}
+                  haptic={false}
+                  accessibilityLabel="Tek dokunuşla kolay kullanım"
+                />
+              </View>
             </Pressable>
 
             <Text
@@ -1542,11 +1584,11 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                     </Text>
                   </View>
                   <View pointerEvents="none">
-                    <Switch
+                    <ToggleSwitch
                       value={item.value}
                       onValueChange={() => {}}
-                      trackColor={{ false: theme.border, true: theme.primary }}
-                      thumbColor="#FFF"
+                      haptic={false}
+                      accessibilityLabel={item.label}
                     />
                   </View>
                 </Pressable>
@@ -1622,6 +1664,7 @@ export default function OnboardingScreen() {
   const [detecting, setDetecting] = useState(false);
   const [locationError, setLocationError] = useState(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notifNotice, setNotifNotice] = useState(null);
 
   const [modalVisible, setModalVisible] = useState(false);
   const [query, setQuery] = useState("");
@@ -1631,12 +1674,32 @@ export default function OnboardingScreen() {
   const stepTransition = useRef(new Animated.Value(1)).current;
   const mounted = useRef(true);
   const completing = useRef(false);
+  const gpsRunningRef = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
+  }, []);
+
+  const handleToggleNotifications = useCallback(async (nextValue) => {
+    if (!nextValue) {
+      setNotifNotice(null);
+      setNotificationsEnabled(false);
+      return;
+    }
+    const granted = await ensureNotificationPermission(true);
+    if (!mounted.current) return;
+    if (!granted) {
+      setNotificationsEnabled(false);
+      setNotifNotice(
+        "Bildirim izni verilmedi. Cihaz ayarlarından bildirimlere izin verebilirsiniz.",
+      );
+      return;
+    }
+    setNotifNotice(null);
+    setNotificationsEnabled(true);
   }, []);
 
   const animateStepChange = useCallback(
@@ -1680,16 +1743,21 @@ export default function OnboardingScreen() {
 
   /* ---------- Konum (GPS Varsayılan) ---------- */
   const handleGPS = useCallback(async () => {
-    if (detecting || completing.current) return;
-    setDetecting(true);
-    setLocationError(null);
+    if (gpsRunningRef.current || completing.current) return;
+    gpsRunningRef.current = true;
+    if (mounted.current) {
+      setDetecting(true);
+      setLocationError(null);
+    }
 
     try {
       const servicesEnabled = await Location.hasServicesEnabledAsync();
       if (!servicesEnabled) {
-        setLocationError(
-          "Konum servisi kapalı. Aşağıdaki listeden şehrinizi seçebilirsiniz.",
-        );
+        if (mounted.current) {
+          setLocationError(
+            "Konum servisi kapalı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+          );
+        }
         return;
       }
 
@@ -1698,9 +1766,11 @@ export default function OnboardingScreen() {
         permission = await Location.requestForegroundPermissionsAsync();
       }
       if (permission.status !== "granted") {
-        setLocationError(
-          "Konum izni verilmedi. Aşağıdaki listeden şehrinizi seçebilirsiniz.",
-        );
+        if (mounted.current) {
+          setLocationError(
+            "Konum izni verilmedi. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+          );
+        }
         return;
       }
 
@@ -1747,13 +1817,14 @@ export default function OnboardingScreen() {
     } catch {
       if (mounted.current) {
         setLocationError(
-          "Konum otomatik alınamadı. Listeden şehrinizi seçebilirsiniz.",
+          "Konum otomatik alınamadı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
         );
       }
     } finally {
+      gpsRunningRef.current = false;
       if (mounted.current) setDetecting(false);
     }
-  }, [detecting]);
+  }, []);
 
   /* ---------- Global Şehir Arama ---------- */
   useEffect(() => {
@@ -1839,7 +1910,15 @@ export default function OnboardingScreen() {
         isAutoGPS: false,
       };
 
-      setWidget("notificationsEnabled", notificationsEnabled);
+      let finalNotifEnabled = notificationsEnabled;
+      if (notificationsEnabled) {
+        finalNotifEnabled = await ensureNotificationPermission(true);
+        if (mounted.current && !finalNotifEnabled) {
+          setNotificationsEnabled(false);
+        }
+      }
+
+      setWidget("notificationsEnabled", finalNotifEnabled);
       await completeOnboarding(location, isSimpleMode);
     } catch {
       if (mounted.current) {
@@ -1863,7 +1942,9 @@ export default function OnboardingScreen() {
 
   const goNext = useCallback(() => {
     if (step === 1 && !selectedLocation) {
-      setLocationError("Devam etmek için konum izni verin veya bir şehir seçin");
+      setLocationError(
+        "Devam etmek için GPS ile konum bulun, listeden seçin veya sağ üstten Varsayılan'a basın.",
+      );
       return;
     }
     if (step < TOTAL_STEPS - 1) {
@@ -1879,6 +1960,7 @@ export default function OnboardingScreen() {
 
   const handleSkip = useCallback(() => {
     if (step === 1) {
+      setLocationError(null);
       setSelectedLocation({
         city: "Kocaeli",
         district: "Darıca",
@@ -1911,7 +1993,6 @@ export default function OnboardingScreen() {
     >
       <StatusBar barStyle={statusBarStyle} />
 
-      {/* TOP BAR */}
       <View style={styles.topBar}>
         <View style={{ width: 68 }}>
           {step > 0 ? (
@@ -1952,7 +2033,6 @@ export default function OnboardingScreen() {
         </View>
       </View>
 
-      {/* ADIM İÇERİĞİ (Yay geçişli) */}
       <Animated.View
         style={[
           styles.stepContent,
@@ -2013,7 +2093,6 @@ export default function OnboardingScreen() {
         )}
       </Animated.View>
 
-      {/* BOTTOM BAR */}
       <View
         style={[
           styles.bottomBar,
@@ -2054,7 +2133,6 @@ export default function OnboardingScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* ERİŞİLEBİLİRLİK & YARDIM AÇILIR PENCERESİ */}
       <AccessibilitySheetModal
         visible={helpModalVisible}
         onClose={() => setHelpModalVisible(false)}
@@ -2077,10 +2155,10 @@ export default function OnboardingScreen() {
         isSimpleMode={isSimpleMode}
         onSimpleModeChange={setSimpleMode}
         notificationsEnabled={notificationsEnabled}
-        onToggleNotifications={setNotificationsEnabled}
+        onToggleNotifications={handleToggleNotifications}
+        notifNotice={notifNotice}
       />
 
-      {/* GLOBAL ŞEHİR ARAMA MODALI */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -2308,7 +2386,6 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  /* Top bar */
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -2346,7 +2423,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
 
-  /* Adım 0: Koreografili Karşılama */
   welcomeScroll: {
     flexGrow: 1,
     justifyContent: "space-between",
@@ -2372,7 +2448,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
 
-  /* Astrolab Yörüngeli Logo Sahnesi */
   heroBlock: {
     alignItems: "center",
   },
@@ -2445,7 +2520,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
 
-  /* 3'lü Kapsül Özellik Şeridi */
   pillarsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -2466,7 +2540,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  /* Yardım Açılır Buton */
   helpPillBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -2487,7 +2560,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  /* Common step header */
   stepHeader: {
     marginBottom: 14,
     gap: 4,
@@ -2507,7 +2579,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
 
-  /* Location Step */
   statusLocationCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -2589,7 +2660,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { fontSize: 14, fontWeight: "700" },
 
-  /* Görünüm Adımı */
   themeStage: {
     padding: 14,
     borderRadius: 18,
@@ -2655,7 +2725,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  /* Bottom Sheet / Modal */
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -2745,7 +2814,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  /* Search & List */
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -2783,7 +2851,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
 
-  /* Bottom bar */
   bottomBar: {
     paddingHorizontal: 22,
     paddingTop: 10,

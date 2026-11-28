@@ -698,20 +698,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
   const isSimpleMode = useAppStore((s) => s.isSimpleMode) ?? false;
   const readingFontScale = useReadingFontScale() ?? 1.0;
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const fs = useCallback(
     (n) => Math.round(n * readingFontScale * (isSimpleMode ? 1.1 : 1)),

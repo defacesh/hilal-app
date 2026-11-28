@@ -43,7 +43,7 @@ const DEFAULT_LOCATION = {
   isAutoGPS: true,
 };
 
-const DEFAULT_WIDGETS_CONFIG = {
+export const DEFAULT_WIDGETS_CONFIG = {
   showVerseCard: true,
   showDuaCard: true,
   showEsmaCard: true,
@@ -95,11 +95,32 @@ const DEFAULT_ZEKAT_ASSET_DATA = {
 
 const DEFAULT_THEME_MODE = 'dynamic';
 const DEFAULT_ACCENT = DEFAULT_ACCENT_COLOR; // 'emerald' (Türbe Yeşili)
+const DEFAULT_NAVBAR_SURFACE = 'frosted';
+const DEFAULT_NAVBAR_LAYOUT = 'floating';
+const DEFAULT_NAVBAR_CONTENT = 'both';
+
+const NAVBAR_SURFACES = ['frosted', 'solid'];
+const NAVBAR_LAYOUTS = ['floating', 'docked'];
+const NAVBAR_CONTENTS = ['both', 'icon', 'label'];
+
+const isValidNavbarSurface = (value) => NAVBAR_SURFACES.includes(value);
+const isValidNavbarLayout = (value) => NAVBAR_LAYOUTS.includes(value);
+const isValidNavbarContent = (value) => NAVBAR_CONTENTS.includes(value);
+
+/** Eski tekli navbarStyle tercihini yeni bağımsız alanlara eşler. */
+const legacyNavbarSurface = (style) => (
+  style === 'solid' || style === 'oled' || style === 'translucent'
+    ? 'solid'
+    : DEFAULT_NAVBAR_SURFACE
+);
 const DEFAULT_PRAYER_METHOD = 13;
 const DEFAULT_TUNE_MINUTES = 0;
 const DEFAULT_SHOW_ARABIC = true;
 const DEFAULT_MEAL_EDITION = 'tr.diyanet';
 const DEFAULT_PRAYER_DATA_SOURCE = 'auto';
+const DEFAULT_PRAYER_VIEW_STYLE = 'grid';
+const PRAYER_VIEW_STYLES = ['grid', 'list', 'compact'];
+const isValidPrayerViewStyle = (style) => PRAYER_VIEW_STYLES.includes(style);
 const DEFAULT_QURAN_SOURCE = 'offline';
 const DEFAULT_DIYANET_KURAN_API_KEY = '';
 const DEFAULT_READING_MODE = 'full';
@@ -165,13 +186,41 @@ const resolveAccentForTheme = (themeMode, currentAccent) => {
   return firstValid || DEFAULT_ACCENT;
 };
 
+const applyHighContrastOverrides = (baseTheme, highContrast) => {
+  if (!highContrast) return baseTheme;
+  return {
+    ...baseTheme,
+    background: '#000000',
+    surface: '#121212',
+    surfaceElevated: '#1E1E1E',
+    text: '#FFFFFF',
+    textDim: '#E0E0E0',
+    textMuted: '#BDBDBD',
+    border: '#FFFFFF',
+    primary: '#FFFF00',
+    primaryGlow: 'rgba(255, 255, 0, 0.25)',
+    onPrimary: '#000000',
+    isHighContrast: true,
+  };
+};
+
 const normalizeApiKey = (key) => (typeof key === 'string' ? key.trim() : '');
 
 const normalizeLocation = (location) => {
   if (!location || typeof location !== 'object') return DEFAULT_LOCATION;
   const latitude = Number(location.latitude);
   const longitude = Number(location.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return DEFAULT_LOCATION;
+  const isValidRange =
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    longitude >= -180 &&
+    longitude <= 180 &&
+    !(Math.abs(latitude) < 1e-6 && Math.abs(longitude) < 1e-6);
+
+  if (!isValidRange) return DEFAULT_LOCATION;
+
   return {
     city: location.city || location.district || DEFAULT_LOCATION.city,
     district: location.district || location.city || DEFAULT_LOCATION.district,
@@ -181,6 +230,19 @@ const normalizeLocation = (location) => {
     timezone: location.timezone || DEFAULT_LOCATION.timezone,
     isAutoGPS: Boolean(location.isAutoGPS),
   };
+};
+
+const normalizeNumberMap = (mapObj, { allowZero = false } = {}) => {
+  if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) return {};
+  const clean = {};
+  for (const [k, v] of Object.entries(mapObj)) {
+    const num = Number(v);
+    if (!Number.isFinite(num)) continue;
+    if (allowZero ? num >= 0 : num > 0) {
+      clean[String(k)] = Math.floor(num);
+    }
+  }
+  return clean;
 };
 
 /* ================================================================
@@ -193,6 +255,9 @@ const PERSISTED_KEYS = [
   'selectedLocation',
   'themeMode',
   'accentColor',
+  'navbarSurface',
+  'navbarLayout',
+  'navbarContent',
   'homeLayoutTheme',
   'isSimpleMode',
   'highContrast',
@@ -212,8 +277,11 @@ const PERSISTED_KEYS = [
   'prayerMethod',
   'tuneMinutes',
   'prayerDataSource',
+  'prayerViewStyle',
   'quranSource',
   'diyanetKuranApiKey',
+  'zikirCounts',
+  'zikirTargets',
   'selectedZikirId',
   'customZikirs',
   'favoriteZikirs',
@@ -238,6 +306,9 @@ export const useAppStore = create(
       /* ---------------- Tema & Erişilebilirlik ---------------- */
       themeMode: DEFAULT_THEME_MODE,
       accentColor: DEFAULT_ACCENT,
+      navbarSurface: DEFAULT_NAVBAR_SURFACE,
+      navbarLayout: DEFAULT_NAVBAR_LAYOUT,
+      navbarContent: DEFAULT_NAVBAR_CONTENT,
       homeLayoutTheme: DEFAULT_HOME_LAYOUT_THEME,
       highContrast: false,
       reduceMotion: false,
@@ -282,6 +353,7 @@ export const useAppStore = create(
       prayerMethod: DEFAULT_PRAYER_METHOD,
       tuneMinutes: DEFAULT_TUNE_MINUTES,
       prayerDataSource: DEFAULT_PRAYER_DATA_SOURCE,
+      prayerViewStyle: DEFAULT_PRAYER_VIEW_STYLE,
 
       /* ---------------- Kur'an okuyucu ---------------- */
       quranSource: DEFAULT_QURAN_SOURCE,
@@ -293,15 +365,16 @@ export const useAppStore = create(
          Tema & Layout
          ================================================================ */
       getTheme: (now = new Date()) => {
-        const { themeMode, accentColor } = get();
+        const { themeMode, accentColor, highContrast } = get();
         const safeAccent = isAccentCompatibleWithTheme(themeMode, accentColor)
           ? accentColor
           : resolveAccentForTheme(themeMode, accentColor);
-        return buildTheme(
+        const built = buildTheme(
           themeMode,
           isValidAccent(safeAccent) ? safeAccent : DEFAULT_ACCENT,
           now,
         );
+        return applyHighContrastOverrides(built, highContrast);
       },
 
       setThemeMode: (mode) => {
@@ -333,6 +406,33 @@ export const useAppStore = create(
         }
         if (colorId === accentColor) return;
         set({ accentColor: colorId });
+      },
+
+      setNavbarSurface: (surface) => {
+        if (!isValidNavbarSurface(surface)) {
+          if (__DEV__) console.warn('[Store] Geçersiz alt menü yüzeyi:', surface);
+          return;
+        }
+        if (get().navbarSurface === surface) return;
+        set({ navbarSurface: surface });
+      },
+
+      setNavbarLayout: (layout) => {
+        if (!isValidNavbarLayout(layout)) {
+          if (__DEV__) console.warn('[Store] Geçersiz alt menü yerleşimi:', layout);
+          return;
+        }
+        if (get().navbarLayout === layout) return;
+        set({ navbarLayout: layout });
+      },
+
+      setNavbarContent: (content) => {
+        if (!isValidNavbarContent(content)) {
+          if (__DEV__) console.warn('[Store] Geçersiz alt menü görünüm modu:', content);
+          return;
+        }
+        if (get().navbarContent === content) return;
+        set({ navbarContent: content });
       },
 
       setHomeLayoutTheme: (layoutMode) => {
@@ -484,7 +584,7 @@ export const useAppStore = create(
         const currentCounts = get().zikirCounts || {};
         const current = Number(currentCounts[id]) || 0;
         const rawNext = typeof updater === 'function' ? updater(current) : updater;
-        const safeNext = Math.max(0, Number(rawNext) || 0);
+        const safeNext = Math.max(0, Math.floor(Number(rawNext) || 0));
 
         if (safeNext === current) return;
 
@@ -522,7 +622,7 @@ export const useAppStore = create(
       setZikirTarget: (target, zikirId) => {
         const id = zikirId ?? get().selectedZikirId;
         if (!id) return;
-        const num = Number(target);
+        const num = Math.floor(Number(target));
         if (!Number.isFinite(num) || num <= 0) return;
         set((state) => ({
           zikirTargets: { ...(state.zikirTargets || {}), [id]: num },
@@ -663,6 +763,15 @@ export const useAppStore = create(
         set({ prayerDataSource: source });
       },
 
+      setPrayerViewStyle: (style) => {
+        if (!isValidPrayerViewStyle(style)) {
+          if (__DEV__) console.warn('[Store] Geçersiz vakit görünümü:', style);
+          return;
+        }
+        if (get().prayerViewStyle === style) return;
+        set({ prayerViewStyle: style });
+      },
+
       /* ================================================================
          Kur'an okuyucu kaynağı
          ================================================================ */
@@ -695,18 +804,15 @@ export const useAppStore = create(
          ================================================================ */
       resetAll: async () => {
         cancelPrayerNotifications().catch(() => {});
-        try {
-          await resetAppData();
-        } catch (e) {
-          console.warn('[Store] Veri sıfırlama hatası:', e?.message);
-        }
-
         set({
           isFirstLaunch: true,
           hasShownIntro: false,
           selectedLocation: DEFAULT_LOCATION,
           themeMode: DEFAULT_THEME_MODE,
           accentColor: DEFAULT_ACCENT,
+          navbarSurface: DEFAULT_NAVBAR_SURFACE,
+          navbarLayout: DEFAULT_NAVBAR_LAYOUT,
+          navbarContent: DEFAULT_NAVBAR_CONTENT,
           homeLayoutTheme: DEFAULT_HOME_LAYOUT_THEME,
           highContrast: false,
           reduceMotion: false,
@@ -726,6 +832,7 @@ export const useAppStore = create(
           prayerMethod: DEFAULT_PRAYER_METHOD,
           tuneMinutes: DEFAULT_TUNE_MINUTES,
           prayerDataSource: DEFAULT_PRAYER_DATA_SOURCE,
+          prayerViewStyle: DEFAULT_PRAYER_VIEW_STYLE,
           quranSource: DEFAULT_QURAN_SOURCE,
           diyanetKuranApiKey: DEFAULT_DIYANET_KURAN_API_KEY,
           zikirCounts: {},
@@ -736,12 +843,17 @@ export const useAppStore = create(
           zekatAssetData: DEFAULT_ZEKAT_ASSET_DATA,
           zekatPrices: DEFAULT_PRICES,
         });
+        try {
+          await resetAppData();
+        } catch (e) {
+          if (__DEV__) console.warn('[Store] Veri sıfırlama hatası:', e?.message);
+        }
       },
     }),
     {
       name: 'nida-app-storage',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 22,
+      version: 27,
 
       partialize: (state) => {
         const out = {};
@@ -751,9 +863,10 @@ export const useAppStore = create(
         return out;
       },
 
-      migrate: (persistedState, version) => {
+      migrate: (persistedState) => {
         if (!persistedState) return persistedState;
 
+        const { navbarStyle: legacyNavbarStyle, ...cleanPersistedState } = persistedState;
         const savedPrefs = persistedState.widgetPrefs || {};
         const savedConfig = persistedState.widgetsConfig || {};
         const savedHomePrefs = persistedState.homePrefs || {};
@@ -810,12 +923,23 @@ export const useAppStore = create(
             : DEFAULT_SELECTED_ZIKIR_ID;
 
         return {
-          ...persistedState,
+          ...cleanPersistedState,
 
           selectedLocation: normalizeLocation(persistedState.selectedLocation),
 
           themeMode: safeThemeMode,
           accentColor: safeAccentColor,
+          navbarSurface: persistedState.navbarSurface !== undefined
+            ? (isValidNavbarSurface(persistedState.navbarSurface)
+              ? persistedState.navbarSurface
+              : DEFAULT_NAVBAR_SURFACE)
+            : legacyNavbarSurface(legacyNavbarStyle),
+          navbarLayout: isValidNavbarLayout(persistedState.navbarLayout)
+            ? persistedState.navbarLayout
+            : DEFAULT_NAVBAR_LAYOUT,
+          navbarContent: isValidNavbarContent(persistedState.navbarContent)
+            ? persistedState.navbarContent
+            : DEFAULT_NAVBAR_CONTENT,
           homeLayoutTheme: safeHomeLayoutTheme,
           highContrast: Boolean(persistedState.highContrast),
           reduceMotion: Boolean(persistedState.reduceMotion),
@@ -846,6 +970,10 @@ export const useAppStore = create(
             ? persistedState.prayerDataSource
             : DEFAULT_PRAYER_DATA_SOURCE,
 
+          prayerViewStyle: isValidPrayerViewStyle(persistedState.prayerViewStyle)
+            ? persistedState.prayerViewStyle
+            : DEFAULT_PRAYER_VIEW_STYLE,
+
           quranSource: validPersistedSource
             ? persistedSource
             : DEFAULT_QURAN_SOURCE,
@@ -857,12 +985,16 @@ export const useAppStore = create(
 
           hasShownIntro: Boolean(persistedState.hasShownIntro),
 
-          zikirCounts: {},
-          zikirTargets: {},
+          zikirCounts: normalizeNumberMap(persistedState.zikirCounts),
+          zikirTargets: normalizeNumberMap(persistedState.zikirTargets),
 
           selectedZikirId: safeSelectedZikirId,
-          customZikirs: persistedState.customZikirs ?? [],
-          favoriteZikirs: persistedState.favoriteZikirs ?? [],
+          customZikirs: Array.isArray(persistedState.customZikirs)
+            ? persistedState.customZikirs
+            : [],
+          favoriteZikirs: Array.isArray(persistedState.favoriteZikirs)
+            ? persistedState.favoriteZikirs
+            : [],
 
           zekatAssetData: {
             ...DEFAULT_ZEKAT_ASSET_DATA,
@@ -879,55 +1011,20 @@ export const useAppStore = create(
    Selectors — Dinamik modda her 5 dakikada bir kademeli ton güncellenir
    ================================================================ */
 
-let themeCache = null;
-let themeCacheKey = null;
-
 export function useTheme() {
-  const themeMode = useAppStore((s) => s.themeMode);
-  const accentColor = useAppStore((s) => s.accentColor);
   const getTheme = useAppStore((s) => s.getTheme);
 
-  const now = new Date();
-  const timeBucket =
-    themeMode === 'dynamic'
-      ? `${now.getHours()}-${Math.floor(now.getMinutes() / 5)}`
-      : 'static';
+  // Tema, vurgu rengi ve yüksek kontrast değiştiğinde yeniden render tetikle
+  // (getTheme store üzerinden okuyup tema nesnesini üretir).
+  void useAppStore((s) => s.themeMode);
+  void useAppStore((s) => s.accentColor);
+  void useAppStore((s) => s.highContrast);
 
-  const key = `${themeMode}:${accentColor}:${timeBucket}`;
-  if (key !== themeCacheKey) {
-    themeCache = getTheme(now);
-    themeCacheKey = key;
-  }
-  return themeCache;
-}
-
-export function useHomeLayoutTheme() {
-  return useAppStore((s) => s.homeLayoutTheme) ?? DEFAULT_HOME_LAYOUT_THEME;
-}
-
-export function useWidgetsConfig() {
-  return useAppStore((s) => s.widgetsConfig) || DEFAULT_WIDGETS_CONFIG;
-}
-
-export function useWidgetPrefs() {
-  return useAppStore((s) => s.widgetPrefs) || DEFAULT_WIDGET_PREFS;
+  return getTheme(new Date());
 }
 
 export function useHomePrefs() {
   return useAppStore((s) => s.homePrefs) || DEFAULT_HOME_PREFS;
-}
-
-export function useQuranSource() {
-  return useAppStore((s) => s.quranSource) ?? DEFAULT_QURAN_SOURCE;
-}
-
-export function useDiyanetKuranApiKey() {
-  return useAppStore((s) => s.diyanetKuranApiKey) ?? '';
-}
-
-export function useHasDiyanetKuranApiKey() {
-  const key = useAppStore((s) => s.diyanetKuranApiKey);
-  return typeof key === 'string' && key.length >= 10;
 }
 
 export function useReadingMode() {
@@ -936,10 +1033,6 @@ export function useReadingMode() {
 
 export function useReadingFontScale() {
   return useAppStore((s) => s.readingFontScale) ?? DEFAULT_READING_FONT_SCALE;
-}
-
-export function useTesbihatAutoAdvance() {
-  return useAppStore((s) => s.tesbihatAutoAdvance) ?? DEFAULT_TESBIHAT_AUTO_ADVANCE;
 }
 
 export function useGlobalHaptic() {
@@ -961,23 +1054,3 @@ export function useZikirCount(zikirId) {
   });
 }
 
-export function useZikirTarget(zikirId, defaultTarget = DEFAULT_ZIKIR_TARGET) {
-  return useAppStore((s) => {
-    const id = zikirId ?? s.selectedZikirId;
-    return s.zikirTargets?.[id] ?? defaultTarget;
-  });
-}
-
-/* ================================================================
-   Tema-Renk yardımcıları (dışa aktarıldı)
-   ================================================================ */
-
-export function getThemeAccentCompatibility(themeMode) {
-  return THEME_ACCENT_COMPAT[themeMode] ?? null;
-}
-
-export function isThemeAccentValid(themeMode, accentId) {
-  return isAccentCompatibleWithTheme(themeMode, accentId);
-}
-
-export { THEME_ACCENT_COMPAT };

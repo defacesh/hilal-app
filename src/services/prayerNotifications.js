@@ -9,10 +9,9 @@ import { Platform } from 'react-native';
 import { useAppStore } from '../store/useAppStore';
 
 const PRAYER_NOTIFICATION_TYPE = 'prayer_reminder';
+const FRIDAY_NOTIFICATION_TYPE = 'friday_reminder';
 
 // Android notification channel settings are immutable after channel creation.
-// v4 creates fresh channels so sound/vibration combinations take effect
-// for users who previously had the v2 channel installed.
 const PRAYER_CHANNEL_IDS = {
   soundAndVibration: 'prayer-reminders-v4-sound-vibration',
   soundOnly: 'prayer-reminders-v4-sound-only',
@@ -21,16 +20,23 @@ const PRAYER_CHANNEL_IDS = {
 };
 
 const PRAYER_VIBRATION_PATTERN = [0, 250, 250, 250];
+const TR_CHAR_MAP = {
+  İ: 'i', I: 'i', ı: 'i',
+  Ş: 's', ş: 's',
+  Ğ: 'g', ğ: 'g',
+  Ü: 'u', ü: 'u',
+  Ö: 'o', ö: 'o',
+  Ç: 'c', ç: 'c',
+};
 
 let Notifications = null;
 let notificationsLoadPromise = null;
-let notificationsUnavailable = false;
-let unavailableReason = null;
+let notificationsUnavailable = Platform.OS === 'web';
+let unavailableReason = Platform.OS === 'web' ? 'web-unsupported' : null;
 let notificationHandlerConfigured = false;
 let channelsConfigured = false;
 
-// Serialize schedule/cancel operations so two fast settings changes cannot
-// cancel each other's notifications or leave duplicate reminders behind.
+// Serialize schedule/cancel operations so fast setting changes cannot race.
 let operationQueue = Promise.resolve();
 let lastPrayerTimes = null;
 let lastScheduleOptions = {};
@@ -48,18 +54,16 @@ function getNotificationPreferences(stateOverride) {
   try {
     const state = stateOverride ?? useAppStore.getState();
     const config = state?.widgetsConfig ?? {};
+    const rawOffset = Number(config.reminderBeforeMinutes);
 
     return {
       soundEnabled: config.notificationSound !== false,
       vibrationEnabled: config.notificationVibrate !== false,
       notificationsEnabled: config.notificationsEnabled !== false,
-      reminderBeforeMinutes: Number.isFinite(
-        Number(config.reminderBeforeMinutes)
-      )
-        ? Math.min(
-            120,
-            Math.max(0, Math.floor(Number(config.reminderBeforeMinutes)))
-          )
+      fridayReminder: config.fridayReminder === true,
+      quietHoursEnabled: config.quietHoursEnabled === true,
+      reminderBeforeMinutes: Number.isFinite(rawOffset)
+        ? Math.min(120, Math.max(0, Math.floor(rawOffset)))
         : 15,
     };
   } catch (error) {
@@ -69,33 +73,35 @@ function getNotificationPreferences(stateOverride) {
       soundEnabled: true,
       vibrationEnabled: true,
       notificationsEnabled: true,
+      fridayReminder: false,
+      quietHoursEnabled: false,
       reminderBeforeMinutes: 15,
     };
   }
 }
 
-function getNotificationSoundEnabled() {
-  return getNotificationPreferences().soundEnabled;
+function isWithinQuietHours(date, quietHoursEnabled) {
+  if (!quietHoursEnabled || !(date instanceof Date)) return false;
+  const hour = date.getHours();
+  return hour >= 0 && hour < 5;
 }
 
 function getAndroidChannelId(preferences) {
   if (preferences.soundEnabled && preferences.vibrationEnabled) {
     return PRAYER_CHANNEL_IDS.soundAndVibration;
   }
-
   if (preferences.soundEnabled) {
     return PRAYER_CHANNEL_IDS.soundOnly;
   }
-
   if (preferences.vibrationEnabled) {
     return PRAYER_CHANNEL_IDS.vibrationOnly;
   }
-
   return PRAYER_CHANNEL_IDS.silent;
 }
 
 function installPreferenceWatcher() {
   if (
+    Platform.OS === 'web' ||
     preferenceSubscription ||
     typeof useAppStore?.subscribe !== 'function'
   ) {
@@ -115,46 +121,34 @@ function installPreferenceWatcher() {
 
     lastPreferenceSnapshot = next;
 
-    const notificationStateChanged =
-      previous.notificationsEnabled !== next.notificationsEnabled;
-
-    const alertStyleChanged =
+    const changed =
+      previous.notificationsEnabled !== next.notificationsEnabled ||
       previous.soundEnabled !== next.soundEnabled ||
-      previous.vibrationEnabled !== next.vibrationEnabled;
+      previous.vibrationEnabled !== next.vibrationEnabled ||
+      previous.reminderBeforeMinutes !== next.reminderBeforeMinutes ||
+      previous.fridayReminder !== next.fridayReminder ||
+      previous.quietHoursEnabled !== next.quietHoursEnabled;
 
-    const reminderOffsetChanged =
-      previous.reminderBeforeMinutes !== next.reminderBeforeMinutes;
-
-    if (
-      !notificationStateChanged &&
-      !alertStyleChanged &&
-      !reminderOffsetChanged
-    ) {
-      return;
-    }
+    if (!changed) return;
 
     if (!next.notificationsEnabled) {
       cancelPrayerNotifications();
       return;
     }
 
-    // Rebuild already-scheduled reminders when the user's sound/vibration
-    // preference changes. The cached dates are refreshed on every schedule run.
     if (lastPrayerTimes?.length) {
       schedulePrayerNotifications(lastPrayerTimes, lastScheduleOptions);
     }
   });
 }
 
+installPreferenceWatcher();
+
 async function hydrateScheduledPrayerCache(module) {
   if (scheduleCacheHydrated) return;
-
   scheduleCacheHydrated = true;
 
-  if (
-    typeof module?.getAllScheduledNotificationsAsync !== 'function'
-  ) {
-    installPreferenceWatcher();
+  if (typeof module?.getAllScheduledNotificationsAsync !== 'function') {
     return;
   }
 
@@ -168,14 +162,7 @@ async function hydrateScheduledPrayerCache(module) {
       )
       .map((notification) => {
         const data = notification?.content?.data ?? {};
-        const offsetMinutes = Math.max(
-          0,
-          Number(data.offsetMinutes) || 0
-        );
-
-        // Newer reminders carry the original prayer timestamp. For reminders
-        // created by the previous service version, reconstruct it from the
-        // scheduled trigger time plus the stored lead-time offset.
+        const offsetMinutes = Math.max(0, Number(data.offsetMinutes) || 0);
         const explicitTimestamp = Number(data.prayerTimestamp);
 
         const triggerValue =
@@ -184,9 +171,7 @@ async function hydrateScheduledPrayerCache(module) {
           notification?.trigger?.timestamp;
 
         const triggerTimestamp =
-          triggerValue == null
-            ? NaN
-            : new Date(triggerValue).getTime();
+          triggerValue == null ? NaN : new Date(triggerValue).getTime();
 
         const timestamp = Number.isFinite(explicitTimestamp)
           ? explicitTimestamp
@@ -205,46 +190,33 @@ async function hydrateScheduledPrayerCache(module) {
       })
       .filter(Boolean);
 
-    if (recovered.length > 0) {
+    if (recovered.length > 0 && !lastPrayerTimes?.length) {
       lastPrayerTimes = recovered;
-
-      // Store preferences remain the source of truth for reminder lead time.
       lastScheduleOptions = {};
     }
   } catch (error) {
-    logWarning(
-      '[Hilal] Önceden planlanan namaz bildirimleri okunamadı:',
-      error
-    );
-  } finally {
-    installPreferenceWatcher();
+    logWarning('[Hilal] Önceden planlanan namaz bildirimleri okunamadı:', error);
   }
 }
 
 function configureNotificationHandler(module) {
   if (notificationHandlerConfigured) return;
-
-  if (typeof module?.setNotificationHandler !== 'function') {
-    return;
-  }
+  if (typeof module?.setNotificationHandler !== 'function') return;
 
   try {
     module.setNotificationHandler({
       handleNotification: async (notification) => {
-        const isPrayerNotification =
-          notification?.request?.content?.data?.type ===
-          PRAYER_NOTIFICATION_TYPE;
+        const type = notification?.request?.content?.data?.type;
+        const isManagedNotification =
+          type === PRAYER_NOTIFICATION_TYPE || type === FRIDAY_NOTIFICATION_TYPE;
 
-        // On Android, shouldPlaySound:false can also suppress the foreground
-        // banner. The channel itself controls sound there, so keep presentation
-        // enabled and let the selected sound/silent channel do its job.
         const shouldPlaySound =
           Platform.OS === 'android'
             ? true
-            : !isPrayerNotification || getNotificationSoundEnabled();
+            : !isManagedNotification || getNotificationPreferences().soundEnabled;
 
         return {
-          shouldShowAlert: true, // Backward compatibility with older Expo SDKs.
+          shouldShowAlert: true,
           shouldShowBanner: true,
           shouldShowList: true,
           shouldPlaySound,
@@ -259,7 +231,6 @@ function configureNotificationHandler(module) {
   }
 }
 
-/** Lazily loads expo-notifications so web and unsupported environments survive. */
 export async function getNotifications() {
   if (notificationsUnavailable) return null;
 
@@ -281,16 +252,11 @@ export async function getNotifications() {
         if (!hasRequiredApi) {
           notificationsUnavailable = true;
           unavailableReason = 'native-module-missing';
-
-          logWarning(
-            '[Hilal] Bildirim API kullanılamıyor. Development build gerekebilir.'
-          );
-
+          logWarning('[Hilal] Bildirim API kullanılamıyor.');
           return null;
         }
 
         Notifications = module;
-
         configureNotificationHandler(module);
         await hydrateScheduledPrayerCache(module);
 
@@ -298,9 +264,7 @@ export async function getNotifications() {
       } catch (error) {
         notificationsUnavailable = true;
         unavailableReason = error?.message ?? 'import-failed';
-
         logWarning('[Hilal] Bildirim modülü yüklenemedi:', error);
-
         return null;
       } finally {
         notificationsLoadPromise = null;
@@ -311,10 +275,6 @@ export async function getNotifications() {
   return notificationsLoadPromise;
 }
 
-/**
- * Returns false only after the native module has been confirmed unavailable.
- * A lazy module that has not been loaded yet is treated as not-yet-checked.
- */
 export function isNotificationsAvailable() {
   return !notificationsUnavailable;
 }
@@ -323,7 +283,6 @@ export function getNotificationsUnavailableReason() {
   return unavailableReason;
 }
 
-/** Creates separate Android channels for audible and silent reminders. */
 async function ensurePrayerNotificationChannels(module) {
   if (Platform.OS !== 'android') return true;
   if (channelsConfigured) return true;
@@ -336,8 +295,7 @@ async function ensurePrayerNotificationChannels(module) {
   try {
     const audioAttributes = {
       usage: module.AndroidAudioUsage?.NOTIFICATION ?? 5,
-      contentType:
-        module.AndroidAudioContentType?.SONIFICATION ?? 4,
+      contentType: module.AndroidAudioContentType?.SONIFICATION ?? 4,
     };
 
     const channelDefinitions = [
@@ -373,9 +331,7 @@ async function ensurePrayerNotificationChannels(module) {
         importance: module.AndroidImportance?.HIGH ?? 4,
         sound: channel.sound,
         enableVibrate: channel.vibrationEnabled,
-        vibrationPattern: channel.vibrationEnabled
-          ? PRAYER_VIBRATION_PATTERN
-          : null,
+        vibrationPattern: channel.vibrationEnabled ? PRAYER_VIBRATION_PATTERN : null,
         audioAttributes,
       });
     }
@@ -383,11 +339,7 @@ async function ensurePrayerNotificationChannels(module) {
     channelsConfigured = true;
     return true;
   } catch (error) {
-    logWarning(
-      '[Hilal] Android bildirim kanalları oluşturulamadı:',
-      error
-    );
-
+    logWarning('[Hilal] Android bildirim kanalları oluşturulamadı:', error);
     return false;
   }
 }
@@ -409,21 +361,21 @@ function hasNotificationPermission(permission, module) {
   return false;
 }
 
-/** Requests notification permission after creating the Android channel. */
-export async function requestNotificationPermission() {
+export async function requestNotificationPermission(allowPrompt = true) {
   try {
     const module = await getNotifications();
     if (!module) return false;
 
-    const channelsReady =
-      await ensurePrayerNotificationChannels(module);
-
+    const channelsReady = await ensurePrayerNotificationChannels(module);
     if (!channelsReady) return false;
 
     const current = await module.getPermissionsAsync();
-
     if (hasNotificationPermission(current, module)) {
       return true;
+    }
+
+    if (!allowPrompt || current?.canAskAgain === false) {
+      return false;
     }
 
     const requested = await module.requestPermissionsAsync({
@@ -441,7 +393,6 @@ export async function requestNotificationPermission() {
   }
 }
 
-/** Cancels only notifications created by this service. */
 async function cancelScheduledPrayerNotifications(module) {
   if (
     !module ||
@@ -452,42 +403,29 @@ async function cancelScheduledPrayerNotifications(module) {
   }
 
   try {
-    const scheduled =
-      await module.getAllScheduledNotificationsAsync();
+    const scheduled = await module.getAllScheduledNotificationsAsync();
 
-    const prayerNotifications = (scheduled ?? []).filter(
-      (notification) =>
-        notification?.content?.data?.type ===
-        PRAYER_NOTIFICATION_TYPE
-    );
+    const managedNotifications = (scheduled ?? []).filter((notification) => {
+      const type = notification?.content?.data?.type;
+      return type === PRAYER_NOTIFICATION_TYPE || type === FRIDAY_NOTIFICATION_TYPE;
+    });
 
-    if (prayerNotifications.length === 0) return true;
+    if (managedNotifications.length === 0) return true;
 
     const results = await Promise.allSettled(
-      prayerNotifications.map((notification) =>
-        module.cancelScheduledNotificationAsync(
-          notification.identifier
-        )
+      managedNotifications.map((notification) =>
+        module.cancelScheduledNotificationAsync(notification.identifier)
       )
     );
 
-    const failedCount = results.filter(
-      (result) => result.status === 'rejected'
-    ).length;
-
+    const failedCount = results.filter((r) => r.status === 'rejected').length;
     if (failedCount > 0) {
-      logWarning(
-        `[Hilal] ${failedCount} namaz bildirimi iptal edilemedi.`
-      );
+      logWarning(`[Hilal] ${failedCount} namaz bildirimi iptal edilemedi.`);
     }
 
     return failedCount === 0;
   } catch (error) {
-    logWarning(
-      '[Hilal] Planlanmış bildirimler alınamadı:',
-      error
-    );
-
+    logWarning('[Hilal] Planlanmış bildirimler alınamadı:', error);
     return false;
   }
 }
@@ -497,92 +435,63 @@ export function cancelPrayerNotifications() {
     try {
       const module = await getNotifications();
       if (!module) return false;
-
       return await cancelScheduledPrayerNotifications(module);
     } catch (error) {
-      logWarning(
-        '[Hilal] Namaz bildirimleri iptal edilemedi:',
-        error
-      );
-
+      logWarning('[Hilal] Namaz bildirimleri iptal edilemedi:', error);
       return false;
     }
   });
 }
 
 function enqueueOperation(operation) {
-  const currentOperation = operationQueue.then(
-    operation,
-    operation
-  );
-
-  operationQueue = currentOperation.then(
-    () => undefined,
-    () => undefined
-  );
-
+  const currentOperation = operationQueue.then(operation, operation);
+  operationQueue = currentOperation.then(() => undefined, () => undefined);
   return currentOperation;
 }
 
 function toValidDate(value) {
   if (value == null) return null;
-
-  const date =
-    value instanceof Date
-      ? new Date(value.getTime())
-      : new Date(value);
-
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
 function getReminderOffset(options) {
-  const requestedOffset = Number(
-    options?.reminderBeforeMinutes
-  );
-
+  const requestedOffset = Number(options?.reminderBeforeMinutes);
   if (!Number.isFinite(requestedOffset)) return 0;
-
-  // Prevent accidental multi-day offsets caused by a malformed setting.
-  return Math.min(
-    24 * 60,
-    Math.max(0, Math.floor(requestedOffset))
-  );
+  return Math.min(24 * 60, Math.max(0, Math.floor(requestedOffset)));
 }
 
 function buildTrigger(module, date, channelId) {
-  const dateType =
-    module?.SchedulableTriggerInputTypes?.DATE;
+  const dateType = module?.SchedulableTriggerInputTypes?.DATE;
 
   if (dateType) {
     return {
       type: dateType,
       date,
-      ...(Platform.OS === 'android' && channelId
-        ? { channelId }
+      ...(Platform.OS === 'android'
+        ? {
+            ...(channelId ? { channelId } : {}),
+            allowWhileIdle: true,
+          }
         : {}),
     };
   }
 
-  // A Date trigger is supported by older Expo Notifications versions too.
   return date;
 }
 
-function createNotificationIdentifier(prayerName, prayerDate) {
+function createNotificationIdentifier(prayerName, prayerDate, prefix = 'prayer') {
   const safeName = String(prayerName)
-    .toLocaleLowerCase('tr-TR')
-    .normalize('NFKD')
+    .replace(/[İIıŞşĞğÜüÖöÇç]/g, (ch) => TR_CHAR_MAP[ch] || ch)
+    .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 32);
 
-  return `prayer-${safeName || 'reminder'}-${prayerDate.getTime()}`;
+  return `${prefix}-${safeName || 'reminder'}-${prayerDate.getTime()}`;
 }
 
-async function scheduleSinglePrayerNotification(
-  module,
-  prayer,
-  options = {}
-) {
+async function scheduleSinglePrayerNotification(module, prayer, options = {}) {
   if (!module || !prayer?.name || !prayer.date) {
     return false;
   }
@@ -591,95 +500,52 @@ async function scheduleSinglePrayerNotification(
   const prayerDate = toValidDate(prayer.date);
 
   if (!prayerName || !prayerDate) {
-    logWarning(
-      `[Hilal] ${prayer?.name ?? 'Namaz'} için geçersiz tarih.`
-    );
-
-    return false;
-  }
-
-  const offset = getReminderOffset(options);
-
-  const triggerDate = new Date(
-    prayerDate.getTime() - offset * 60 * 1000
-  );
-
-  if (triggerDate.getTime() <= Date.now()) {
-    if (__DEV__) {
-      const timeString = prayerDate.toLocaleTimeString('tr-TR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-
-      console.log(
-        `[Hilal] ${prayerName} (${timeString}) geçmişte kaldığı için atlandı.`
-      );
-    }
-
+    logWarning(`[Hilal] ${prayer?.name ?? 'Namaz'} için geçersiz tarih.`);
     return false;
   }
 
   const preferences = getNotificationPreferences();
-  const soundEnabled = preferences.soundEnabled;
+  const offset = getReminderOffset(options);
+  const triggerDate = new Date(prayerDate.getTime() - offset * 60 * 1000);
+
+  if (triggerDate.getTime() <= Date.now()) {
+    return false;
+  }
+
+  if (isWithinQuietHours(triggerDate, preferences.quietHoursEnabled)) {
+    if (__DEV__) {
+      console.log(`[Hilal] ${prayerName} sessiz saatler (00:00-05:00) içinde olduğu için atlandı.`);
+    }
+    return false;
+  }
+
   const channelId = getAndroidChannelId(preferences);
 
   const content = {
-    title:
-      offset > 0
-        ? `${prayerName} vakti yaklaşıyor`
-        : `${prayerName} vakti`,
-
+    title: offset > 0 ? `${prayerName} vakti yaklaşıyor` : `${prayerName} vakti`,
     body:
       offset > 0
         ? `${offset} dakika sonra ${prayerName} vakti girecek.`
         : `${prayerName} vakti girdi. Namazınızı hatırlayın.`,
-
     data: {
       type: PRAYER_NOTIFICATION_TYPE,
       prayerName,
       offsetMinutes: offset,
       prayerTimestamp: prayerDate.getTime(),
     },
+    ...(Platform.OS === 'android'
+      ? { channelId }
+      : { sound: preferences.soundEnabled ? 'default' : null }),
   };
 
-  if (Platform.OS === 'android') {
-    // Android 8+: the channel controls sound and vibration.
-    // The content value also covers devices below Android 8.
-    content.vibrate = preferences.vibrationEnabled
-      ? PRAYER_VIBRATION_PATTERN
-      : [];
-  } else {
-    // iOS uses the notification content to choose the system default sound.
-    content.sound = soundEnabled ? 'default' : null;
-  }
-
-  const identifier = createNotificationIdentifier(
-    prayerName,
-    prayerDate
-  );
-
-  const trigger = buildTrigger(
-    module,
-    triggerDate,
-    channelId
-  );
+  const identifier = createNotificationIdentifier(prayerName, prayerDate, 'prayer');
+  const trigger = buildTrigger(module, triggerDate, channelId);
 
   try {
-    await module.scheduleNotificationAsync({
-      identifier,
-      content,
-      trigger,
-    });
-
+    await module.scheduleNotificationAsync({ identifier, content, trigger });
     return true;
   } catch (firstError) {
-    logWarning(
-      `[Hilal] ${prayerName} bildirimi ilk denemede planlanamadı:`,
-      firstError
-    );
-
-    // Compatibility fallback for Expo versions that accept a plain Date but
-    // do not expose SchedulableTriggerInputTypes.DATE.
+    logWarning(`[Hilal] ${prayerName} bildirimi ilk denemede planlanamadı:`, firstError);
     if (trigger instanceof Date) return false;
 
     try {
@@ -688,32 +554,66 @@ async function scheduleSinglePrayerNotification(
         content,
         trigger: triggerDate,
       });
-
       return true;
     } catch (secondError) {
-      logWarning(
-        `[Hilal] ${prayerName} bildirimi ikinci denemede de planlanamadı:`,
-        secondError
-      );
-
+      logWarning(`[Hilal] ${prayerName} bildirimi ikinci denemede de planlanamadı:`, secondError);
       return false;
     }
   }
 }
 
-async function runSchedulePrayerNotifications(
-  prayerTimes,
-  options
-) {
+async function scheduleFridayReminders(module, uniquePrayers, preferences) {
+  if (!preferences.fridayReminder) return 0;
+
+  const channelId = getAndroidChannelId(preferences);
+  let count = 0;
+
+  const fridayDhuhrPrayers = uniquePrayers.filter((p) => {
+    if (p.date.getDay() !== 5) return false;
+    const norm = p.name.replace(/[İIıŞşĞğÜüÖöÇç]/g, (c) => TR_CHAR_MAP[c] || c).toLowerCase();
+    return norm.includes('ogle') || norm.includes('cuma');
+  });
+
+  for (const prayer of fridayDhuhrPrayers) {
+    const triggerDate = new Date(prayer.date.getTime() - 45 * 60 * 1000);
+    if (triggerDate.getTime() <= Date.now()) continue;
+    if (isWithinQuietHours(triggerDate, preferences.quietHoursEnabled)) continue;
+
+    const identifier = createNotificationIdentifier('cuma', prayer.date, 'friday');
+    const trigger = buildTrigger(module, triggerDate, channelId);
+    const content = {
+      title: 'Hayırlı Cumalar',
+      body: 'Cuma namazı vaktine 45 dakika kaldı.',
+      data: {
+        type: FRIDAY_NOTIFICATION_TYPE,
+        prayerTimestamp: prayer.date.getTime(),
+      },
+      ...(Platform.OS === 'android'
+        ? { channelId }
+        : { sound: preferences.soundEnabled ? 'default' : null }),
+    };
+
+    try {
+      await module.scheduleNotificationAsync({ identifier, content, trigger });
+      count += 1;
+    } catch {
+      try {
+        await module.scheduleNotificationAsync({ identifier, content, trigger: triggerDate });
+        count += 1;
+      } catch {}
+    }
+  }
+
+  return count;
+}
+
+async function runSchedulePrayerNotifications(prayerTimes, options) {
   try {
     const module = await getNotifications();
     if (!module) return 0;
 
     if (!Array.isArray(prayerTimes)) {
-      logWarning(
-        '[Hilal] Namaz vakitleri bir dizi olmalıdır.'
-      );
-
+      logWarning('[Hilal] Namaz vakitleri bir dizi olmalıdır.');
       return 0;
     }
 
@@ -729,67 +629,40 @@ async function runSchedulePrayerNotifications(
 
     const validPrayers = prayerTimes
       .map((prayer) => {
-        if (
-          !prayer ||
-          typeof prayer.name !== 'string' ||
-          !prayer.name.trim()
-        ) {
+        if (!prayer || typeof prayer.name !== 'string' || !prayer.name.trim()) {
           return null;
         }
-
         const date = toValidDate(prayer.date);
-
-        return date
-          ? {
-              ...prayer,
-              name: prayer.name.trim(),
-              date,
-            }
-          : null;
+        return date ? { ...prayer, name: prayer.name.trim(), date } : null;
       })
       .filter(Boolean)
-      .sort(
-        (a, b) => a.date.getTime() - b.date.getTime()
-      );
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
 
-    // An empty/invalid list means there is nothing left to remind about.
-    // Clear old prayer reminders rather than leaving stale alarms scheduled.
     if (validPrayers.length === 0) {
       lastPrayerTimes = [];
       lastScheduleOptions = { ...options };
-
       await cancelScheduledPrayerNotifications(module);
-
       return 0;
     }
 
-    // Keep the last requested list so preference changes can rebuild it.
-    lastPrayerTimes = validPrayers.map(
-      (prayer) => ({ ...prayer })
-    );
-
+    lastPrayerTimes = validPrayers.map((p) => ({ ...p }));
     lastScheduleOptions = { ...options };
 
     installPreferenceWatcher();
 
-    if (!getNotificationPreferences().notificationsEnabled) {
+    if (!preferences.notificationsEnabled) {
       await cancelScheduledPrayerNotifications(module);
       return 0;
     }
 
-    const permitted = await requestNotificationPermission();
-
+    const permitted = await requestNotificationPermission(true);
     if (!permitted) {
-      if (__DEV__) {
-        console.log('[Hilal] Bildirim izni verilmedi.');
-      }
-
+      if (__DEV__) console.log('[Hilal] Bildirim izni verilmedi.');
       return 0;
     }
 
     await cancelScheduledPrayerNotifications(module);
 
-    // De-duplicate identical prayer name + timestamp pairs before scheduling.
     const uniquePrayers = Array.from(
       new Map(
         validPrayers.map((prayer) => [
@@ -799,81 +672,39 @@ async function runSchedulePrayerNotifications(
       ).values()
     );
 
-    lastPrayerTimes = uniquePrayers.map(
-      (prayer) => ({ ...prayer })
-    );
+    lastPrayerTimes = uniquePrayers.map((p) => ({ ...p }));
 
     const results = [];
-
     for (const prayer of uniquePrayers) {
       try {
         results.push(
-          await scheduleSinglePrayerNotification(
-            module,
-            prayer,
-            effectiveOptions
-          )
+          await scheduleSinglePrayerNotification(module, prayer, effectiveOptions)
         );
       } catch (error) {
-        logWarning(
-          `[Hilal] ${prayer.name} bildirimi planlanamadı:`,
-          error
-        );
-
+        logWarning(`[Hilal] ${prayer.name} bildirimi planlanamadı:`, error);
         results.push(false);
       }
     }
 
-    const scheduledCount = results.filter(Boolean).length;
-    const skippedCount =
-      uniquePrayers.length - scheduledCount;
+    const fridayScheduled = await scheduleFridayReminders(module, uniquePrayers, preferences);
+    const scheduledCount = results.filter(Boolean).length + fridayScheduled;
 
     if (__DEV__) {
-      console.log(
-        `[Hilal] ${scheduledCount}/${uniquePrayers.length} namaz bildirimi planlandı` +
-          (skippedCount > 0
-            ? ` (${skippedCount} tanesi atlandı veya planlanamadı)`
-            : '') +
-          '.'
-      );
+      console.log(`[Hilal] ${scheduledCount} namaz/cuma bildirimi planlandı.`);
     }
 
     return scheduledCount;
   } catch (error) {
-    logWarning(
-      '[Hilal] Namaz bildirimleri planlanamadı:',
-      error
-    );
-
+    logWarning('[Hilal] Namaz bildirimleri planlanamadı:', error);
     return 0;
   }
 }
 
-/**
- * Schedules upcoming prayer reminders.
- *
- * `prayerTimes` keeps the existing shape: [{ name: 'İmsak', date: Date }].
- * `options.reminderBeforeMinutes` is optional; when omitted, the value
- * is read from useAppStore.getState().widgetsConfig.reminderBeforeMinutes.
- * Returns the number of successfully scheduled notifications.
- */
-export function schedulePrayerNotifications(
-  prayerTimes = [],
-  options = {}
-) {
-  const safePrayerTimes = Array.isArray(prayerTimes)
-    ? [...prayerTimes]
-    : prayerTimes;
-
-  const safeOptions =
-    options && typeof options === 'object'
-      ? { ...options }
-      : {};
+export function schedulePrayerNotifications(prayerTimes = [], options = {}) {
+  const safePrayerTimes = Array.isArray(prayerTimes) ? [...prayerTimes] : prayerTimes;
+  const safeOptions = options && typeof options === 'object' ? { ...options } : {};
 
   return enqueueOperation(() =>
-    runSchedulePrayerNotifications(
-      safePrayerTimes,
-      safeOptions
-    )
+    runSchedulePrayerNotifications(safePrayerTimes, safeOptions)
   );
 }

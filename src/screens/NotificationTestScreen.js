@@ -50,7 +50,7 @@ const dateTimeStr = (ms) => {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${timeStr(ms)}`;
 };
 
-const PRAYER_CHANNEL_ID = 'prayer-reminders-v2';
+const PRAYER_CHANNEL_ID = 'prayer-reminders-v4-sound-vibration';
 
 /* ================================================================
    Test bildirimi planla — dev yardımcı
@@ -277,7 +277,10 @@ export default function NotificationTestScreen({ onBack }) {
     }
   }, [pushLog]);
 
-  useEffect(() => { refreshAll(); }, [refreshAll]);
+  useEffect(() => {
+    const timer = setTimeout(() => refreshAll(), 0);
+    return () => clearTimeout(timer);
+  }, [refreshAll]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -663,7 +666,7 @@ export default function NotificationTestScreen({ onBack }) {
         )}
 
         <Text style={[styles.footnote, { color: theme.textMuted }]}>
-          Bu ekran yalnızca __DEV__ modda görünür. Production build'de erişilemez.
+          Bu ekran yalnızca __DEV__ modda görünür. Production build&apos;de erişilemez.
         </Text>
       </ScrollView>
     </SafeAreaView>

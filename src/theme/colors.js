@@ -17,7 +17,7 @@ const toHex = (n) =>
     .toString(16)
     .padStart(2, '0');
 
-export const interpolateHex = (hex1, hex2, factor = 0.5) => {
+const interpolateHex = (hex1, hex2, factor = 0.5) => {
   const t = Math.max(0, Math.min(1, factor));
   const c1 = parseHex(hex1);
   const c2 = parseHex(hex2);
@@ -30,14 +30,6 @@ const getLuminance = (hex) => {
     v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
   );
   return r * 0.2126 + g * 0.7152 + b * 0.0722;
-};
-
-export const getContrastRatio = (hex1, hex2) => {
-  const lum1 = getLuminance(hex1);
-  const lum2 = getLuminance(hex2);
-  const brightest = Math.max(lum1, lum2);
-  const darkest = Math.min(lum1, lum2);
-  return (brightest + 0.05) / (darkest + 0.05);
 };
 
 /* ================================================================
@@ -540,7 +532,7 @@ const blendBaseThemes = (themeA, themeB, ratio, modeLabel = 'dynamic') => {
   };
 };
 
-export const resolveDynamicBaseTheme = (date = new Date()) => {
+const resolveDynamicBaseTheme = (date = new Date()) => {
   const hours = date.getHours() + date.getMinutes() / 60;
   const ivory = BASE_THEMES[DEFAULT_LIGHT_THEME]; // Fildişi
   const graphene = BASE_THEMES[DEFAULT_DARK_THEME]; // Grafen
@@ -598,29 +590,6 @@ export const THEME_ACCENT_COMPAT = Object.entries(BASE_THEMES).reduce(
   { dynamic: null }
 );
 
-/* ================================================================
-   WIDGET PALETİ — Varsayılan Koyu: Grafen (obsidian)
-   ================================================================ */
-export const getWidgetPalette = (themeMode = 'auto') => {
-  const mode = themeMode === 'auto' ? DEFAULT_DARK_THEME : themeMode;
-  const base = BASE_THEMES[mode] || BASE_THEMES[DEFAULT_DARK_THEME];
-  const isLight = getLuminance(base.background) > 0.45;
-
-  return {
-    bg: base.background,
-    surface: base.surface,
-    surfaceElevated: base.surfaceElevated,
-    border: base.border,
-    text: base.text,
-    textDim: base.textDim,
-    textMuted: base.textMuted,
-    gold: isLight ? '#047857' : '#10B981',
-    goldSoft: isLight ? '#065F46' : '#059669',
-    goldBright: isLight ? '#059669' : '#34D399',
-    error: isLight ? '#B91C1C' : '#F87171',
-    ...(base.widget || {}),
-  };
-};
 
 /* ================================================================
    TEMA OLUŞTURUCU (BUILDER)

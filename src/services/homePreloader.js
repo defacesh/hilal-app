@@ -1,18 +1,11 @@
 /* src/services/homePreloader.js
  *
- * NİDA ana ekran veri ön yükleyicisi.
+ * HİLAL ana ekran veri ön yükleyicisi.
  *
  * Namaz vakitleri : Diyanet -> Aladhan fallback -> Gün-içi önbellek
  * Hicri tarih     : Diyanet -> today-hijri fallback -> Gün-içi önbellek
  * İslami isimler  : Uzak veri -> Gün-içi önbellek
  * Vakit içerikleri: Ayet + dua + esma -> Slot bazlı önbellek
- *
- * Özellikler:
- *   • Stale-While-Revalidate önbellek mimarisi (0ms açılış süresi)
- *   • Paralel ağ istekleri (Düşük gecikme)
- *   • Zaman aşımı koruması (Timeout guard)
- *   • Multi-resource cache (vakit + hijri + isim + içerik)
- *   • In-flight request deduplication
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -145,7 +138,29 @@ function isValidCoordinates(latitude, longitude) {
   );
 }
 
-export function getActiveVakitSlot(now = new Date()) {
+export function getActiveVakitSlot(now = new Date(), times = null) {
+  if (times && typeof times === 'object') {
+    const parseMin = (str) => {
+      const m = String(str || '').match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
+    };
+    const cur = now.getHours() * 60 + now.getMinutes();
+    const imsak = parseMin(times.imsak);
+    const dhuhr = parseMin(times.dhuhr);
+    const asr = parseMin(times.asr);
+    const maghrib = parseMin(times.maghrib);
+    const isha = parseMin(times.isha);
+
+    if (imsak != null && dhuhr != null && asr != null && maghrib != null && isha != null) {
+      if (cur >= isha || cur < imsak) return 'isha';
+      if (cur >= maghrib) return 'maghrib';
+      if (cur >= asr) return 'asr';
+      if (cur >= dhuhr) return 'dhuhr';
+      return 'imsak';
+    }
+  }
+
   const hour = now.getHours();
   if (hour >= 4 && hour < 7) return 'imsak';
   if (hour >= 7 && hour < 13) return 'dhuhr';
@@ -230,6 +245,11 @@ export async function readLastPrayerData(expectedLocation, { allowLegacy = true 
 
   if (!entry?.data) return null;
 
+  const expectedKey = getLocationKey(expectedLocation);
+  if (expectedKey && entry.locationKey && entry.locationKey !== expectedKey) {
+    return null;
+  }
+
   const savedAt = Number(entry.savedAt) || 0;
   const fresh = isFreshByDay(savedAt);
 
@@ -255,32 +275,13 @@ function writeLastPrayerData(data, location, paramsKey = null) {
   return writeCache(CACHE_KEYS.prayer, payload);
 }
 
-async function readCachedHijri() {
-  const entry = await readCache(CACHE_KEYS.hijri);
-  if (!entry?.data) return null;
-  return { data: entry.data, stale: !isFreshByDay(Number(entry.savedAt) || 0) };
-}
-
 async function writeCachedHijri(data) {
   await writeCache(CACHE_KEYS.hijri, { data, savedAt: Date.now() });
-}
-
-async function readCachedIslamicNames() {
-  const entry = await readCache(CACHE_KEYS.names);
-  if (!Array.isArray(entry?.data) || entry.data.length === 0) return null;
-  return { data: entry.data, stale: !isFreshByDay(Number(entry.savedAt) || 0) };
 }
 
 async function writeCachedIslamicNames(names) {
   if (!Array.isArray(names) || names.length === 0) return;
   await writeCache(CACHE_KEYS.names, { data: names, savedAt: Date.now() });
-}
-
-async function readCachedVakitContent(slot) {
-  const entry = await readCache(CACHE_KEYS.vakitContent);
-  if (!entry?.data) return null;
-  const fresh = isSameLocalDay(Number(entry.savedAt) || 0) && entry.slot === slot;
-  return { data: entry.data, stale: !fresh };
 }
 
 function writeCachedVakitContent(content, slot, mealEdition = null) {
@@ -394,7 +395,9 @@ export async function preloadHomeData({
   try {
     return await promise;
   } finally {
-    inflight.delete(key);
+    if (inflight.get(key) === promise) {
+      inflight.delete(key);
+    }
   }
 }
 
@@ -404,7 +407,6 @@ async function _runPreload({
 }) {
   const startedAt = Date.now();
   const errors = [];
-  const slot = getActiveVakitSlot();
   const paramsKey = `${method}|${tuneMinutes}`;
 
   const checkAbort = () => {
@@ -427,16 +429,25 @@ async function _runPreload({
   const hijriEntry = caches[CACHE_KEYS.hijri];
   const vakitEntry = caches[CACHE_KEYS.vakitContent];
 
-  const cachedPrayer = prayerEntry?.data ? prayerEntry : null;
+  const wantedLocKey = getLocationKey(location);
+  const rawCachedPrayer = prayerEntry?.data ? prayerEntry : null;
+
+  // Konum farklıysa eski şehrin vakitlerini ekrana basma
+  const locationMatches = !wantedLocKey || !rawCachedPrayer?.locationKey || rawCachedPrayer.locationKey === wantedLocKey;
+  const cachedPrayer = locationMatches ? rawCachedPrayer : null;
+
+  const slot = getActiveVakitSlot(new Date(now0), cachedPrayer?.data?.times || null);
+
   const cachedNames = Array.isArray(namesEntry?.data) && namesEntry.data.length > 0 ? namesEntry : null;
   const cachedHijri = hijriEntry?.data ? hijriEntry : null;
-  const cachedVakit = vakitEntry?.data ? vakitEntry : null;
+  const rawCachedVakit = vakitEntry?.data ? vakitEntry : null;
+  const cachedVakit = rawCachedVakit && (!rawCachedVakit.mealEdition || rawCachedVakit.mealEdition === mealEdition)
+    ? rawCachedVakit
+    : null;
 
-  const wantedLocKey = getLocationKey(location);
   const prayerFresh = !force && Boolean(cachedPrayer)
     && isFreshByDay(Number(cachedPrayer.savedAt) || 0, now0)
-    && cachedPrayer.paramsKey === paramsKey
-    && (!wantedLocKey || cachedPrayer.locationKey === wantedLocKey);
+    && cachedPrayer.paramsKey === paramsKey;
   const namesFresh = !force && Boolean(cachedNames)
     && isFreshByDay(Number(cachedNames.savedAt) || 0, now0);
   const hijriFresh = !force && Boolean(cachedHijri)
@@ -608,7 +619,7 @@ async function _runPreload({
 
 export async function clearHomeCache() {
   try {
-    await AsyncStorage.multiRemove([CACHE_KEYS.prayer, CACHE_KEYS.prayerLegacy]);
+    await AsyncStorage.multiRemove(Object.values(CACHE_KEYS));
     return true;
   } catch (error) {
     return false;
@@ -616,12 +627,7 @@ export async function clearHomeCache() {
 }
 
 export async function clearAllCaches() {
-  try {
-    await AsyncStorage.multiRemove(Object.values(CACHE_KEYS));
-    return true;
-  } catch (error) {
-    return false;
-  }
+  return clearHomeCache();
 }
 
 export async function getCacheStats() {

@@ -12,16 +12,19 @@ import {
   FlatList,
   Animated,
   Easing,
-  AccessibilityInfo,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   useAppStore,
   useReadingFontScale,
 } from '../store/useAppStore';
+import { useReducedMotion } from '../hooks/useMotion';
 import { TOPICS } from '../data/ReligiousKnowledgeData';
+import { EASE, MOTION } from '../theme/motion';
+import { useBottomNavReserve } from '../hooks/useBottomNavReserve';
 
 /* ================================================================
    Haptics
@@ -238,59 +241,6 @@ const ToolIcon = memo(function ToolIcon({ tool, size = 24, color }) {
 });
 
 /* ================================================================
-   PressableScale — Anında ve Yüksek Tepkime
-   ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, children, style, containerStyle, disabled,
-  scaleTo = 0.965, accessibilityLabel, accessibilityRole = 'button',
-  haptic = 'light', reduceMotion = false,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const pressIn = useCallback(() => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: scaleTo,
-      useNativeDriver: true,
-      speed: 120,
-      bounciness: 2,
-    }).start();
-  }, [scale, scaleTo, reduceMotion]);
-
-  const pressOut = useCallback(() => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: 90,
-      bounciness: 4,
-    }).start();
-  }, [scale, reduceMotion]);
-
-  const handlePress = useCallback((e) => {
-    if (haptic) hapticImpact(haptic);
-    onPress?.(e);
-  }, [onPress, haptic]);
-
-  return (
-    <Animated.View style={[containerStyle, !reduceMotion && { transform: [{ scale }] }]}>
-      <TouchableOpacity
-        activeOpacity={0.78}
-        onPress={handlePress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-});
-
-/* ================================================================
    Section Header
    ================================================================ */
 const SectionHeader = memo(function SectionHeader({ title, icon, iconType, theme, fs, highContrast }) {
@@ -326,13 +276,13 @@ const FeaturedTile = memo(function FeaturedTile({
           {
             translateY: animValue.interpolate({
               inputRange: [0, 1],
-              outputRange: [14, 0],
+              outputRange: [8, 0],
             }),
           },
           {
             scale: animValue.interpolate({
               inputRange: [0, 1],
-              outputRange: [0.92, 1],
+              outputRange: [0.98, 1],
             }),
           },
         ],
@@ -917,7 +867,7 @@ function ReligiousModal({
    ================================================================ */
 export default function ToolsScreen({
   onOpenZikir, onOpenDua, onOpenCalendar, onOpenQibla,
-  onOpenSettings, onOpenHome, onOpenEsma, onOpenRamazan,
+  onOpenEsma, onOpenRamazan,
   onOpenZekat, onOpenNamazRehberi, onOpenTesbihat, onOpenQuranReader,
   onOpenReligiousTopic, onBack, onOpenReligiousTerms,
   onOpenSiyer, onOpenVedaHutbesi, onOpenRuyaTabirleri
@@ -932,27 +882,15 @@ export default function ToolsScreen({
 
   const rawTheme = getTheme();
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const insets = useSafeAreaInsets();
+  const bottomBarPadding = useBottomNavReserve();
   const scrollRef = useRef(null);
 
   const [religiousModalVisible, setReligiousModalVisible] = useState(false);
   const [hasOpenedModal, setHasOpenedModal] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const scrollTopAnim = useRef(new Animated.Value(0)).current;
@@ -1017,78 +955,35 @@ export default function ToolsScreen({
     scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
   }, [reduceMotion]);
 
-  /* ---------------- Katmanlı Açılış Animasyon Değerleri ---------------- */
-  const headerAnim = useRef(new Animated.Value(0)).current;
-  const heroAnim = useRef(new Animated.Value(0)).current;
-  const featuredAnims = useRef(FEATURED_TOOLS.map(() => new Animated.Value(0))).current;
-  const sectionAnims = useRef([0, 1, 2, 3, 4].map(() => new Animated.Value(0))).current;
-  const bottomBarAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.().then((v) => mounted && setReduceMotion(v));
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotion);
-    return () => { mounted = false; sub?.remove?.(); };
-  }, []);
+  /* ---------------- Tek dalga açılış animasyonu ---------------- */
+  // Ekran 12 ayrı değerle kademeli açılıyordu. Artık tek bir değer tüm
+  // yüzeyleri aynı anda, kısa ve sakin bir fade + yükselişle getiriyor.
+  const entranceAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (reduceMotion) {
-      headerAnim.setValue(1);
-      heroAnim.setValue(1);
-      featuredAnims.forEach((v) => v.setValue(1));
-      sectionAnims.forEach((v) => v.setValue(1));
-      bottomBarAnim.setValue(1);
+      entranceAnim.setValue(1);
       return undefined;
     }
 
-    const entrance = Animated.stagger(32, [
-      Animated.timing(headerAnim, {
-        toValue: 1,
-        duration: 180,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.spring(heroAnim, {
-        toValue: 1,
-        speed: 24,
-        bounciness: 5,
-        useNativeDriver: true,
-      }),
-      ...featuredAnims.map((anim) =>
-        Animated.spring(anim, {
-          toValue: 1,
-          speed: 26,
-          bounciness: 6,
-          useNativeDriver: true,
-        }),
-      ),
-      ...sectionAnims.map((anim) =>
-        Animated.timing(anim, {
-          toValue: 1,
-          duration: 220,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ),
-      Animated.timing(bottomBarAnim, {
-        toValue: 1,
-        duration: 200,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]);
+    const entrance = Animated.timing(entranceAnim, {
+      toValue: 1,
+      duration: MOTION.entrance,
+      easing: EASE.enter,
+      useNativeDriver: true,
+    });
 
     entrance.start();
     return () => entrance.stop();
-  }, [headerAnim, heroAnim, featuredAnims, sectionAnims, bottomBarAnim, reduceMotion]);
+  }, [entranceAnim, reduceMotion]);
 
-  const makeSlideStyle = (v, offset = 12) => (
+  const makeSlideStyle = (offset = 8) => (
     reduceMotion
       ? undefined
       : {
-          opacity: v,
+          opacity: entranceAnim,
           transform: [{
-            translateY: v.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }),
+            translateY: entranceAnim.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }),
           }],
         }
   );
@@ -1096,24 +991,15 @@ export default function ToolsScreen({
   const heroAnimStyle = reduceMotion
     ? undefined
     : {
-        opacity: heroAnim,
+        opacity: entranceAnim,
         transform: [
           {
-            translateY: heroAnim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+            translateY: entranceAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }),
           },
           {
-            scale: heroAnim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }),
+            scale: entranceAnim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }),
           },
         ],
-      };
-
-  const bottomBarAnimStyle = reduceMotion
-    ? undefined
-    : {
-        opacity: bottomBarAnim,
-        transform: [{
-          translateY: bottomBarAnim.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }),
-        }],
       };
 
   const scrollTopAnimStyle = reduceMotion
@@ -1173,12 +1059,6 @@ export default function ToolsScreen({
     }, 100);
   }, [onOpenReligiousTopic]);
 
-  const handleHomePress = useCallback(() => {
-    hapticImpact();
-    if (onOpenHome) onOpenHome();
-    else onBack?.();
-  }, [onOpenHome, onBack]);
-
   const isLight = theme.mode === 'light' && !highContrast;
   const heroBg = highContrast ? '#121212' : (isLight ? '#134E3A' : '#0B231E');
   const heroBorder = highContrast ? '#FFFF00' : (isLight ? '#216E53' : '#1B3D34');
@@ -1197,7 +1077,7 @@ export default function ToolsScreen({
       />
 
       {/* HEADER */}
-      <Animated.View style={[styles.header, makeSlideStyle(headerAnim, -8)]}>
+      <Animated.View style={[styles.header, makeSlideStyle(-8)]}>
         {onBack ? (
           <TouchableOpacity
             onPress={() => { hapticImpact(); onBack(); }}
@@ -1258,7 +1138,7 @@ export default function ToolsScreen({
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(24, insets.bottom + 90) },
+          { paddingBottom: bottomBarPadding },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -1298,7 +1178,7 @@ export default function ToolsScreen({
         ) : null}
 
         {/* ÖNE ÇIKANLAR */}
-        <Animated.View style={[styles.section, makeSlideStyle(sectionAnims[0], 10)]}>
+        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
           <SectionHeader title="Öne Çıkanlar" icon="star" theme={theme} fs={fs} highContrast={highContrast} />
           <View style={styles.featuredGrid}>
             {FEATURED_TOOLS.map((tool, index) => (
@@ -1308,7 +1188,7 @@ export default function ToolsScreen({
                 theme={theme}
                 fs={fs}
                 highContrast={highContrast}
-                animValue={featuredAnims[index]}
+                animValue={entranceAnim}
                 reduceMotion={reduceMotion}
                 onPress={() => handlePress(tool)}
               />
@@ -1317,7 +1197,7 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* İBADET */}
-        <Animated.View style={[styles.section, makeSlideStyle(sectionAnims[1], 14)]}>
+        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
           <SectionHeader title="İbadet" icon="heart" theme={theme} fs={fs} highContrast={highContrast} />
           <GroupContainer theme={theme} highContrast={highContrast}>
             {WORSHIP_TOOLS.map((tool, index) => (
@@ -1336,7 +1216,7 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* DİNÎ BİLGİLER */}
-        <Animated.View style={[styles.section, makeSlideStyle(sectionAnims[2], 14)]}>
+        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
           <SectionHeader title="Dinî Bilgiler" icon="information-circle" theme={theme} fs={fs} highContrast={highContrast} />
           <GroupContainer theme={theme} highContrast={highContrast}>
             <ToolRow
@@ -1359,7 +1239,7 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* REHBER */}
-        <Animated.View style={[styles.section, makeSlideStyle(sectionAnims[3], 14)]}>
+        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
           <SectionHeader title="Rehber" icon="compass" theme={theme} fs={fs} highContrast={highContrast} />
           <GroupContainer theme={theme} highContrast={highContrast}>
             {GUIDE_TOOLS.map((tool, index) => (
@@ -1378,7 +1258,7 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* KÜTÜPHANE & FOOTER */}
-        <Animated.View style={makeSlideStyle(sectionAnims[4], 14)}>
+        <Animated.View style={makeSlideStyle(10)}>
           <View style={styles.section}>
             <SectionHeader title="Kütüphane" icon="library" theme={theme} fs={fs} highContrast={highContrast} />
             <GroupContainer theme={theme} highContrast={highContrast}>
@@ -1475,66 +1355,6 @@ export default function ToolsScreen({
         />
       ) : null}
 
-      {/* BOTTOM BAR */}
-      <Animated.View style={[styles.bottomBar, bottomBarAnimStyle, {
-        backgroundColor: theme.surfaceElevated || theme.surface,
-        borderTopColor: theme.border,
-        borderTopWidth: highContrast ? 2 : StyleSheet.hairlineWidth,
-        paddingBottom: Math.max(8, insets.bottom),
-        shadowColor: theme.text,
-      }]}>
-        <PressableScale
-          onPress={handleHomePress}
-          accessibilityRole="tab"
-          accessibilityLabel="Ana Sayfa"
-          containerStyle={{ flex: 1 }}
-          style={styles.bottomBarButton}
-          reduceMotion={reduceMotion}
-        >
-          <Ionicons name="home-outline" size={fs(24)} color={theme.textDim} />
-          <Text style={[styles.bottomBarText, { color: theme.textDim, fontSize: fs(11), fontWeight: '700' }]}>
-            Ana Sayfa
-          </Text>
-        </PressableScale>
-
-        <View
-          style={styles.bottomBarButton}
-          accessibilityRole="tab"
-          accessibilityLabel="Araçlar"
-          accessibilityState={{ selected: true }}
-        >
-          <View style={[styles.activeTabIcon, {
-            backgroundColor: highContrast ? '#000000' : (theme.primaryGlow || theme.surfaceElevated),
-            borderWidth: highContrast ? 2 : 0,
-            borderColor: theme.border,
-            width: fs(46), height: fs(34), borderRadius: fs(14),
-          }]}>
-            <Ionicons name="grid" size={fs(22)} color={theme.primary} />
-          </View>
-          <Text style={[styles.bottomBarText, {
-            color: theme.primary,
-            fontWeight: '900',
-            fontSize: fs(11),
-          }]}>
-            Araçlar
-          </Text>
-        </View>
-
-        <PressableScale
-          onPress={onOpenSettings}
-          disabled={!onOpenSettings}
-          accessibilityRole="tab"
-          accessibilityLabel="Ayarlar"
-          containerStyle={{ flex: 1, opacity: onOpenSettings ? 1 : 0.5 }}
-          style={styles.bottomBarButton}
-          reduceMotion={reduceMotion}
-        >
-          <Ionicons name="settings-outline" size={fs(24)} color={theme.textDim} />
-          <Text style={[styles.bottomBarText, { color: theme.textDim, fontSize: fs(11), fontWeight: '700' }]}>
-            Ayarlar
-          </Text>
-        </PressableScale>
-      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -1647,20 +1467,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...SHADOW_LG,
   },
-
-  bottomBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-    paddingTop: 12, paddingHorizontal: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    shadowOffset: { width: 0, height: -6 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 15,
-  },
-  bottomBarButton: {
-    flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6,
-  },
-  activeTabIcon: {
-    alignItems: 'center', justifyContent: 'center',
-  },
-  bottomBarText: { fontWeight: '700' },
 
   /* MODAL */
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },

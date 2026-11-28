@@ -7,9 +7,9 @@ import {
   BackHandler,
   Easing,
   FlatList,
+  Keyboard,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   Share,
   StatusBar,
@@ -19,11 +19,13 @@ import {
   View,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
+import { EmptyState } from '../components/EmptyState';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
-import { useAppStore } from '../store/useAppStore';
+import { useAppStore, useTheme, useReadingFontScale } from '../store/useAppStore';
 
 /* ================================================================
    Opsiyonel modüller (yüklü değilse ekran yine çalışır)
@@ -50,7 +52,6 @@ const haptic = (style = 'light') => {
    Sabitler
    ================================================================ */
 const RECENT_KEY = '@nida/duas/recent_reads/v1';
-const FONT_KEY = '@nida/duas/font/v1';
 const MAX_RECENT = 10;
 
 const OTHER_ID = '__other__';
@@ -61,14 +62,13 @@ const FALLBACK_CATS = [
 const FAV_COLOR = '#E35D6A';
 
 const FONT_SIZES = [
-  { id: 'small', label: 'Küçük', scale: 0.88 },
-  { id: 'normal', label: 'Normal', scale: 1 },
-  { id: 'large', label: 'Büyük', scale: 1.18 },
-  { id: 'xlarge', label: 'Çok büyük', scale: 1.38 },
+  { scale: 1.0, label: 'Normal', previewSize: 13 },
+  { scale: 1.15, label: 'Büyük', previewSize: 16 },
+  { scale: 1.3, label: 'Çok büyük', previewSize: 19 },
 ];
 const COUNTER_TARGETS = [33, 99, 100, 0];
 
-const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
+const ARABIC_FONT = Platform.OS === 'ios' ? 'Traditional Arabic' : 'sans-serif';
 
 /* ================================================================
    Veri katmanı — tembel yükleme + tek seferlik indeks
@@ -134,7 +134,6 @@ const ensureDuaData = () => {
   if (!_pending) {
     _pending = new Promise((resolve, reject) => {
       try {
-        // inline require: modül ancak bu çağrıda değerlendirilir
         const mod = require('../data/DuaData');
         const idx = buildIndex(mod);
         if (!idx.list || idx.list.length === 0) {
@@ -151,14 +150,8 @@ const ensureDuaData = () => {
   return _pending;
 };
 
-/** Uygulama açılışında (ör. App.js) çağrılırsa ekran anında açılır. */
 export const prefetchDuaData = () => ensureDuaData().catch(() => null);
 
-/**
- * NOT: Önceki sürümde InteractionManager.runAfterInteractions kullanılıyordu.
- * Bu API yeni RN (Fabric) sürümlerinde güvenilir değil ve skeleton animasyonları
- * callback'i bloke edebiliyor. Bu sürümde doğrudan useEffect içinde yüklüyoruz.
- */
 const useDuaData = () => {
   const [state, setState] = useState(() => (
     _cache ? { status: 'ready', data: _cache } : { status: 'loading', data: null }
@@ -181,8 +174,7 @@ const useDuaData = () => {
       })
       .catch((err) => {
         if (cancelled) return;
-        // eslint-disable-next-line no-console
-        console.error('[DualarScreen] Dua verisi yüklenemedi:', err);
+        if (__DEV__) console.error('[DualarScreen] Dua verisi yüklenemedi:', err);
         setState({ status: 'error', data: null });
       });
 
@@ -275,36 +267,17 @@ const saveRecentReads = (ids) => {
 /* ================================================================
    Tema bağlamı (prop drilling yerine)
    ================================================================ */
-const UiCtx = createContext({ theme: {}, hc: false, showArabic: true });
-const useUi = () => useContext(UiCtx) || { theme: {}, hc: false, showArabic: true };
+const UiCtx = createContext({
+  theme: {},
+  hc: false,
+  showArabic: true,
+  dyslexiaFont: false,
+});
+const useUi = () => useContext(UiCtx);
 
 /* ================================================================
    Temel bileşenler
    ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, children, style, scaleTo = 0.975, disabled, label, haptics = 'light',
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const to = (v) => Animated.spring(scale, {
-    toValue: v, useNativeDriver: true, speed: 60, bounciness: 3,
-  }).start();
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable
-        onPress={(e) => { if (haptics) haptic(haptics); onPress?.(e); }}
-        onPressIn={() => to(scaleTo)}
-        onPressOut={() => to(1)}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={style}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
-  );
-});
-
 const HeartButton = memo(function HeartButton({
   active, onPress, size = 22, idleColor, activeColor = FAV_COLOR, style,
 }) {
@@ -391,36 +364,6 @@ const HomeSkeleton = memo(function HomeSkeleton() {
   );
 });
 
-const EmptyState = memo(function EmptyState({
-  icon = 'search-outline', title, subtitle, actionLabel, onAction,
-}) {
-  const { theme, hc } = useUi();
-  return (
-    <View style={styles.emptyBox}>
-      <View style={[styles.emptyIcon, {
-        backgroundColor: theme.primaryGlow || theme.surfaceElevated,
-        borderColor: theme.border,
-        borderWidth: hc ? 2 : 0,
-      }]}>
-        <Ionicons name={icon} size={34} color={theme.primary || '#F59E0B'} />
-      </View>
-      <Text style={[styles.emptyTitle, { color: theme.text }]}>{title}</Text>
-      {!!subtitle && (
-        <Text style={[styles.emptyText, { color: theme.textDim }]}>{subtitle}</Text>
-      )}
-      {actionLabel && onAction ? (
-        <TouchableOpacity
-          onPress={() => { haptic(); onAction(); }}
-          activeOpacity={0.85}
-          style={[styles.emptyBtn, { backgroundColor: theme.primary || '#F59E0B' }]}
-        >
-          <Text style={[styles.emptyBtnText, { color: hc ? '#000' : '#FFF' }]}>{actionLabel}</Text>
-        </TouchableOpacity>
-      ) : null}
-    </View>
-  );
-});
-
 /* ================================================================
    Arama çubuğu
    ================================================================ */
@@ -440,6 +383,7 @@ const SearchBar = memo(function SearchBar({ value, onChange }) {
         value={value}
         onChangeText={onChange}
         returnKeyType="search"
+        onSubmitEditing={() => Keyboard.dismiss()}
         autoCorrect={false}
         autoCapitalize="none"
         accessibilityLabel="Dua ara"
@@ -495,7 +439,7 @@ const HeroCard = memo(function HeroCard({ item, category, isFavorite, onOpen, on
     >
       <GradientBox colors={colors} style={styles.heroInner}>
         <MaterialCommunityIcons
-          name="hands-pray" size={170} color="#FFFFFF" style={styles.heroWatermark}
+          name="star-crescent" size={170} color="#FFFFFF" style={styles.heroWatermark}
         />
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
@@ -576,27 +520,68 @@ const ShortcutTile = memo(function ShortcutTile({ icon, color, title, sub, onPre
 const CategoryTile = memo(function CategoryTile({ category, count, width, onPress }) {
   const { theme, hc } = useUi();
   const accent = category.color || theme.primary || '#F59E0B';
+
   return (
     <PressableScale
       onPress={() => onPress(category.id)}
       label={`${category.name}, ${count} dua`}
-      style={[styles.tile, {
-        width,
-        backgroundColor: hc ? theme.surface : tint(accent, 0.09),
-        borderColor: hc ? theme.text : tint(accent, 0.28),
-        borderWidth: hc ? 2 : 1,
-      }]}
+      style={[
+        styles.tile,
+        {
+          width,
+          backgroundColor: hc ? theme.surface : tint(accent, 0.16),
+          borderColor: hc ? theme.text : tint(accent, 0.45),
+          borderWidth: hc ? 2 : 1,
+        },
+        cardShadow(hc),
+      ]}
     >
       <View style={styles.tileTop}>
-        <View style={[styles.tileIcon, { backgroundColor: accent }]}>
-          <Ionicons name={category.icon || 'book-outline'} size={20} color={hc ? '#000' : '#FFFFFF'} />
+        <View
+          style={[
+            styles.tileIcon,
+            {
+              backgroundColor: accent,
+              shadowColor: accent,
+              shadowOpacity: hc ? 0 : 0.45,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 3 },
+              elevation: hc ? 0 : 4,
+            },
+          ]}
+        >
+          <Ionicons
+            name={category.icon || 'book-outline'}
+            size={20}
+            color={hc ? '#000000' : '#FFFFFF'}
+          />
         </View>
-        <Text style={[styles.tileCount, { color: accent }]}>{count}</Text>
+
+        <View
+          style={[
+            styles.tileCountPill,
+            {
+              backgroundColor: hc ? theme.surfaceElevated : tint(accent, 0.24),
+              borderColor: hc ? theme.text : tint(accent, 0.45),
+            },
+          ]}
+        >
+          <Text style={[styles.tileCount, { color: hc ? theme.primary : accent }]}>
+            {count}
+          </Text>
+        </View>
       </View>
-      <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={1}>{category.name}</Text>
-      {!!category.desc && (
-        <Text style={[styles.tileDesc, { color: theme.textDim }]} numberOfLines={2}>{category.desc}</Text>
-      )}
+
+      <View style={styles.tileBottom}>
+        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={1}>
+          {category.name}
+        </Text>
+        {!!category.desc && (
+          <Text style={[styles.tileDesc, { color: theme.textDim }]} numberOfLines={2}>
+            {category.desc}
+          </Text>
+        )}
+      </View>
     </PressableScale>
   );
 });
@@ -629,40 +614,92 @@ const RecentCard = memo(function RecentCard({ item, category, onOpen }) {
 const DuaRow = memo(function DuaRow({ item, category, favorite, onOpen, onFavorite }) {
   const { theme, hc, showArabic } = useUi();
   const accent = category?.color || theme.primary || '#F59E0B';
+
   return (
     <PressableScale
       onPress={() => onOpen(item)}
       label={`${item.title}. ${category?.name || ''}`}
-      style={[styles.row, {
-        backgroundColor: theme.surface,
-        borderColor: hc ? theme.text : theme.border,
-        borderWidth: hc ? 2 : 1,
-      }, cardShadow(hc)]}
+      style={[
+        styles.row,
+        {
+          backgroundColor: theme.surface,
+          borderColor: hc ? theme.text : tint(accent, 0.22),
+          borderWidth: hc ? 2 : 1,
+        },
+        cardShadow(hc),
+      ]}
     >
-      <View style={[styles.rowBar, { backgroundColor: accent }]} />
-      <View style={styles.rowBody}>
-        <View style={styles.rowTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.rowTitle, { color: theme.text }]} numberOfLines={2}>{item.title}</Text>
-            <View style={styles.rowMeta}>
-              <Ionicons name={category?.icon || 'book-outline'} size={12} color={accent} />
-              <Text style={[styles.rowMetaText, { color: accent }]} numberOfLines={1}>
-                {category?.name || 'Dua'}
-              </Text>
-              {!!item.source && (
-                <Text style={[styles.rowSource, { color: theme.textDim }]} numberOfLines={1}>
-                  {item.source}
-                </Text>
-              )}
-            </View>
-          </View>
-          <HeartButton active={favorite} onPress={() => onFavorite(item)} idleColor={theme.textDim} />
+      {/* Üst Satır: Kategori İkon Rozeti + Başlık + Favori */}
+      <View style={styles.rowTop}>
+        <View
+          style={[
+            styles.rowIconBox,
+            {
+              backgroundColor: hc ? theme.surfaceElevated : tint(accent, 0.14),
+              borderColor: hc ? theme.text : tint(accent, 0.3),
+              borderWidth: 1,
+            },
+          ]}
+        >
+          <Ionicons name={category?.icon || 'book-outline'} size={18} color={accent} />
         </View>
 
-        {showArabic && !!item.arabic && (
-          <Text style={[styles.rowArabic, { color: theme.text }]} numberOfLines={1}>{item.arabic}</Text>
-        )}
-        <Text style={[styles.rowMeaning, { color: theme.textDim }]} numberOfLines={2}>{item.meaning}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.rowTitle, { color: theme.text }]} numberOfLines={2}>
+            {item.title}
+          </Text>
+          <Text style={[styles.rowCatText, { color: accent }]} numberOfLines={1}>
+            {category?.name || 'Dua'}
+          </Text>
+        </View>
+
+        <HeartButton
+          active={favorite}
+          onPress={() => onFavorite(item)}
+          idleColor={theme.textDim}
+          style={styles.rowHeart}
+        />
+      </View>
+
+      {/* Orta Alan: Arapça (varsa) ve Türkçe Anlam */}
+      {showArabic && !!item.arabic && (
+        <View
+          style={[
+            styles.rowArabicWrap,
+            {
+              backgroundColor: hc ? theme.background : tint(accent, 0.06),
+              borderColor: hc ? theme.border : tint(accent, 0.14),
+            },
+          ]}
+        >
+          <Text style={[styles.rowArabic, { color: theme.text }]} numberOfLines={2}>
+            {item.arabic}
+          </Text>
+        </View>
+      )}
+
+      <Text style={[styles.rowMeaning, { color: theme.textDim }]} numberOfLines={2}>
+        {item.meaning}
+      </Text>
+
+      {/* Alt Satır (Footer): Kaynak + Oku İpucu */}
+      <View
+        style={[
+          styles.rowFooter,
+          { borderTopColor: hc ? theme.border : tint(theme.border || '#FFFFFF', 0.5) },
+        ]}
+      >
+        <View style={styles.rowSourceWrap}>
+          <Ionicons name="bookmark-outline" size={12} color={theme.textDim} />
+          <Text style={[styles.rowSource, { color: theme.textDim }]} numberOfLines={1}>
+            {item.source || 'Dua'}
+          </Text>
+        </View>
+
+        <View style={styles.rowReadHint}>
+          <Text style={[styles.rowReadText, { color: accent }]}>Oku</Text>
+          <Ionicons name="chevron-forward" size={13} color={accent} />
+        </View>
       </View>
     </PressableScale>
   );
@@ -672,9 +709,10 @@ const DuaRow = memo(function DuaRow({ item, category, favorite, onOpen, onFavori
    OKUMA EKRANI
    ================================================================ */
 const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, bottomPad }) {
-  const { theme, hc, showArabic } = useUi();
+  const { theme, hc, showArabic, dyslexiaFont } = useUi();
   const accent = category?.color || theme.primary || '#F59E0B';
   const f = fontScale;
+  const lineMultiplier = dyslexiaFont ? 1.85 : 1.65;
 
   return (
     <View style={{ width }}>
@@ -682,78 +720,167 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
         contentContainerStyle={[styles.pageContent, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.pageTitle, {
-          color: theme.text,
-          fontSize: Math.round(26 * f),
-          lineHeight: Math.round(33 * f),
-        }]}>
-          {item.title}
-        </Text>
+        {/* Başlık ve Kategori Rozeti */}
+        <View style={styles.pageHeader}>
+          <View
+            style={[
+              styles.pageCatPill,
+              {
+                backgroundColor: hc ? theme.surface : tint(accent, 0.14),
+                borderColor: hc ? theme.text : tint(accent, 0.28),
+              },
+            ]}
+          >
+            <Ionicons name={category?.icon || 'book-outline'} size={13} color={accent} />
+            <Text style={[styles.pageCatText, { color: accent }]}>
+              {category?.name || 'Dua'}
+            </Text>
+          </View>
 
+          <Text
+            style={[
+              styles.pageTitle,
+              {
+                color: theme.text,
+                fontSize: Math.round(25 * f),
+                lineHeight: Math.round(33 * f),
+              },
+            ]}
+          >
+            {item.title}
+          </Text>
+        </View>
+
+        {/* Arapça Metin Kartı */}
         {showArabic && !!item.arabic && (
-          <View style={[styles.arabicCard, {
-            backgroundColor: hc ? theme.surface : tint(accent, 0.1),
-            borderColor: hc ? theme.text : tint(accent, 0.3),
-            borderWidth: hc ? 2 : 1,
-          }]}>
-            <Text style={[styles.arabicText, {
-              color: theme.text,
-              fontSize: Math.round(30 * f),
-              lineHeight: Math.round(58 * f),
-            }]}>
+          <View
+            style={[
+              styles.arabicCard,
+              {
+                backgroundColor: hc ? theme.surface : tint(accent, 0.09),
+                borderColor: hc ? theme.text : tint(accent, 0.28),
+                borderWidth: hc ? 2 : 1,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.arabicText,
+                {
+                  color: theme.text,
+                  fontSize: Math.round(28 * f),
+                  lineHeight: Math.round(54 * f),
+                },
+              ]}
+            >
               {item.arabic}
             </Text>
           </View>
         )}
 
-        {!!item.transliteration && (
-          <View style={styles.block}>
-            <View style={styles.blockHead}>
-              <Ionicons name="volume-medium-outline" size={16} color={accent} />
-              <Text style={[styles.blockLabel, { color: accent }]}>Okunuşu</Text>
-            </View>
-            <Text style={[styles.blockText, {
-              color: theme.text, fontFamily: SERIF, fontStyle: 'italic',
-              fontSize: Math.round(17 * f), lineHeight: Math.round(29 * f),
-            }]}>
-              {item.transliteration}
-            </Text>
+        {/* Okunuşu ve Anlamı (Tek Yüzey Kartında Bölümlenmiş) */}
+        {(!!item.transliteration || !!item.meaning) && (
+          <View
+            style={[
+              styles.readingCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: hc ? theme.text : theme.border,
+                borderWidth: hc ? 2 : 1,
+              },
+            ]}
+          >
+            {!!item.transliteration && (
+              <View style={styles.readingSection}>
+                <View style={styles.blockHead}>
+                  <Ionicons name="volume-medium-outline" size={16} color={accent} />
+                  <Text style={[styles.blockLabel, { color: accent }]}>Okunuşu</Text>
+                </View>
+                <Text
+                  style={{
+                    color: theme.text,
+                    fontStyle: dyslexiaFont ? 'normal' : 'italic',
+                    fontSize: Math.round(16.5 * f),
+                    lineHeight: Math.round(16.5 * f * lineMultiplier),
+                  }}
+                >
+                  {item.transliteration}
+                </Text>
+              </View>
+            )}
+
+            {!!item.transliteration && !!item.meaning && (
+              <View
+                style={[
+                  styles.readingDivider,
+                  { backgroundColor: hc ? theme.border : tint(theme.border || '#FFFFFF', 0.6) },
+                ]}
+              />
+            )}
+
+            {!!item.meaning && (
+              <View style={styles.readingSection}>
+                <View style={styles.blockHead}>
+                  <Ionicons name="book-outline" size={16} color={accent} />
+                  <Text style={[styles.blockLabel, { color: accent }]}>Anlamı</Text>
+                </View>
+                <Text
+                  style={{
+                    color: theme.text,
+                    fontSize: Math.round(16.5 * f),
+                    lineHeight: Math.round(16.5 * f * lineMultiplier),
+                  }}
+                >
+                  {item.meaning}
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
-        {!!item.meaning && (
-          <View style={styles.block}>
-            <View style={styles.blockHead}>
-              <Ionicons name="book-outline" size={16} color={accent} />
-              <Text style={[styles.blockLabel, { color: accent }]}>Anlamı</Text>
-            </View>
-            <Text style={[styles.blockText, {
-              color: theme.text, fontFamily: SERIF,
-              fontSize: Math.round(17 * f), lineHeight: Math.round(29 * f),
-            }]}>
-              {item.meaning}
-            </Text>
-          </View>
-        )}
-
+        {/* Fazileti Kartı (Kesik Sol Kenarlık Yerine İkonlu Tam Çerçeve) */}
         {!!item.virtue && (
-          <View style={[styles.virtue, {
-            borderLeftColor: accent,
-            backgroundColor: hc ? theme.surface : tint(accent, 0.08),
-          }]}>
-            <Text style={[styles.blockLabel, { color: accent, marginBottom: 6 }]}>Fazileti</Text>
-            <Text style={[styles.virtueText, {
-              color: theme.text,
-              fontSize: Math.round(15 * f),
-              lineHeight: Math.round(24 * f),
-            }]}>
+          <View
+            style={[
+              styles.virtue,
+              {
+                backgroundColor: hc ? theme.surface : tint(accent, 0.08),
+                borderColor: hc ? theme.text : tint(accent, 0.25),
+                borderWidth: hc ? 2 : 1,
+              },
+            ]}
+          >
+            <View style={styles.blockHead}>
+              <Ionicons name="sparkles-outline" size={15} color={accent} />
+              <Text style={[styles.blockLabel, { color: accent }]}>Fazileti</Text>
+            </View>
+            <Text
+              style={[
+                styles.virtueText,
+                {
+                  color: theme.text,
+                  fontSize: Math.round(14.5 * f),
+                  lineHeight: Math.round(23 * f),
+                },
+              ]}
+            >
               {item.virtue}
             </Text>
           </View>
         )}
 
-        <View style={styles.sourceRow}>
-          <Ionicons name="bookmark-outline" size={14} color={theme.textDim} />
+        {/* Kaynak Kartı */}
+        <View
+          style={[
+            styles.sourceBox,
+            {
+              backgroundColor: theme.surface,
+              borderColor: hc ? theme.text : theme.border,
+              borderWidth: hc ? 2 : 1,
+            },
+          ]}
+        >
+          <Ionicons name="bookmark-outline" size={15} color={theme.textDim} />
           <Text style={[styles.sourceText, { color: theme.textDim }]}>
             {item.source || 'Kaynak belirtilmemiş'}
           </Text>
@@ -765,7 +892,7 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
 
 const ReaderBody = memo(function ReaderBody({
   items, startIndex, categoriesById, favoritesSet, onFavorite, onClose, onRead,
-  fontScaleId, onFontChange,
+  fontScale, onFontChange,
 }) {
   const { theme, hc } = useUi();
   const insets = useSafeAreaInsets();
@@ -784,7 +911,6 @@ const ReaderBody = memo(function ReaderBody({
   const [toast, setToast] = useState('');
 
   const current = items[index];
-  const fontScale = FONT_SIZES.find((f) => f.id === fontScaleId)?.scale ?? 1;
   const target = COUNTER_TARGETS[targetIdx];
   const count = current ? (counts[current.id] || 0) : 0;
   const accent = (current && categoriesById[current.category]?.color) || theme.primary || '#F59E0B';
@@ -984,7 +1110,7 @@ const ReaderBody = memo(function ReaderBody({
         initialNumToRender={1}
         maxToRenderPerBatch={2}
         windowSize={3}
-        extraData={`${fontScaleId}-${panel}`}
+        extraData={`${fontScale}-${panel}`}
         style={{ flex: 1 }}
       />
 
@@ -1019,20 +1145,20 @@ const ReaderBody = memo(function ReaderBody({
               borderWidth: hc ? 2 : 1,
             }]}>
               {FONT_SIZES.map((f) => {
-                const active = f.id === fontScaleId;
+                const active = Math.abs(f.scale - fontScale) < 0.01;
                 return (
                   <TouchableOpacity
-                    key={f.id}
-                    onPress={() => { haptic(); onFontChange(f.id); }}
+                    key={f.scale}
+                    onPress={() => { haptic(); onFontChange(f.scale); }}
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={`Yazı boyutu ${f.label}`}
                     style={[styles.segmentBtn, active && { backgroundColor: accent }]}
                   >
                     <Text style={[styles.segmentText, {
                       color: active ? (hc ? '#000' : '#FFF') : theme.textDim,
-                      fontSize: 11 + FONT_SIZES.indexOf(f) * 2,
+                      fontSize: f.previewSize,
                     }]}>
-                      Aa
+                      {f.label}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1127,35 +1253,27 @@ const ReaderBody = memo(function ReaderBody({
 export default function DualarScreen({ onBack }) {
   const { width: screenW } = useWindowDimensions();
 
-  const getTheme = useAppStore((s) => s.getTheme);
+  const theme = useTheme();
   const showArabic = useAppStore((s) => s.showArabic);
   const favoriteDuas = useAppStore((s) => s.favoriteDuas);
   const toggleFavoriteDua = useAppStore((s) => s.toggleFavoriteDua);
   const highContrast = useAppStore((s) => s.highContrast);
-
-  const rawTheme = getTheme();
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255,255,0,0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const dyslexiaFont = useAppStore((s) => s.dyslexiaFont);
+  const fontScale = useReadingFontScale();
+  const setReadingFontScale = useAppStore((s) => s.setReadingFontScale);
 
   const ui = useMemo(
-    () => ({ theme, hc: !!highContrast, showArabic: showArabic !== false }),
-    [theme, highContrast, showArabic],
+    () => ({
+      theme,
+      hc: !!highContrast,
+      showArabic: showArabic !== false,
+      dyslexiaFont: !!dyslexiaFont,
+    }),
+    [theme, highContrast, showArabic, dyslexiaFont],
   );
 
   const statusBarStyle =
-    highContrast || rawTheme.mode === 'dark' || rawTheme.mode === 'oled'
+    highContrast || theme.mode === 'dark' || theme.mode === 'oled'
       ? 'light-content' : 'dark-content';
 
   /* ---------- Veri ---------- */
@@ -1166,15 +1284,11 @@ export default function DualarScreen({ onBack }) {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [recentReads, setRecentReads] = useState([]);
-  const [fontScaleId, setFontScaleId] = useState('normal');
   const [reader, setReader] = useState(null);
   const [readerVisible, setReaderVisible] = useState(false);
 
   useEffect(() => {
     loadRecentReads().then(setRecentReads);
-    AsyncStorage.getItem(FONT_KEY)
-      .then((v) => { if (v && FONT_SIZES.some((f) => f.id === v)) setFontScaleId(v); })
-      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -1303,10 +1417,9 @@ export default function DualarScreen({ onBack }) {
 
   const closeReader = useCallback(() => setReaderVisible(false), []);
 
-  const changeFont = useCallback((id) => {
-    setFontScaleId(id);
-    AsyncStorage.setItem(FONT_KEY, id).catch(() => {});
-  }, []);
+  const changeFont = useCallback((scale) => {
+    setReadingFontScale(scale);
+  }, [setReadingFontScale]);
 
   const goCategory = useCallback((id) => {
     setQuery('');
@@ -1369,6 +1482,8 @@ export default function DualarScreen({ onBack }) {
     if (query.trim()) {
       return (
         <EmptyState
+          theme={theme}
+          highContrast={!!highContrast}
           icon="search-outline"
           title="Sonuç bulunamadı"
           subtitle={`“${query.trim()}” için dua bulamadık. Daha kısa ya da farklı bir kelime dene.`}
@@ -1380,6 +1495,8 @@ export default function DualarScreen({ onBack }) {
     if (view.type === 'fav') {
       return (
         <EmptyState
+          theme={theme}
+          highContrast={!!highContrast}
           icon="heart-outline"
           title="Henüz favorin yok"
           subtitle="Beğendiğin bir duanın kalp simgesine dokun, burada hep elinin altında olsun."
@@ -1391,6 +1508,8 @@ export default function DualarScreen({ onBack }) {
     if (view.type === 'recent') {
       return (
         <EmptyState
+          theme={theme}
+          highContrast={!!highContrast}
           icon="time-outline"
           title="Henüz bir dua okumadın"
           subtitle="Okuduğun dualar burada listelenir."
@@ -1401,13 +1520,15 @@ export default function DualarScreen({ onBack }) {
     }
     return (
       <EmptyState
+        theme={theme}
+        highContrast={!!highContrast}
         icon="book-outline"
         title="Bu kategoride dua yok"
         actionLabel="Ana sayfaya dön"
         onAction={goHome}
       />
     );
-  }, [query, view.type, goHome]);
+  }, [query, view.type, goHome, theme, highContrast]);
 
   const headerTitle = isHome
     ? 'Dualar'
@@ -1488,6 +1609,8 @@ export default function DualarScreen({ onBack }) {
 
         {status === 'error' && (
           <EmptyState
+            theme={theme}
+            highContrast={!!highContrast}
             icon="cloud-offline-outline"
             title="Dualar yüklenemedi"
             subtitle="Dua verisi okunamadı. Lütfen tekrar deneyin."
@@ -1634,7 +1757,7 @@ export default function DualarScreen({ onBack }) {
               onFavorite={handleFavorite}
               onClose={closeReader}
               onRead={addToRecent}
-              fontScaleId={fontScaleId}
+              fontScale={fontScale}
               onFontChange={changeFont}
             />
           ) : null}
@@ -1653,28 +1776,28 @@ const styles = StyleSheet.create({
   /* Başlık */
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
+    paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12,
   },
   headerBtn: {
-    width: 42, height: 42, borderRadius: 21,
+    width: 44, height: 44, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
-  headerSub: { fontSize: 14, fontWeight: '500', marginTop: 1 },
+  headerTitle: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  headerSub: { fontSize: 13.5, fontWeight: '500', marginTop: 2 },
   headerBadge: {
-    position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18,
-    borderRadius: 9, paddingHorizontal: 4,
+    position: 'absolute', top: -3, right: -3, minWidth: 19, height: 19,
+    borderRadius: 10, paddingHorizontal: 4,
     alignItems: 'center', justifyContent: 'center',
   },
   headerBadgeText: { color: '#FFF', fontSize: 10, fontWeight: '800' },
 
   /* Arama */
-  searchWrap: { paddingHorizontal: 20, paddingBottom: 8 },
+  searchWrap: { paddingHorizontal: 20, paddingBottom: 10 },
   searchBox: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    height: 50, borderRadius: 25, paddingHorizontal: 16,
+    height: 48, borderRadius: 16, paddingHorizontal: 14,
   },
-  searchInput: { flex: 1, fontSize: 15.5, fontWeight: '500', height: '100%' },
+  searchInput: { flex: 1, fontSize: 15, fontWeight: '500', height: '100%' },
   searchClear: {
     width: 24, height: 24, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
@@ -1686,18 +1809,18 @@ const styles = StyleSheet.create({
 
   sectionTitleRow: {
     flexDirection: 'row', alignItems: 'flex-end',
-    marginTop: 30, marginBottom: 12,
+    marginTop: 28, marginBottom: 12,
   },
-  sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  sectionHint: { fontSize: 13.5, fontWeight: '500', marginTop: 2 },
-  sectionAction: { fontSize: 14.5, fontWeight: '700' },
+  sectionTitle: { fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  sectionHint: { fontSize: 13, fontWeight: '500', marginTop: 2 },
+  sectionAction: { fontSize: 14, fontWeight: '700' },
 
   hStrip: { gap: 12, paddingRight: 20 },
 
   /* Günün duası */
-  hero: { borderRadius: 28, overflow: 'hidden' },
-  heroInner: { padding: 22, minHeight: 220 },
-  heroWatermark: { position: 'absolute', right: -30, bottom: -30, opacity: 0.1 },
+  hero: { borderRadius: 26, overflow: 'hidden' },
+  heroInner: { padding: 22, minHeight: 216 },
+  heroWatermark: { position: 'absolute', right: -28, bottom: -28, opacity: 0.1 },
   heroTop: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     marginBottom: 14,
@@ -1705,71 +1828,108 @@ const styles = StyleSheet.create({
   heroBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: 'rgba(255,255,255,0.18)',
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12,
   },
-  heroBadgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  heroBadgeText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' },
   heroTitle: {
-    color: '#FFFFFF', fontSize: 24, fontWeight: '800',
+    color: '#FFFFFF', fontSize: 23, fontWeight: '800',
     letterSpacing: -0.4, marginBottom: 12,
   },
   heroArabic: {
-    color: '#FFFFFF', fontSize: 24, fontWeight: '600', textAlign: 'right',
-    writingDirection: 'rtl', lineHeight: 42, marginBottom: 12,
+    color: '#FFFFFF', fontSize: 24, fontFamily: ARABIC_FONT, textAlign: 'right',
+    writingDirection: 'rtl', lineHeight: 42, marginBottom: 12, includeFontPadding: false,
   },
   heroMeaning: {
-    color: 'rgba(255,255,255,0.88)', fontSize: 15, lineHeight: 22,
-    fontFamily: SERIF, marginBottom: 18,
+    color: 'rgba(255,255,255,0.9)', fontSize: 15, lineHeight: 22, marginBottom: 18,
   },
   heroFooter: {
     flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', gap: 12,
   },
-  heroCat: { flex: 1, color: 'rgba(255,255,255,0.8)', fontSize: 13.5, fontWeight: '600' },
+  heroCat: { flex: 1, color: 'rgba(255,255,255,0.82)', fontSize: 13.5, fontWeight: '600' },
   heroCta: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20,
+    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 18,
   },
-  heroCtaText: { fontSize: 14.5, fontWeight: '800' },
+  heroCtaText: { fontSize: 14, fontWeight: '800' },
 
   /* Kısayollar */
   shortcutRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
   shortcut: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10,
-    padding: 12, borderRadius: 18,
+    padding: 13, borderRadius: 18,
   },
   shortcutIcon: {
     width: 38, height: 38, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
   },
   shortcutTitle: { fontSize: 14.5, fontWeight: '700' },
-  shortcutSub: { fontSize: 12.5, fontWeight: '500', marginTop: 1 },
+  shortcutSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
 
   /* Şimdi için */
   nowCard: { width: 232, padding: 16, borderRadius: 20, minHeight: 112 },
   nowDot: { width: 8, height: 8, borderRadius: 4, marginBottom: 10 },
   nowTitle: { fontSize: 16, fontWeight: '700', lineHeight: 21, marginBottom: 6 },
-  nowMeaning: { fontSize: 13.5, lineHeight: 19, fontFamily: SERIF },
+  nowMeaning: { fontSize: 13.5, lineHeight: 19 },
 
   /* Son okunanlar */
   recentCard: {
-    width: 156, padding: 14, paddingLeft: 18, borderRadius: 16,
-    overflow: 'hidden',
+    width: 164, padding: 14, borderRadius: 18,
+    justifyContent: 'space-between',
   },
-  recentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  recentBar: { width: 24, height: 4, borderRadius: 2, marginBottom: 10 },
   recentTitle: { fontSize: 14.5, fontWeight: '700', lineHeight: 19, minHeight: 38 },
-  recentSource: { fontSize: 12, fontWeight: '500', marginTop: 6 },
+  recentSource: { fontSize: 12, fontWeight: '500', marginTop: 8 },
 
   /* Kategori kartları */
+/* Kategori kartları */
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: { padding: 14, borderRadius: 22, minHeight: 124 },
-  tileTop: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: 12,
+  tile: {
+    height: 146,
+    padding: 15,
+    borderRadius: 22,
+    justifyContent: 'space-between',
   },
-  tileIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  tileCount: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  tileName: { fontSize: 15.5, fontWeight: '700', letterSpacing: -0.2 },
-  tileDesc: { fontSize: 12.5, lineHeight: 17, marginTop: 3, fontWeight: '500' },
+  tileTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tileIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileCountPill: {
+    minWidth: 34,
+    height: 28,
+    paddingHorizontal: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileCount: {
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  tileBottom: {
+    gap: 3,
+  },
+  tileName: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  tileDesc: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '500',
+    minHeight: 34,
+  },
 
   /* Liste */
   listContent: { paddingHorizontal: 20, paddingBottom: 48, paddingTop: 4 },
@@ -1781,32 +1941,90 @@ const styles = StyleSheet.create({
   scopeTitle: { fontSize: 21, fontWeight: '800', letterSpacing: -0.3 },
   scopeSub: { fontSize: 13.5, fontWeight: '500', marginTop: 2 },
 
-  row: { borderRadius: 20, marginBottom: 12, overflow: 'hidden' },
-  rowBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
-  rowBody: { paddingVertical: 14, paddingLeft: 20, paddingRight: 10 },
-  rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  rowTitle: { fontSize: 16.5, fontWeight: '700', letterSpacing: -0.2, lineHeight: 22 },
-  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, flexWrap: 'wrap' },
-  rowMetaText: { fontSize: 12.5, fontWeight: '700' },
-  rowSource: { fontSize: 12.5, fontWeight: '500', flexShrink: 1 },
-  rowArabic: {
-    fontSize: 19, textAlign: 'right', writingDirection: 'rtl',
-    marginTop: 10, paddingRight: 8, lineHeight: 32, fontWeight: '600',
+  /* Modern Dua Kartı */
+  row: {
+    borderRadius: 22,
+    marginBottom: 12,
+    padding: 16,
   },
-  rowMeaning: { fontSize: 14, lineHeight: 20, marginTop: 8, paddingRight: 8, fontFamily: SERIF },
+  rowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  rowIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowTitle: {
+    fontSize: 16.5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    lineHeight: 22,
+  },
+  rowCatText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  rowHeart: {
+    padding: 4,
+    marginRight: -4,
+  },
+  rowArabicWrap: {
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  rowArabic: {
+    fontSize: 19,
+    fontFamily: ARABIC_FONT,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    lineHeight: 34,
+    includeFontPadding: false,
+  },
+  rowMeaning: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    marginTop: 12,
+  },
+  rowFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rowSourceWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  rowSource: {
+    fontSize: 12,
+    fontWeight: '500',
+    flexShrink: 1,
+  },
+  rowReadHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  rowReadText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
 
   heartBtn: { padding: 6 },
-
-  /* Boş durum */
-  emptyBox: { alignItems: 'center', paddingTop: 56, paddingBottom: 30, paddingHorizontal: 28 },
-  emptyIcon: {
-    width: 76, height: 76, borderRadius: 38,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-  },
-  emptyTitle: { fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
-  emptyText: { fontSize: 14.5, lineHeight: 21, textAlign: 'center' },
-  emptyBtn: { marginTop: 20, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 22 },
-  emptyBtnText: { fontSize: 14.5, fontWeight: '800' },
 
   /* Okuma ekranı */
   readerRoot: { flex: 1 },
@@ -1823,61 +2041,116 @@ const styles = StyleSheet.create({
   readerCat: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
   readerIndex: { fontSize: 12.5, fontWeight: '600', marginTop: 2 },
 
-  pageContent: { paddingHorizontal: 22, paddingTop: 24 },
-  pageTitle: { fontWeight: '800', letterSpacing: -0.5, marginBottom: 20 },
-  arabicCard: {
-    borderRadius: 24, paddingVertical: 24, paddingHorizontal: 20, marginBottom: 26,
+  pageContent: { paddingHorizontal: 20, paddingTop: 20 },
+  pageHeader: { marginBottom: 18 },
+  pageCatPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 10,
   },
-  arabicText: { textAlign: 'right', writingDirection: 'rtl', fontWeight: '600' },
-  block: { marginBottom: 24 },
+  pageCatText: { fontSize: 12, fontWeight: '700' },
+  pageTitle: { fontWeight: '800', letterSpacing: -0.5 },
+
+  arabicCard: {
+    borderRadius: 22,
+    paddingVertical: 22,
+    paddingHorizontal: 18,
+    marginBottom: 16,
+  },
+  arabicText: {
+    fontFamily: ARABIC_FONT,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    paddingVertical: 4,
+    includeFontPadding: false,
+  },
+
+  readingCard: {
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 16,
+  },
+  readingSection: {},
+  readingDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 16,
+  },
   blockHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  blockLabel: { fontSize: 14, fontWeight: '800' },
-  blockText: {},
-  virtue: { borderLeftWidth: 4, borderRadius: 14, padding: 16, marginBottom: 22 },
+  blockLabel: { fontSize: 13.5, fontWeight: '800' },
+
+  virtue: {
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+  },
   virtueText: { fontWeight: '500' },
-  sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  sourceText: { fontSize: 13.5, fontWeight: '600', fontStyle: 'italic' },
+
+  sourceBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+  },
+  sourceText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 19,
+  },
 
   /* Dock */
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 10 },
+  dock: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    paddingTop: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
   dockRow: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 12 },
-  dockBtn: { alignItems: 'center', gap: 4, minWidth: 64, paddingVertical: 2 },
+  dockBtn: { alignItems: 'center', gap: 5, minWidth: 64, paddingVertical: 2 },
   dockIcon: {
-    width: 48, height: 48, borderRadius: 24,
+    width: 46, height: 46, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
   },
-  dockLabel: { fontSize: 12, fontWeight: '700' },
+  dockLabel: { fontSize: 11.5, fontWeight: '700' },
 
   panel: { paddingHorizontal: 20, paddingBottom: 14 },
-  panelTitle: { fontSize: 14, fontWeight: '700', marginBottom: 10 },
-  segment: { flexDirection: 'row', borderRadius: 16, padding: 4, gap: 4 },
+  panelTitle: { fontSize: 13.5, fontWeight: '700', marginBottom: 10 },
+  segment: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
   segmentBtn: {
-    flex: 1, height: 44, borderRadius: 12,
+    flex: 1, height: 42, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center',
   },
   segmentText: { fontWeight: '800' },
 
-  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   counterBtn: {
-    width: 104, height: 104, borderRadius: 52,
+    width: 96, height: 96, borderRadius: 48,
     alignItems: 'center', justifyContent: 'center',
   },
-  counterNum: { fontSize: 38, fontWeight: '800', letterSpacing: -1 },
+  counterNum: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
   targetRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   targetChip: {
-    paddingHorizontal: 12, height: 32, borderRadius: 16,
+    paddingHorizontal: 12, height: 32, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
   },
   targetText: { fontSize: 13, fontWeight: '700' },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
   counterMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  counterHint: { fontSize: 13, fontWeight: '600' },
+  counterHint: { fontSize: 12.5, fontWeight: '600' },
   resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 
   toast: {
     position: 'absolute', alignSelf: 'center',
-    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20,
+    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 18,
   },
   toastText: { fontSize: 13.5, fontWeight: '700' },
 });

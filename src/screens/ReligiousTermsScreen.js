@@ -13,10 +13,10 @@ import {
   Share,
   PanResponder,
   Platform,
-  Animated,
   Alert,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale as SharedPressableScale } from '../components/PressableScale';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -78,47 +78,12 @@ const normalizeForSearch = (str) => {
     .trim();
 };
 
-/* ================================================================
-   PressableScale — Akıcı Basma Efekti
-   ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, children, style, scaleTo = 0.97, disabled,
-  accessibilityLabel, accessibilityRole = 'button', reduceMotion = false,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = () => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: scaleTo, useNativeDriver: true, speed: 50, bounciness: 4,
-    }).start();
-  };
-  const pressOut = () => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: 1, useNativeDriver: true, speed: 50, bounciness: 4,
-    }).start();
-  };
-  const handlePress = (e) => {
-    hapticLight('light');
-    onPress?.(e);
-  };
-  return (
-    <Animated.View style={[{ width: '100%' }, !reduceMotion && { transform: [{ scale }] }]}>
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPress={handlePress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        style={style}
-      >
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-});
+const PressableScale = (props) => (
+  <SharedPressableScale
+    {...props}
+    containerStyle={props.containerStyle ?? { width: '100%' }}
+  />
+);
 
 /* ================================================================
    Detay Modalı — Okuma Modu + Pinch Zoom + Favori + Kopyala

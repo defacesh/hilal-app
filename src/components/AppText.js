@@ -2,6 +2,7 @@
 import React, { memo, useMemo, forwardRef } from 'react';
 import { Text, TextInput, StyleSheet } from 'react-native';
 import { useAppFont, pickFontFamily } from '../hooks/useAppFont';
+import { useReadingFontScale } from '../store/useAppStore';
 
 /* ================================================================
    Disleksi font boyut kompanzasyonu
@@ -46,24 +47,25 @@ function shouldSkipDyslexia(style, children) {
    • fontWeight kaldırılır (iOS özel aile + ağırlık kombosunu
      bulamaz, "görünmez metin" riski)
    • fontSize disleksi ise hafifçe küçültülür
+   • `scale` açıkken kullanıcının okuma yazı boyutu uygulanır
    • lineHeight DOKUNULMAZ (satır aralığı aynı kalsın, okunabilir)
    ================================================================ */
-function buildFinalStyle(style, family, isDyslexia) {
-  if (!family) return style;
+function buildFinalStyle(style, { family, isDyslexia = false, readingScale = 1 } = {}) {
+  const needsRebuild = Boolean(family) || isDyslexia || readingScale !== 1;
+  if (!needsRebuild) return style;
 
   const flat = StyleSheet.flatten(style) || {};
-  // eslint-disable-next-line no-unused-vars
   const { fontWeight: _ignoredWeight, fontSize, ...rest } = flat;
+  void _ignoredWeight;
 
-  const final = { ...rest, fontFamily: family };
+  const final = { ...rest };
+  if (family) final.fontFamily = family;
 
-  if (
-    isDyslexia &&
-    typeof fontSize === 'number' &&
-    fontSize > 0
-  ) {
-    final.fontSize =
-      Math.round(fontSize * DYSLEXIA_SIZE_COMPENSATION * 100) / 100;
+  if (typeof fontSize === 'number' && fontSize > 0) {
+    let next = fontSize;
+    if (isDyslexia) next *= DYSLEXIA_SIZE_COMPENSATION;
+    if (readingScale !== 1) next *= readingScale;
+    final.fontSize = Math.round(next * 100) / 100;
   }
 
   return final;
@@ -73,20 +75,25 @@ function buildFinalStyle(style, family, isDyslexia) {
    AppText
    ================================================================ */
 const AppTextInner = forwardRef(function AppText(
-  { style, children, ...props },
+  { style, children, scale = false, ...props },
   ref,
 ) {
   const font = useAppFont();
+  const readingScale = useReadingFontScale();
   const skip = useMemo(
     () => shouldSkipDyslexia(style, children),
     [style, children],
   );
 
   const finalStyle = useMemo(() => {
-    if (!font.isDyslexia || skip) return style;
-    const family = pickFontFamily(style, font);
-    return buildFinalStyle(style, family, true);
-  }, [style, font, skip]);
+    const useDyslexiaFont = font.isDyslexia && !skip;
+    const family = useDyslexiaFont ? pickFontFamily(style, font) : undefined;
+    return buildFinalStyle(style, {
+      family,
+      isDyslexia: useDyslexiaFont,
+      readingScale: scale ? readingScale : 1,
+    });
+  }, [style, font, skip, scale, readingScale]);
 
   return (
     <Text ref={ref} {...props} style={finalStyle}>
@@ -117,18 +124,23 @@ export const AppText = memo(AppTextInner);
    anahtarı input'u, vs.). Dışarıdan ek prop taşımaya gerek yok.
    ================================================================ */
 const AppTextInputInner = forwardRef(function AppTextInput(
-  { style, ...props },
+  { style, scale = false, ...props },
   ref,
 ) {
   const font = useAppFont();
+  const readingScale = useReadingFontScale();
 
   const finalStyle = useMemo(() => {
-    if (!font.isDyslexia) return style;
     const flat = StyleSheet.flatten(style) || {};
-    if (flat.fontFamily || flat.writingDirection === 'rtl') return style;
-    const family = pickFontFamily(style, font);
-    return buildFinalStyle(style, family, true);
-  }, [style, font]);
+    const skipFont = flat.fontFamily || flat.writingDirection === 'rtl';
+    const useDyslexiaFont = font.isDyslexia && !skipFont;
+    const family = useDyslexiaFont ? pickFontFamily(style, font) : undefined;
+    return buildFinalStyle(style, {
+      family,
+      isDyslexia: useDyslexiaFont,
+      readingScale: scale ? readingScale : 1,
+    });
+  }, [style, font, scale, readingScale]);
 
   return (
     <TextInput

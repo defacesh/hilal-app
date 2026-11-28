@@ -1,23 +1,22 @@
 // src/screens/EsmaulHusnaScreen.js
 import React, {
-  useState, useMemo, useCallback, memo, useEffect, useRef,
+  useState, useMemo, useCallback, memo, useEffect,
 } from 'react';
 import {
   StyleSheet,
   View,
   FlatList,
   TouchableOpacity,
-  Pressable,
   StatusBar,
   Keyboard,
   Platform,
   Modal,
   ScrollView,
   Share,
-  Animated,
-  Easing,
 } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
+import { EmptyState } from '../components/EmptyState';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
@@ -78,47 +77,6 @@ const cardShadow = (hc) => (hc ? null : {
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 },
   elevation: 2,
-});
-
-/* ================================================================
-   PressableScale — diğer ekranlarla tutarlı
-   ================================================================ */
-const PressableScale = memo(function PressableScale({
-  onPress, children, style, scaleTo = 0.975, disabled,
-  label, haptics = 'light', reduceMotion = false,
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pressIn = () => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: scaleTo, useNativeDriver: true, speed: 60, bounciness: 3,
-    }).start();
-  };
-  const pressOut = () => {
-    if (reduceMotion) return;
-    Animated.spring(scale, {
-      toValue: 1, useNativeDriver: true, speed: 60, bounciness: 3,
-    }).start();
-  };
-  const handlePress = (e) => {
-    if (haptics) haptic(haptics);
-    onPress?.(e);
-  };
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable
-        onPress={handlePress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={style}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
-  );
 });
 
 /* ================================================================
@@ -216,42 +174,6 @@ const EsmaCard = memo(function EsmaCard({
   prev.showArabic === next.showArabic &&
   prev.largeTouchTargets === next.largeTouchTargets
 ));
-
-/* ================================================================
-   EmptyState — DualarScreen ile uyumlu
-   ================================================================ */
-const EmptyState = memo(function EmptyState({
-  theme, highContrast, fontScale, icon = 'search-outline', title, subtitle,
-}) {
-  return (
-    <View style={styles.emptyBox}>
-      <View style={[styles.emptyIcon, {
-        backgroundColor: theme.primaryGlow,
-        borderColor: theme.border,
-        borderWidth: highContrast ? 2 : 0,
-      }]}>
-        <Ionicons name={icon} size={Math.round(34 * fontScale)} color={theme.primary} />
-      </View>
-      <Text style={[styles.emptyTitle, {
-        color: theme.text,
-        fontSize: Math.round(18 * fontScale),
-        fontWeight: '800',
-      }]}>
-        {title}
-      </Text>
-      {!!subtitle && (
-        <Text style={[styles.emptyText, {
-          color: theme.textDim,
-          fontSize: Math.round(14 * fontScale),
-          lineHeight: Math.round(20 * fontScale),
-          fontWeight: highContrast ? '700' : '500',
-        }]}>
-          {subtitle}
-        </Text>
-      )}
-    </View>
-  );
-});
 
 /* ================================================================
    DetailModal
@@ -572,20 +494,7 @@ export default function EsmaulHusnaScreen({ onBack }) {
   const largeTouchTargets = useAppStore((s) => s.largeTouchTargets) ?? false;
 
   const rawTheme = getTheme();
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const statusBarStyle =
     highContrast || rawTheme.mode === 'dark' || rawTheme.mode === 'oled'
@@ -731,6 +640,7 @@ export default function EsmaulHusnaScreen({ onBack }) {
             onBlur={() => setIsSearchFocused(false)}
             autoCorrect={false}
             returnKeyType="search"
+            onSubmitEditing={() => Keyboard.dismiss()}
             accessibilityLabel="Esma ara"
           />
           {searchQuery.length > 0 && (
@@ -853,18 +763,6 @@ const styles = StyleSheet.create({
   arabicText: { fontWeight: '700', marginLeft: 6, flexShrink: 0 },
   meaning: {},
   chevron: { paddingLeft: 4, opacity: 0.5 },
-
-  /* Empty */
-  emptyBox: {
-    alignItems: 'center', justifyContent: 'center',
-    paddingTop: 56, paddingBottom: 30, paddingHorizontal: 28,
-  },
-  emptyIcon: {
-    width: 76, height: 76, borderRadius: 38,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-  },
-  emptyTitle: { fontWeight: '800', marginBottom: 8, textAlign: 'center' },
-  emptyText: { textAlign: 'center' },
 
   /* Modal */
   modalOverlay: {

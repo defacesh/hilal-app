@@ -1,0 +1,40 @@
+# Dependencies and Expo cache
+node_modules/
+.expo/
+dist/
+web-build/
+.kotlin/
+
+# Generated native folders (EAS/CNG regenerates these)
+/android
+/ios
+
+# Local build artifacts and backups
+*.aab
+*.apk
+/.backups
+/build-*
+
+# Keys, credentials and local env
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local
+
+# Logs, editor and OS files
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.bak
+*.orig.*
+.DS_Store
+.metro-health-check*
+*.tsbuildinfo
+
+# Agent/tooling artifacts not needed in the app bundle
+/.agents
+/skills-lock.json
+/store-assets

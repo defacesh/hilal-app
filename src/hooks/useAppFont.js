@@ -9,7 +9,7 @@ import { useAppStore } from '../store/useAppStore';
    Disleksi modunda kullanılan family adları — App.js'de
    Font.useFonts({...}) ile yüklenen isimlerle BİREBİR eşleşmeli.
    ================================================================ */
-export const DYSLEXIA_FONTS = Object.freeze({
+const DYSLEXIA_FONTS = Object.freeze({
   regular:    'OpenDyslexic-Regular',
   medium:     'OpenDyslexic-Bold',   // OpenDyslexic'te "medium" yok → bold kullan
   semibold:   'OpenDyslexic-Bold',

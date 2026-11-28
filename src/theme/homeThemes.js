@@ -121,9 +121,6 @@ export const HOME_LAYOUT_MODES = HOME_LAYOUT_THEMES.map((t) => ({
   desc: t.desc,
 }));
 
-/** Tema ID listesi — doğrulama için kullanılır. */
-export const HOME_LAYOUT_THEME_IDS = HOME_LAYOUT_THEMES.map((t) => t.id);
-
 /**
  * Bir layout temasının geçerli olup olmadığını kontrol eder.
  * @param {string} id
@@ -132,46 +129,3 @@ export const HOME_LAYOUT_THEME_IDS = HOME_LAYOUT_THEMES.map((t) => t.id);
 export const isValidHomeLayoutTheme = (id) =>
   HOME_LAYOUT_THEMES.some((t) => t.id === id);
 
-/**
- * Bir layout temasının tam konfigürasyonunu döndürür.
- * Geçersiz ID verilirse varsayılan temaya düşer.
- * @param {string} id
- * @returns {typeof HOME_LAYOUT_THEMES[0]}
- */
-export const getHomeLayoutTheme = (id) =>
-  HOME_LAYOUT_THEMES.find((t) => t.id === id) || HOME_LAYOUT_THEMES[0];
-
-/**
- * Layout temasına göre bölüm render sırasını döndürür.
- * HomeScreen'de sıralı render yapmak için kullanılabilir.
- *
- * @param {string} layoutId
- * @returns {Array<string>}
- */
-export const getHomeSectionOrder = (layoutId = DEFAULT_HOME_LAYOUT_THEME) => {
-  switch (layoutId) {
-    case 'minimal':
-      return ['hero', 'prayerStrip', 'quickActions'];
-
-    case 'spiritual':
-      return ['spiritualContent', 'hero', 'prayerStrip', 'dailyNames', 'quickActions'];
-
-    case 'timeline':
-      return ['hero', 'quickActions', 'dailyNames', 'spiritualContent'];
-
-    case 'zen':
-      return ['hero'];
-
-    case 'classic':
-    default:
-      return ['hero', 'prayerStrip', 'quickActions', 'dailyNames', 'spiritualContent'];
-  }
-};
-
-/**
- * Temanın okunabilir etiketi (bildirim / toast için).
- * @param {string} id
- * @returns {string}
- */
-export const getHomeLayoutLabel = (id) =>
-  getHomeLayoutTheme(id).name;

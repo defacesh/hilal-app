@@ -264,20 +264,7 @@ export default function CalendarScreen({ onBack }) {
   const isSimpleMode = useAppStore((s) => s.isSimpleMode);
 
   // Yüksek kontrast renk override mantığı
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   const fontScale = readingFontScale || 1;
   const fontIdx = useMemo(() => {

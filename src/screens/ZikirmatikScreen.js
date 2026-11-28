@@ -403,7 +403,7 @@ const BeadCounter = memo(({
             })}
             <View style={styles.counterCenter} pointerEvents="none">
               <MaterialCommunityIcons
-                name={isCompleted ? 'check-decagram' : 'hands-pray'}
+                name={isCompleted ? 'check-decagram' : 'star-crescent'}
                 size={30 * fontScale}
                 color={accent}
               />
@@ -495,7 +495,7 @@ const ZikirItem = memo(({
           ]}
         >
           <MaterialCommunityIcons
-            name={item.isCustom ? 'account-edit-outline' : 'hands-pray'}
+            name={item.isCustom ? 'account-edit-outline' : 'book-open-page-variant'}
             size={20 * fontScale}
             color={isSelected ? theme.primary : theme.textDim}
           />
@@ -683,20 +683,7 @@ export default function ZikirmatikScreen({ onBack }) {
   const getTheme = useAppStore((state) => state.getTheme);
   const rawTheme = getTheme();
 
-  const theme = useMemo(() => {
-    if (!highContrast) return rawTheme;
-    return {
-      ...rawTheme,
-      background: '#000000',
-      surface: '#121212',
-      surfaceElevated: '#1E1E1E',
-      text: '#FFFFFF',
-      textDim: '#E0E0E0',
-      border: '#FFFFFF',
-      primary: '#FFFF00',
-      primaryGlow: 'rgba(255, 255, 0, 0.3)',
-    };
-  }, [rawTheme, highContrast]);
+  const theme = rawTheme;
 
   /* ---------- Türetilen Değerler ---------- */
   const allZikirs = useMemo(() => [...PRESET_ZIKIRS, ...customZikirs], [customZikirs]);

@@ -25,7 +25,6 @@ import {
   Pressable,
   StatusBar,
   View,
-  Text,
   StyleSheet,
   ActivityIndicator,
   Animated,
@@ -41,7 +40,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Font from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { BlurTargetView } from 'expo-blur';
 
+import { AppText as Text } from './src/components/AppText';
+import { BottomNav } from './src/components/BottomNav';
 import { useAppStore, useTheme } from './src/store/useAppStore';
 import { getNotifications } from './src/services/prayerNotifications';
 
@@ -280,7 +282,9 @@ class ErrorBoundary extends React.Component {
    HydrationScreen
    ================================================================ */
 function HydrationScreen({ theme }) {
-  const fade = useRef(new Animated.Value(0)).current;
+  const fadeRef = useRef(new Animated.Value(0));
+  // eslint-disable-next-line react-hooks/refs
+  const fade = fadeRef.current;
 
   useEffect(() => {
     const animation = Animated.timing(fade, {
@@ -340,6 +344,9 @@ export default function App() {
   const hasShownIntro = useAppStore((s) => s.hasShownIntro);
   const themeMode = useAppStore((s) => s.themeMode);
   const theme = useTheme();
+  const navFontScale = useAppStore((s) => s.readingFontScale) ?? 1;
+  const navHighContrast = useAppStore((s) => s.highContrast) ?? false;
+  const navReduceMotion = useAppStore((s) => s.reduceMotion) ?? false;
 
   /* ---------------- Kritik Font & Store Hydration ---------------- */
   const [essentialFontsReady, setEssentialFontsReady] = useState(false);
@@ -362,7 +369,6 @@ export default function App() {
   useEffect(() => {
     const persist = useAppStore.persist;
     if (persist.hasHydrated()) {
-      setHydrated(true);
       return undefined;
     }
 
@@ -534,6 +540,22 @@ export default function App() {
     [goHome, navigate]
   );
 
+  const navHandlers = useMemo(
+    () => ({
+      onHome: goHome,
+      onTools: () => navigate(SCREENS.tools),
+      onSettings: () => navigate(SCREENS.settings),
+    }),
+    [goHome, navigate]
+  );
+
+  const navActive =
+    currentScreen === SCREENS.home ? 'home'
+      : currentScreen === SCREENS.tools ? 'tools'
+        : currentScreen === SCREENS.settings ? 'settings'
+          : null;
+  const navVisible = !isFirstLaunch && navActive !== null;
+
   /* ---------------- Dinamik Tema Canlı Saat & AppState Senkronu ---------------- */
   const [, setThemeTick] = useState(0);
 
@@ -559,11 +581,16 @@ export default function App() {
 
   /* ---------------- Android Geri Tuşu ---------------- */
   const stackRef = useRef(stack);
-  stackRef.current = stack;
-
   const isFirstLaunchRef = useRef(isFirstLaunch);
-  isFirstLaunchRef.current = isFirstLaunch;
+  const blurTargetRef = useRef(null);
 
+  /* Tüm olay işleyicileri tarafından okunan ref'leri en son render değerle senkronize et. */
+  useEffect(() => {
+    stackRef.current = stack;
+    isFirstLaunchRef.current = isFirstLaunch;
+  }, [stack, isFirstLaunch]);
+
+  /* ---------------- Android Geri Tuşu ---------------- */
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
 
@@ -656,29 +683,45 @@ export default function App() {
             { backgroundColor: theme.background },
           ]}
         >
-          {!isFirstLaunch ? (
-            <View
-              style={homeVisible ? styles.layer : styles.layerHidden}
-              pointerEvents={homeVisible ? 'auto' : 'none'}
-            >
-              <ErrorBoundary theme={theme}>
-                <MemoHome
-                  hasShownIntro={hasShownIntro}
-                  active={homeVisible}
-                  {...homeHandlers}
-                />
-              </ErrorBoundary>
-            </View>
-          ) : null}
+          <BlurTargetView ref={blurTargetRef} style={styles.appContainer}>
+            {!isFirstLaunch ? (
+              <View
+                style={homeVisible ? styles.layer : styles.layerHidden}
+                pointerEvents={homeVisible ? 'auto' : 'none'}
+              >
+                <ErrorBoundary theme={theme}>
+                  <MemoHome
+                    hasShownIntro={hasShownIntro}
+                    active={homeVisible}
+                    {...homeHandlers}
+                  />
+                </ErrorBoundary>
+              </View>
+            ) : null}
 
-          {!homeVisible ? (
-            <ErrorBoundary
-              key={isFirstLaunch ? 'onboarding' : currentScreen}
-              theme={theme}
-              onResetToHome={isFirstLaunch ? undefined : goHome}
-            >
-              {renderScreen()}
-            </ErrorBoundary>
+            {!homeVisible ? (
+              <ErrorBoundary
+                key={isFirstLaunch ? 'onboarding' : currentScreen}
+                theme={theme}
+                onResetToHome={isFirstLaunch ? undefined : goHome}
+              >
+                {renderScreen()}
+              </ErrorBoundary>
+            ) : null}
+          </BlurTargetView>
+
+          {navVisible ? (
+            <View style={styles.navLayer} pointerEvents="box-none">
+              <BottomNav
+                active={navActive}
+                {...navHandlers}
+                theme={theme}
+                fontScale={navFontScale}
+                highContrast={navHighContrast}
+                reduceMotion={navReduceMotion}
+                blurTarget={blurTargetRef}
+              />
+            </View>
           ) : null}
         </View>
       </SafeAreaProvider>
@@ -694,6 +737,12 @@ const styles = StyleSheet.create({
   appContainer: { flex: 1 },
   layer: { flex: 1 },
   layerHidden: { flex: 1, display: 'none' },
+  navLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
 
   hydrationContainer: {
     flex: 1,
