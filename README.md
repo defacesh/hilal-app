@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Google Play'den indir" /></a>
-  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.0.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 </p>
 
 <p align="center">
@@ -188,7 +188,7 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 
 İmzalı APK, sürüm notları ve doğrudan indirme.
 
-<a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.0.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+<a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 
 </details>
 
@@ -201,7 +201,7 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 
 ### APK ile manuel kurulum
 
-1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.0.apk) indirin.
+1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk) indirin.
 2. Android cihazınızda indirilen dosyayı açın.
 3. Gerekirse **Bilinmeyen kaynaklardan yükleme** iznini onaylayın.
 4. Kurulumu tamamlayarak Hilal'i kullanmaya başlayın.
