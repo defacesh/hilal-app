@@ -159,11 +159,11 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 
 <div align="center">
   <p>
-    <span><a href="./Screenshots/Ana%20Sayfa.jpeg"><img src="./Screenshots/Ana%20Sayfa.jpeg" width="140" alt="Ana Sayfa" /></a><br /><small>Ana Sayfa</small></span>&nbsp;&nbsp;
-    <span><a href="./Screenshots/Ara%C3%A7lar.jpeg"><img src="./Screenshots/Ara%C3%A7lar.jpeg" width="140" alt="Araçlar" /></a><br /><small>Araçlar</small></span>&nbsp;&nbsp;
-    <span><a href="./Screenshots/Kuran.jpeg"><img src="./Screenshots/Kuran.jpeg" width="140" alt="Kur'an-ı Kerim" /></a><br /><small>Kur'an-ı Kerim</small></span>&nbsp;&nbsp;
-    <span><a href="./Screenshots/Dualar.jpeg"><img src="./Screenshots/Dualar.jpeg" width="140" alt="Dualar" /></a><br /><small>Dualar</small></span>&nbsp;&nbsp;
-    <span><a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="140" alt="Kıble Pusulası" /></a><br /><small>Kıble Pusulası</small></span>
+    <a href="./Screenshots/Ana%20Sayfa.jpeg"><img src="./Screenshots/Ana%20Sayfa.jpeg" width="160" alt="Ana Sayfa" title="Ana Sayfa" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Ara%C3%A7lar.jpeg"><img src="./Screenshots/Ara%C3%A7lar.jpeg" width="160" alt="Araçlar" title="Araçlar" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Kuran.jpeg"><img src="./Screenshots/Kuran.jpeg" width="160" alt="Kur'an-ı Kerim" title="Kur'an-ı Kerim" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Dualar.jpeg"><img src="./Screenshots/Dualar.jpeg" width="160" alt="Dualar" title="Dualar" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="160" alt="Kıble Pusulası" title="Kıble Pusulası" /></a>
   </p>
   <p><small>Görüntüye tıklayarak tam boyutunu açabilirsiniz.</small></p>
 </div>
