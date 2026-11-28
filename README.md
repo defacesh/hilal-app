@@ -233,9 +233,7 @@ Projeyi bilgisayarınızda çalıştırmak için aşağıdaki adımları izleyeb
 
 ### Projeyi klonlayın
 
-```bash
-git clone https://github.com/defacesh/hilal-app.git
-```
+Terminalde şu komutu çalıştırın: `git clone https://github.com/defacesh/hilal-app.git`
 
 ### Proje klasörüne girin
 
