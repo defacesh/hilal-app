@@ -927,13 +927,21 @@ const SimpleHero = memo(function SimpleHero({
       ]}
     >
       <View style={styles.simpleHeroTop}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 }}>
           <MaterialCommunityIcons
             name={nextPrayer?.icon || 'star-crescent'}
             size={18 * fontScale}
             color={theme.primary}
           />
-          <Text style={[styles.simpleHeroEyebrow, { color: theme.primary, fontSize: 12 * fontScale }]} numberOfLines={1}>
+          <Text
+            numberOfLines={1}
+            style={[styles.simpleHeroEyebrow, {
+              color: theme.primary,
+              fontSize: 12 * fontScale,
+              flexShrink: 1,
+              minWidth: 0,
+            }]}
+          >
             {nextPrayer?.tomorrow ? 'YARIN SIRADAKİ NAMAZ' : 'SIRADAKİ NAMAZ'}
           </Text>
         </View>
@@ -950,8 +958,15 @@ const SimpleHero = memo(function SimpleHero({
           </View>
         ) : (
           <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             numberOfLines={2}
-            style={[styles.simpleHeroDate, { color: theme.textDim, fontSize: 11 * fontScale }]}
+            style={[styles.simpleHeroDate, {
+              color: theme.textDim,
+              fontSize: 11 * fontScale,
+              flexShrink: 1,
+              minWidth: 0,
+            }]}
           >
             {formattedDate}
           </Text>
@@ -1559,7 +1574,7 @@ const KerahatCard = memo(function KerahatCard({ info, theme, fontScale, highCont
         </View>
         <View style={styles.kerahatHeaderText}>
           <Text style={[styles.kerahatEyebrow, { color: accent, fontSize: 9.5 * fontScale }]}>
-            KERAHA VAKTİ · {badge}
+            KERAHAT VAKTİ · {badge}
           </Text>
           <Text style={[styles.kerahatTitle, { color: fg, fontSize: 13 * fontScale }]} numberOfLines={1}>
             {info.title}
