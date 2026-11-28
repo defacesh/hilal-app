@@ -63,100 +63,108 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 
 ## 🌟 İslami Araçlar
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>🕌 Namaz Vakitleri</b><br />
-      • Günlük namaz vakitlerini görüntüleme<br />
-      • Bulunduğunuz konuma göre hesaplama<br />
-      • İmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı takibi<br />
-      • Yaklaşan namaz vaktini görüntüleme
-    </td>
-    <td width="50%" valign="top">
-      <b>🔔 Namaz Bildirimleri</b><br />
-      • Vakitler için bildirim hatırlatmaları<br />
-      • Namazdan önce hatırlatma ayarlama<br />
-      • Bildirim sesi ve titreşim yönetimi<br />
-      • Ayarlardan kolayca düzenleme
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>🧭 Kıble Pusulası</b><br />
-      • Kıble yönünü bulma<br />
-      • Cihazın pusula ve sensörlerinden yararlanma<br />
-      • Yönü kolayca görüntüleme
-    </td>
-    <td width="50%" valign="top">
-      <b>📖 Kur'an-ı Kerim</b><br />
-      • Sure ve ayetleri görüntüleme<br />
-      • Okumayı kolaylaştıran sade arayüz<br />
-      • Okuma durumunu takip etme
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>🤲 Dualar</b><br />
-      • Günlük okunabilecek dualar<br />
-      • Dua içeriklerine hızlı erişim
-    </td>
-    <td width="50%" valign="top">
-      <b>💚 Esmaül Hüsna</b><br />
-      • Allah'ın güzel isimlerini görüntüleme<br />
-      • İsimlerin anlamlarını inceleme
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>📿 Zikirmatik</b><br />
-      • Zikir sayacı<br />
-      • Günlük zikir takibi
-    </td>
-    <td width="50%" valign="top">
-      <b>🌅 Günlük Manevi İçerikler</b><br />
-      • Günün ayeti ve duası<br />
-      • Esma hatırlatmaları<br />
-      • İbadet ve ilerleme takibi
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>⚙️ Kişiselleştirme</b><br />
-      • Görünüm ve tema seçenekleri<br />
-      • Ana ekran bileşenlerini yönetme<br />
-      • Vakit listesi görünümü<br />
-      • Yazı boyutu ve erişilebilirlik ayarları
-    </td>
-    <td width="50%" valign="top">
-      <b>🔐 Reklamsız &amp; Çevrimdışı</b><br />
-      • Reklam ve hesap zorunluluğu yok<br />
-      • Namaz vakitleri cihazda önbelleğe alınır<br />
-      • İnternet kesintisinde de vakitleri görüntüleme
-    </td>
-  </tr>
-</table>
+<details open>
+<summary><b>🕌 Namaz Vakitleri</b></summary>
+
+- Günlük namaz vakitlerini görüntüleme
+- Bulunduğunuz konuma göre hesaplama
+- İmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı takibi
+- Yaklaşan namaz vaktini görüntüleme
+
+</details>
+
+<details open>
+<summary><b>🔔 Namaz Bildirimleri</b></summary>
+
+- Vakitler için bildirim hatırlatmaları
+- Namazdan önce hatırlatma ayarlama
+- Bildirim sesi ve titreşim yönetimi
+- Ayarlardan kolayca düzenleme
+
+</details>
+
+<details open>
+<summary><b>🧭 Kıble Pusulası</b></summary>
+
+- Kıble yönünü bulma
+- Cihazın pusula ve sensörlerinden yararlanma
+- Yönü kolayca görüntüleme
+
+</details>
+
+<details open>
+<summary><b>📖 Kur'an-ı Kerim</b></summary>
+
+- Sure ve ayetleri görüntüleme
+- Okumayı kolaylaştıran sade arayüz
+- Okuma durumunu takip etme
+
+</details>
+
+<details open>
+<summary><b>🤲 Dualar</b></summary>
+
+- Günlük okunabilecek dualar
+- Dua içeriklerine hızlı erişim
+
+</details>
+
+<details open>
+<summary><b>💚 Esmaül Hüsna</b></summary>
+
+- Allah'ın güzel isimlerini görüntüleme
+- İsimlerin anlamlarını inceleme
+
+</details>
+
+<details open>
+<summary><b>📿 Zikirmatik</b></summary>
+
+- Zikir sayacı
+- Günlük zikir takibi
+
+</details>
+
+<details open>
+<summary><b>🌅 Günlük Manevi İçerikler</b></summary>
+
+- Günün ayeti ve duası
+- Esma hatırlatmaları
+- İbadet ve ilerleme takibi
+
+</details>
+
+<details open>
+<summary><b>⚙️ Kişiselleştirme</b></summary>
+
+- Görünüm ve tema seçenekleri
+- Ana ekran bileşenlerini yönetme
+- Vakit listesi görünümü
+- Yazı boyutu ve erişilebilirlik ayarları
+
+</details>
+
+<details open>
+<summary><b>🔐 Reklamsız &amp; Çevrimdışı</b></summary>
+
+- Reklam ve hesap zorunluluğu yok
+- Namaz vakitleri cihazda önbelleğe alınır
+- İnternet kesintisinde de vakitleri görüntüleme
+
+</details>
 
 <a id="ekran-goruntuleri"></a>
 
 ## 📱 Ekran Görüntüleri
 
 <div align="center">
-  <table>
-    <tr>
-      <td align="center"><b>Ana Sayfa</b></td>
-      <td align="center"><b>Araçlar</b></td>
-      <td align="center"><b>Kur'an-ı Kerim</b></td>
-      <td align="center"><b>Dualar</b></td>
-      <td align="center"><b>Kıble Pusulası</b></td>
-    </tr>
-    <tr>
-      <td align="center"><a href="./Screenshots/Ana%20Sayfa.jpeg"><img src="./Screenshots/Ana%20Sayfa.jpeg" width="180" alt="Ana Sayfa" /></a></td>
-      <td align="center"><a href="./Screenshots/Ara%C3%A7lar.jpeg"><img src="./Screenshots/Ara%C3%A7lar.jpeg" width="180" alt="Araçlar" /></a></td>
-      <td align="center"><a href="./Screenshots/Kuran.jpeg"><img src="./Screenshots/Kuran.jpeg" width="180" alt="Kur'an-ı Kerim" /></a></td>
-      <td align="center"><a href="./Screenshots/Dualar.jpeg"><img src="./Screenshots/Dualar.jpeg" width="180" alt="Dualar" /></a></td>
-      <td align="center"><a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="180" alt="Kıble Pusulası" /></a></td>
-    </tr>
-  </table>
+  <p>
+    <span><a href="./Screenshots/Ana%20Sayfa.jpeg"><img src="./Screenshots/Ana%20Sayfa.jpeg" width="140" alt="Ana Sayfa" /></a><br /><small>Ana Sayfa</small></span>&nbsp;&nbsp;
+    <span><a href="./Screenshots/Ara%C3%A7lar.jpeg"><img src="./Screenshots/Ara%C3%A7lar.jpeg" width="140" alt="Araçlar" /></a><br /><small>Araçlar</small></span>&nbsp;&nbsp;
+    <span><a href="./Screenshots/Kuran.jpeg"><img src="./Screenshots/Kuran.jpeg" width="140" alt="Kur'an-ı Kerim" /></a><br /><small>Kur'an-ı Kerim</small></span>&nbsp;&nbsp;
+    <span><a href="./Screenshots/Dualar.jpeg"><img src="./Screenshots/Dualar.jpeg" width="140" alt="Dualar" /></a><br /><small>Dualar</small></span>&nbsp;&nbsp;
+    <span><a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="140" alt="Kıble Pusulası" /></a><br /><small>Kıble Pusulası</small></span>
+  </p>
   <p><small>Görüntüye tıklayarak tam boyutunu açabilirsiniz.</small></p>
 </div>
 
@@ -166,20 +174,23 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 
 ## 📥 İndirme ve Kurulum
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <b>🏆 Google Play</b><br />
-      <small>Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.</small><br /><br />
-      <a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Google Play'den indir" /></a>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <b>📦 GitHub Releases</b><br />
-      <small>İmzalı APK, sürüm notları ve doğrudan indirme.</small><br /><br />
-      <a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.0.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
-    </td>
-  </tr>
-</table>
+<details open>
+<summary><b>🏆 Google Play</b></summary>
+
+Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
+
+<a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Google Play'den indir" /></a>
+
+</details>
+
+<details open>
+<summary><b>📦 GitHub Releases</b></summary>
+
+İmzalı APK, sürüm notları ve doğrudan indirme.
+
+<a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.0.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+
+</details>
 
 ### Google Play ile kurulum
 
