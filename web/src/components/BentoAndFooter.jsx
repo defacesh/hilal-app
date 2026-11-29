@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
-import { BENTO, DOWNLOADS, FAQS, LINKS } from '../data.js';
+import { BENTO, DEVELOPER, DOWNLOADS, FAQS, LINKS } from '../data.js';
 import AccordionItem from './AccordionItem.jsx';
 
-export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
+export default function BentoAndFooter() {
   const rootRef = useRef(null);
   const [openFaq, setOpenFaq] = useState(null);
 
@@ -131,7 +131,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
         </div>
       </div>
 
-      <footer className="relative mt-24 overflow-hidden border-t border-[var(--border)] pt-14">
+      <footer className="relative mt-14 overflow-hidden border-t border-[var(--border)] pt-10">
         <div className="pointer-events-none absolute -bottom-24 left-1/2 h-64 w-[780px] -translate-x-1/2 rounded-full bg-[var(--glow)] blur-[110px]" aria-hidden="true" />
 
         <div className="relative mx-auto w-full max-w-[1180px] px-5 md:px-8">
@@ -159,7 +159,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
             </a>
           </div>
 
-          <div className="mt-12 grid gap-8 border-t border-[var(--border)] pt-8 md:grid-cols-4">
+          <div className="mt-10 grid gap-8 border-t border-[var(--border)] pt-8 md:grid-cols-4">
             <div>
               <p className="text-sm font-extrabold text-[var(--text)]">Hilal</p>
               <p className="mt-2 max-w-[240px] text-xs leading-relaxed text-[var(--text-muted)]">
@@ -168,14 +168,12 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
             </div>
 
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Ürün</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Keşfet</p>
               <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
                 <a href="#ust" className="hover:text-[var(--primary)]">Ana Sayfa</a>
                 <a href="#gun" className="hover:text-[var(--primary)]">Bir Gün</a>
                 <a href="#tum-ozellikler" className="hover:text-[var(--primary)]">Tüm Özellikler</a>
                 <a href="#gelistirici" className="hover:text-[var(--primary)]">Geliştirici</a>
-                <a href="#ozellikler" className="hover:text-[var(--primary)]">Vitrin & Ekranlar</a>
-                <a href="#indirme" className="hover:text-[var(--primary)]">İndirme</a>
               </nav>
             </div>
 
@@ -184,46 +182,23 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
               <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
                 <a href={LINKS.repo} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">GitHub</a>
                 <a href={LINKS.releases} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Releases</a>
-                <a href={LINKS.privacy} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Gizlilik Politikası</a>
+                <a href={LINKS.privacy} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Gizlilik</a>
                 <a href={LINKS.play} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Play Store</a>
               </nav>
             </div>
 
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Topluluk</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">İletişim</p>
               <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
+                <a href={`mailto:${DEVELOPER.email}`} className="hover:text-[var(--primary)]">E-posta</a>
                 <a href={`${LINKS.repo}/issues`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Geri Bildirim</a>
-                <a href={`${LINKS.repo}/blob/main/README.md`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Kaynak Kodu</a>
-                <a href={`${LINKS.repo}/blob/main/PRIVACY.md`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Veri Politikası</a>
+                <a href={LINKS.repo} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Kaynak Kodu</a>
               </nav>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
+          <div className="mt-8 flex flex-col gap-2 border-t border-[var(--border)] pt-5 text-xs text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
             <p>© 2026 Hilal · MIT Lisansı · v1.0.1</p>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px]">Görünüm</span>
-              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] p-0.5" role="group" aria-label="Görünüm">
-                {[
-                  { id: 'grafen', label: 'Koyu' },
-                  { id: 'fildisi', label: 'Açık' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onThemeChange?.(item.id)}
-                    aria-pressed={theme === item.id}
-                    className={`rounded-md px-2 py-1 text-[10px] font-bold transition-colors ${
-                      theme === item.id
-                        ? 'bg-[var(--glow)] text-[var(--primary)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
             <p>Reklamsız · Hesapsız · Yerel veri · Açık kaynak</p>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Lenis from 'lenis';
 import { gsap, ScrollTrigger } from './lib/gsap.js';
 import Navbar from './components/Navbar.jsx';
@@ -11,26 +11,8 @@ import FeatureCatalog from './components/FeatureCatalog.jsx';
 import DeveloperSection from './components/DeveloperSection.jsx';
 import BentoAndFooter from './components/BentoAndFooter.jsx';
 
-function getInitialTheme() {
-  try {
-    return localStorage.getItem('hilal-web-theme') === 'fildisi' ? 'fildisi' : 'grafen';
-  } catch {
-    return 'grafen';
-  }
-}
-
 export default function App() {
-  const [theme, setTheme] = useState(getInitialTheme);
   const lenisRef = useRef(null);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'fildisi' ? '#F7F3E8' : '#0F1115');
-    try {
-      localStorage.setItem('hilal-web-theme', theme);
-    } catch {}
-  }, [theme]);
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,7 +70,7 @@ export default function App() {
         <HorizontalFeatures />
         <FeatureCatalog />
         <DeveloperSection />
-        <BentoAndFooter theme={theme} onThemeChange={setTheme} />
+        <BentoAndFooter />
       </main>
     </div>
   );

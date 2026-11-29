@@ -27,7 +27,7 @@ npm run preview
 
 ## Sahneler
 
-1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi ve indirme CTA'sı. Tema anahtarı yalnızca footer'da küçük bir kontrol olarak bulunur.
+1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi ve indirme CTA'sı. Site varsayılan Grafen temasında sabittir; ayrı tema anahtarı yoktur.
 2. `HeroSection.jsx` + `HeroProofStrip.jsx` — 100vh açılış, canlı telefon maketi, gerçek vakit akışı şeridi ve scrub ile parallax geçiş.
 3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
 4. `DayFlowSection.jsx` — “Bir gün Hilal ile” başlıklı, gerçek ekran değerlerinden oluşan gün akışı zaman çizelgesi.
