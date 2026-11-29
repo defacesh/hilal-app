@@ -39,4 +39,5 @@ npm run preview
 - `gsap.matchMedia()` ile 768px üzeri pin/yatay akış; altında dikey dokunmatik akış.
 - Tüm animasyonlar `gsap.context()` ile temizlenir.
 - `prefers-reduced-motion: reduce` aktifse yoğun hareket sadeleştirilir.
-- Gerçek uygulama verileri ve ekran görüntüleri kullanılır; placeholder metin yoktur.
+- Tüm telefon vitrinleri `Screenshots/` klasöründen alınmış **gerçek uygulama ekranlarıdır**; üretilmiş mockup arayüz veya uydurma saat/konum verisi kullanılmaz.
+- Kart başlıkları yanındaki ekranla birebir eşleşir: Ana Sayfa, Araçlar, Kur'an, Dualar, Kıble.

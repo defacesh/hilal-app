@@ -100,7 +100,11 @@ export default function HeroSection() {
         </div>
 
         <div className="hero-phone-wrap relative flex justify-center">
-          <PhoneMockup screen="home" className="w-[280px] md:w-[310px]" />
+          <PhoneMockup
+            image="/assets/screenshots/home.jpeg"
+            alt="Hilal ana sayfa ekranı: Darıca için namaz vakitleri ve sıradaki namaz kartı"
+            className="w-[280px] md:w-[310px]"
+          />
           <div className="absolute -left-2 top-24 hidden rounded-2xl border border-[var(--border)] bg-[var(--glass)] px-3 py-2 backdrop-blur-xl md:block">
             <p className="text-[11px] font-bold text-[var(--text)]">Vakit hatırlatmaları</p>
             <p className="text-[10px] text-[var(--text-muted)]">Kerahat uyarısı dahil</p>

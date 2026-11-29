@@ -92,7 +92,11 @@ export default function PinnedAppStage() {
 
       <div className="relative z-10 mx-auto grid w-full max-w-[1180px] grid-cols-1 items-center gap-12 px-5 md:grid-cols-2 md:gap-16 md:px-8">
         <div className="flex justify-center md:justify-start">
-          <PhoneMockup screen={current.screen} className="w-[270px] md:w-[300px]" />
+          <PhoneMockup
+            image={current.image}
+            alt={`${current.label} ekran görüntüsü`}
+            className="w-[270px] md:w-[300px]"
+          />
         </div>
 
         <div className="space-y-12 md:space-y-0 md:min-h-[420px]">
