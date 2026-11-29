@@ -6,6 +6,7 @@ import HeroSection from './components/HeroSection.jsx';
 import StoryRevealSection from './components/StoryRevealSection.jsx';
 import PinnedAppStage from './components/PinnedAppStage.jsx';
 import HorizontalFeatures from './components/HorizontalFeatures.jsx';
+import FeatureCatalog from './components/FeatureCatalog.jsx';
 import BentoAndFooter from './components/BentoAndFooter.jsx';
 
 function getInitialTheme() {
@@ -82,6 +83,7 @@ export default function App() {
         <StoryRevealSection />
         <PinnedAppStage />
         <HorizontalFeatures />
+        <FeatureCatalog />
         <BentoAndFooter />
       </main>
     </div>

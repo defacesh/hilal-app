@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: '#hakkinda', label: 'Hakkında' },
   { href: '#vakitler', label: 'Vakitler' },
   { href: '#ozellikler', label: 'Özellikler' },
+  { href: '#tum-ozellikler', label: 'Tümü' },
   { href: '#indirme', label: 'İndirme' },
 ];
 
