@@ -5,6 +5,7 @@ import { LINKS } from '../data.js';
 
 const NAV_ITEMS = [
   { href: '#hakkinda', label: 'Hakkında' },
+  { href: '#gun', label: 'Bir Gün' },
   { href: '#vakitler', label: 'Vakitler' },
   { href: '#ozellikler', label: 'Özellikler' },
   { href: '#tum-ozellikler', label: 'Tümü' },

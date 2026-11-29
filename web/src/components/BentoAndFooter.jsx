@@ -171,6 +171,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Ürün</p>
               <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
                 <a href="#ust" className="hover:text-[var(--primary)]">Ana Sayfa</a>
+                <a href="#gun" className="hover:text-[var(--primary)]">Bir Gün</a>
                 <a href="#tum-ozellikler" className="hover:text-[var(--primary)]">Tüm Özellikler</a>
                 <a href="#ozellikler" className="hover:text-[var(--primary)]">Vitrin & Ekranlar</a>
                 <a href="#indirme" className="hover:text-[var(--primary)]">İndirme</a>

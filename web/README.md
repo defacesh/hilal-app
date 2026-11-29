@@ -30,11 +30,12 @@ npm run preview
 1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi ve indirme CTA'sı. Tema anahtarı yalnızca footer'da küçük bir kontrol olarak bulunur.
 2. `HeroSection.jsx` + `HeroProofStrip.jsx` — 100vh açılış, canlı telefon maketi, gerçek vakit akışı şeridi ve scrub ile parallax geçiş.
 3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
-4. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
-5. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
-6. `FeatureCatalog.jsx` — uygulamanın gerçek modüllerinden derlenen 9 kategori / 67 özellik; aranabilir tam liste ve toplu aç/kapat.
-7. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, SSS, indirme finali ve footer.
-8. `AccordionItem.jsx` — katalog ve SSS için ortak, erişilebilir (`aria-expanded` / `aria-controls`) ve yumuşak açılan akordiyon satırı.
+4. `DayFlowSection.jsx` — “Bir gün Hilal ile” başlıklı, gerçek ekran değerlerinden oluşan gün akışı zaman çizelgesi.
+5. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
+6. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
+7. `FeatureCatalog.jsx` — uygulamanın gerçek modüllerinden derlenen 9 kategori / 67 özellik; aranabilir tam liste ve toplu aç/kapat.
+8. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, SSS, indirme finali ve footer.
+9. `AccordionItem.jsx` — katalog ve SSS için ortak, erişilebilir (`aria-expanded` / `aria-controls`) ve yumuşak açılan akordiyon satırı.
 
 ## Responsive & erişilebilirlik
 

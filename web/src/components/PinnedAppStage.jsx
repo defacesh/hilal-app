@@ -108,7 +108,7 @@ export default function PinnedAppStage() {
             Vakitler & deneyim
           </p>
           <h2 className="mt-3 text-[clamp(1.9rem,3.6vw,2.8rem)] font-black leading-tight tracking-[-0.04em] text-[var(--text)]">
-            Bir gün Hilal ile
+            Dört adımda Hilal
           </h2>
 
           <div ref={cardRef} className="mt-8">

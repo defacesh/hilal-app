@@ -4,6 +4,7 @@ import { gsap, ScrollTrigger } from './lib/gsap.js';
 import Navbar from './components/Navbar.jsx';
 import HeroSection from './components/HeroSection.jsx';
 import StoryRevealSection from './components/StoryRevealSection.jsx';
+import DayFlowSection from './components/DayFlowSection.jsx';
 import PinnedAppStage from './components/PinnedAppStage.jsx';
 import HorizontalFeatures from './components/HorizontalFeatures.jsx';
 import FeatureCatalog from './components/FeatureCatalog.jsx';
@@ -81,6 +82,7 @@ export default function App() {
       <main className="relative z-10">
         <HeroSection />
         <StoryRevealSection />
+        <DayFlowSection />
         <PinnedAppStage />
         <HorizontalFeatures />
         <FeatureCatalog />
