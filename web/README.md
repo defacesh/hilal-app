@@ -38,7 +38,7 @@ Veya repo ayarlarında **Pages → Deploy from a branch → gh-pages / root** se
 
 ## Notlar
 
-- Tema tercihi `localStorage` içinde saklanır.
-- `Dinamik` seçeneği işletim sisteminin açık/koyu tercihini izler.
+- Tema tercihi `localStorage` içinde saklanır; seçenekler **Grafen** ve **Fildişi**'dir. Dinamik tema web sitesinde yer almaz.
+- Sayfada GitHub deposu, APK, Play Store, detaylı özellikler, günlük akış, teknoloji ve SSS bölümleri vardır.
 - Ekran görüntüleri `Screenshots/` klasöründen kopyalanmıştır; güncellenirse `assets/screenshots/` içindeki dosyaları da yenilemek gerekir.
 - İndirme bağlantıları en güncel sürüm (`v1.0.1`) için ayarlıdır.

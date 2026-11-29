@@ -1,43 +1,32 @@
-/* Hilal web — tema, giriş animasyonları ve küçük yardımcılar (bağımlılık yok) */
+/* Hilal web — tema, kayıt çubuğu ve giriş animasyonları (bağımlılık yok) */
 (function () {
   'use strict';
 
   var root = document.documentElement;
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-theme-value]'));
   var metaTheme = document.querySelector('meta[name="theme-color"]');
-  var lightQuery = window.matchMedia('(prefers-color-scheme: light)');
   var reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   var STORAGE_KEY = 'hilal-web-theme';
 
-  function isLight() {
-    var theme = root.dataset.theme;
-    return theme === 'fildisi' || (theme === 'dynamic' && lightQuery.matches);
-  }
-
-  function syncMetaColor() {
-    if (!metaTheme) return;
-    metaTheme.setAttribute('content', isLight() ? '#F7F3E8' : '#0F1115');
-  }
-
   function setTheme(value, persist) {
-    var valid = ['grafen', 'fildisi', 'dynamic'].indexOf(value) !== -1;
-    var theme = valid ? value : 'grafen';
-
+    var theme = value === 'fildisi' ? 'fildisi' : 'grafen';
     root.dataset.theme = theme;
 
     themeButtons.forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.themeValue === theme));
     });
 
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'fildisi' ? '#F7F3E8' : '#0F1115');
+    }
+
     if (persist !== false) {
       try {
         window.localStorage.setItem(STORAGE_KEY, theme);
       } catch (e) {
-        /* gizli mod / depolama kapalı olabilir */
+        /* depolama kapalı olabilir */
       }
     }
-
-    syncMetaColor();
   }
 
   themeButtons.forEach(function (button) {
@@ -46,15 +35,23 @@
     });
   });
 
-  if (typeof lightQuery.addEventListener === 'function') {
-    lightQuery.addEventListener('change', function () {
-      if (root.dataset.theme === 'dynamic') syncMetaColor();
-    });
+  setTheme(root.dataset.theme === 'fildisi' ? 'fildisi' : 'grafen', false);
+
+  /* Sayfa kaydırma ilerlemesi */
+  var progress = document.getElementById('scroll-progress');
+
+  function updateProgress() {
+    if (!progress) return;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? window.scrollY / max : 0;
+    progress.style.width = Math.min(100, Math.max(0, ratio * 100)) + '%';
   }
 
-  setTheme(root.dataset.theme || 'grafen', false);
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
 
-  /* Scroll giriş animasyonları */
+  /* Scroll giriş animasyonları — JS/observer çalışmazsa içerik görünür kalır */
   var revealItems = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
 
   function revealAll() {
@@ -80,7 +77,6 @@
       observer.observe(item);
     });
 
-    // Tam sayfa çıktı / yazdırma / observer tetiklenmezse içerik kaybolmasın.
     window.setTimeout(revealAll, 1500);
   }
 

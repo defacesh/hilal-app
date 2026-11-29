@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Hilal — namaz vakitleri, Kur'an, dua, kıble pusulası ve günlük ibadet araçları. Reklamsız, gizlilik odaklı, ücretsiz." />
+    <meta name="description" content="Hilal — namaz vakitleri, Kur'an, dua, kıble pusulası ve günlük ibadet araçları. Reklamsız, gizlilik odaklı, açık kaynak ve ücretsiz." />
     <meta name="theme-color" content="#0F1115" />
     <meta property="og:title" content="Hilal — İslami Yaşam ve Namaz Vakitleri" />
-    <meta property="og:description" content="Namaz vakitleri, ezan hatırlatmaları, kıble pusulası ve daha fazlası tek bir uygulamada." />
+    <meta property="og:description" content="Namaz vakitleri, ezan hatırlatmaları, kıble pusulası ve daha fazlası tek bir uygulamada. Açık kaynak, reklamsız." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="assets/icon.png" />
     <title>Hilal — İslami Yaşam ve Namaz Vakitleri</title>
@@ -15,12 +15,14 @@
     <script>
       try {
         var savedTheme = localStorage.getItem('hilal-web-theme');
-        if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+        if (savedTheme === 'fildisi') document.documentElement.dataset.theme = 'fildisi';
       } catch (e) {}
     </script>
   </head>
 
   <body>
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
     <!-- Tekrar kullanılan ince çizgi ikonlar (harici kütüphane yok) -->
     <svg class="svg-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
@@ -34,6 +36,8 @@
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 3.5v17L19 12 5 3.5Z"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5L10 13l-6.5-2L10 9l2-6.5Z"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.8c.85 0 1.7.11 2.5.33 1.9-1.29 2.74-1.02 2.74-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></symbol>
     </svg>
 
     <div class="ambient" aria-hidden="true"></div>
@@ -46,18 +50,22 @@
         </a>
 
         <div class="nav-links">
+          <a href="#hakkinda">Hakkında</a>
           <a href="#ozellikler">Özellikler</a>
-          <a href="#temalar">Temalar</a>
-          <a href="#ekranlar">Ekranlar</a>
-          <a href="#indirme">İndirme</a>
+          <a href="#gun">Bir Gün</a>
+          <a href="#teknoloji">Teknoloji</a>
+          <a href="#sss">SSS</a>
         </div>
 
         <div class="nav-actions">
           <div class="theme-switch" role="group" aria-label="Site teması">
             <button type="button" data-theme-value="grafen" aria-label="Grafen tema">G</button>
             <button type="button" data-theme-value="fildisi" aria-label="Fildişi tema">F</button>
-            <button type="button" data-theme-value="dynamic" aria-label="Dinamik tema">D</button>
           </div>
+          <a class="nav-github" href="https://github.com/defacesh/hilal-app" target="_blank" rel="noopener" aria-label="GitHub deposu">
+            <svg class="icon icon-fill"><use href="#i-github" /></svg>
+            <span>GitHub</span>
+          </a>
           <a class="btn btn-sm" href="#indirme">İndir</a>
         </div>
       </nav>
@@ -67,28 +75,33 @@
       <!-- HERO -->
       <section class="hero shell" id="ust">
         <div class="hero-copy reveal">
-          <span class="eyebrow"><span class="dot"></span> Namaz vakitleri · Kur'an · Dua · Kıble</span>
+          <span class="eyebrow"><span class="dot"></span> Açık kaynak · Reklamsız · Gizlilik odaklı</span>
           <h1>İbadetiniz,<br /><em>her an yanınızda.</em></h1>
           <p class="lead">
-            Diyanet verileriyle namaz vakitleri, ezan hatırlatmaları, kıble pusulası ve günlük manevi araçlar.
-            Sade, reklamsız ve gizlilik odaklı.
+            Diyanet verileriyle namaz vakitleri, ezan hatırlatmaları, kıble pusulası, Kur'an, dua ve günlük ibadet araçları.
+            Sade bir arayüzde, tamamen cihazınızda.
           </p>
 
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.karakaya.hilal" target="_blank" rel="noopener">
               <svg class="icon"><use href="#i-play" /></svg>
-              Google Play'den indir
+              Google Play
             </a>
             <a class="btn btn-ghost" href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk" target="_blank" rel="noopener">
               <svg class="icon"><use href="#i-download" /></svg>
               APK indir
             </a>
+            <a class="btn btn-ghost" href="https://github.com/defacesh/hilal-app" target="_blank" rel="noopener">
+              <svg class="icon icon-fill"><use href="#i-github" /></svg>
+              GitHub'da incele
+            </a>
           </div>
 
-          <div class="hero-meta">
-            <span class="pill">v1.0.1</span>
-            <span class="pill">Android · iOS</span>
-            <span class="pill">Ücretsiz &amp; reklamsız</span>
+          <div class="hero-stats" aria-label="Uygulama özeti">
+            <div><strong>5</strong><span>vakit takibi</span></div>
+            <div><strong>11</strong><span>tema</span></div>
+            <div><strong>30+</strong><span>vurgu rengi</span></div>
+            <div><strong>0</strong><span>reklam</span></div>
           </div>
         </div>
 
@@ -112,111 +125,192 @@
       <!-- GÜVEN ŞERİDİ -->
       <section class="trust shell reveal" aria-label="Uygulama özellikleri özeti">
         <div><svg class="icon"><use href="#i-shield" /></svg><span>Gizlilik odaklı</span></div>
-        <div><svg class="icon"><use href="#i-moon" /></svg><span>Dinamik tema</span></div>
+        <div><svg class="icon"><use href="#i-moon" /></svg><span>Grafen &amp; Fildişi</span></div>
         <div><svg class="icon"><use href="#i-clock" /></svg><span>Çevrimdışı vakitler</span></div>
-        <div><svg class="icon"><use href="#i-heart" /></svg><span>Reklamsız</span></div>
+        <div><svg class="icon icon-fill"><use href="#i-github" /></svg><span>Açık kaynak</span></div>
+      </section>
+
+      <!-- HAKKINDA -->
+      <section class="section shell" id="hakkinda">
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <span class="kicker">Neden Hilal?</span>
+            <h2>Bir uygulama değil,<br />günlük bir alışkanlık.</h2>
+            <p>
+              Hilal, ibadetleri takip etmeyi kolaylaştırmak için geliştirildi. Namaz vakitlerini kaçırmamak,
+              kıble yönünü hızlıca bulmak, Kur'an'dan bir ayet veya günlük bir dua açmak için tek bir yere ihtiyacınız var.
+            </p>
+            <p>
+              Reklam yok, gereksiz izin yok, bulut hesabı zorunluluğu yok. Tercihleriniz ve okuma durumunuz cihazınızda kalır.
+              Kaynak kodu herkesin inceleyebilmesi için GitHub'da açıktır.
+            </p>
+            <blockquote>"Sade olmak, ihtiyaç duyulan her şeyin yerinde olması demektir."</blockquote>
+          </div>
+
+          <div class="principles">
+            <article class="principle reveal"><span>01</span><div><strong>Sade</strong><small>Gereksiz menü yok; önemli olan öne çıkar.</small></div></article>
+            <article class="principle reveal"><span>02</span><div><strong>Yerel</strong><small>Veriler cihazınızda, kontrol sizde.</small></div></article>
+            <article class="principle reveal"><span>03</span><div><strong>Erişilebilir</strong><small>Büyük yazı, basit mod ve yüksek kontrast.</small></div></article>
+            <article class="principle reveal"><span>04</span><div><strong>Açık</strong><small>Kaynak kod ve sürümler herkese açık.</small></div></article>
+          </div>
+        </div>
       </section>
 
       <!-- ÖZELLİKLER -->
-      <section class="section shell" id="ozellikler">
+      <section class="section section-alt" id="ozellikler">
+        <div class="shell">
+          <div class="section-head reveal">
+            <span class="kicker">Detaylı özellikler</span>
+            <h2>Günlük ibadet için<br />her şey bir arada</h2>
+            <p>Namazdan zikre, Kur'an'dan Ramazan imsakiyesine kadar ihtiyaç duyduğunuz araçlar tek bir sade arayüzde.</p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-clock" /></svg></span>
+              <h3>Namaz Vakitleri</h3>
+              <ul><li>Diyanet ve Aladhan veri kaynakları</li><li>3×2, liste ve kompakt görünüm</li><li>Sıradaki vakit ve geri sayım kartı</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-bell" /></svg></span>
+              <h3>Bildirimler &amp; Kerahat</h3>
+              <ul><li>Vakitten önce hatırlatma</li><li>Ses, titreşim ve sessiz kanal seçenekleri</li><li>Güneş doğuşu, zeval ve batış kerahat uyarıları</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-compass" /></svg></span>
+              <h3>Kıble Pusulası</h3>
+              <ul><li>Pusula ve hareket sensörleriyle yön</li><li>Buzlu cam efektli arayüz</li><li>Hassas yön göstergesi</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-book" /></svg></span>
+              <h3>Kur'an-ı Kerim</h3>
+              <ul><li>Sure ve ayet okuma</li><li>Çevrimdışı Kur'an verisi</li><li>Okuma durumu takibi</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-heart" /></svg></span>
+              <h3>Dua &amp; Esmaül Hüsna</h3>
+              <ul><li>Günlük okunabilecek dualar</li><li>Allah'ın güzel isimleri ve anlamları</li><li>Hızlı erişim ve arama</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-moon" /></svg></span>
+              <h3>Ramazan &amp; Takvim</h3>
+              <ul><li>Sahur ve iftar vakitleri</li><li>Hicri takvim ve manevi içerikler</li><li>Çevrimdışı önbellek desteği</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-palette" /></svg></span>
+              <h3>Tema &amp; Kişiselleştirme</h3>
+              <ul><li>Grafen ve Fildişi temaları</li><li>30+ vurgu rengi</li><li>Vakit görünümü ve ana sayfa düzeni</li></ul>
+            </article>
+            <article class="feature reveal">
+              <span class="feature-icon"><svg class="icon"><use href="#i-shield" /></svg></span>
+              <h3>Gizlilik &amp; Basit Mod</h3>
+              <ul><li>Veriler cihazınızda kalır</li><li>Büyük yazı ve büyük dokunma hedefleri</li><li>Yüksek kontrast ve azaltılmış animasyon</li></ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- BİR GÜN -->
+      <section class="section shell" id="gun">
         <div class="section-head reveal">
-          <span class="kicker">İslami araçlar</span>
-          <h2>Günlük ibadet için<br />her şey bir arada</h2>
-          <p>Namazdan zikre, Kur'an'dan Ramazan imsakiyesine kadar ihtiyaç duyduğunuz araçlar tek bir sade arayüzde.</p>
+          <span class="kicker">Bir gün Hilal ile</span>
+          <h2>Sabahdan geceye<br />kesintisiz rehber</h2>
+          <p>Vakitler konumunuza göre hesaplanır; aşağıdaki akış ibadet gününün nasıl takip edildiğini gösterir.</p>
         </div>
 
-        <div class="feature-grid">
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-clock" /></svg></span>
-            <h3>Namaz Vakitleri</h3>
-            <p>Konuma göre Diyanet vakitleri, 3×2 vakit görünümü ve sıradaki namaz takibi.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-bell" /></svg></span>
-            <h3>Vakit Bildirimleri</h3>
-            <p>Vakitten önce hatırlatma, ses/titreşim ayarları ve kerahat vakti uyarıları.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-compass" /></svg></span>
-            <h3>Kıble Pusulası</h3>
-            <p>Cihaz sensörleriyle hassas yön, cam efektli sade pusula arayüzü.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-book" /></svg></span>
-            <h3>Kur'an-ı Kerim</h3>
-            <p>Sure ve ayetler, okuma kolaylığı ve çevrimdışı erişim.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-heart" /></svg></span>
-            <h3>Dualar &amp; Esmaül Hüsna</h3>
-            <p>Günlük dualar ve Allah'ın güzel isimleri, anlamlarıyla birlikte.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-moon" /></svg></span>
-            <h3>Ramazan &amp; Takvim</h3>
-            <p>İmsakiye, hicri takvim ve manevi içerikler Ramazan boyunca yanınızda.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-palette" /></svg></span>
-            <h3>Tema Kişiselleştirme</h3>
-            <p>Grafen, Fildişi ve dinamik tema; Türbe Yeşili başta olmak üzere birçok vurgu rengi.</p>
-          </article>
-          <article class="feature reveal">
-            <span class="feature-icon"><svg class="icon"><use href="#i-shield" /></svg></span>
-            <h3>Gizlilik &amp; Basit Mod</h3>
-            <p>Veriler cihazınızda kalır. Basit mod ile büyük yazı ve sade ekran deneyimi.</p>
-          </article>
+        <ol class="timeline">
+          <li class="reveal"><span class="timeline-dot"></span><strong>İmsak</strong><p>Gün başlarken vakitleri ve ilk hatırlatmayı görün.</p></li>
+          <li class="reveal"><span class="timeline-dot"></span><strong>Güneş</strong><p>Güneş doğuşu kerahat uyarısıyla nafileye ara verin.</p></li>
+          <li class="reveal"><span class="timeline-dot"></span><strong>Öğle</strong><p>Zeval kerahatı ve cuma hatırlatmasıyla öğle vaktini takip edin.</p></li>
+          <li class="reveal"><span class="timeline-dot"></span><strong>İkindi</strong><p>Günlük ilerleme kartıyla kalan vakitleri görün.</p></li>
+          <li class="reveal"><span class="timeline-dot"></span><strong>Akşam</strong><p>Güneş batışı kerahatı ve ezan bildirimiyle vakti kaçırmayın.</p></li>
+          <li class="reveal"><span class="timeline-dot"></span><strong>Yatsı</strong><p>Günü tamamlayın, ertesi günün imsak vaktini öğrenin.</p></li>
+        </ol>
+      </section>
+
+      <!-- TEKNOLOJİ -->
+      <section class="section section-alt" id="teknoloji">
+        <div class="shell tech-wrap">
+          <div class="section-head reveal">
+            <span class="kicker">Teknoloji</span>
+            <h2>Modern, hafızaya duyarlı<br />ve bakımı kolay</h2>
+            <p>Expo ve React Native üzerine kurulu yapı; yerel depolama, bildirimler ve çevrimdışı önbellek bir arada.</p>
+          </div>
+
+          <div class="tech-grid reveal">
+            <span>Expo SDK 58</span><span>React Native 0.88</span><span>Hermes</span>
+            <span>AsyncStorage</span><span>expo-notifications</span><span>expo-location</span>
+            <span>Çevrimdışı önbellek</span><span>Diyanet + Aladhan</span><span>Yerel bildirimler</span>
+          </div>
+
+          <div class="code-card reveal">
+            <div class="code-head"><span></span><span></span><span></span><small>app.json</small></div>
+            <pre><code>{
+  "name": "Hilal",
+  "version": "1.0.1",
+  "package": "com.karakaya.hilal",
+  "themes": ["grafen", "fildisi"],
+  "accent": "emerald",
+  "platforms": ["android", "ios"]
+}</code></pre>
+          </div>
         </div>
       </section>
 
       <!-- TEMALAR -->
-      <section class="section section-alt" id="temalar">
-        <div class="shell">
-          <div class="section-head reveal">
-            <span class="kicker">Tasarım dili</span>
-            <h2>Gününüze uyum sağlayan<br />üç görünüm</h2>
-            <p>Aşağıdaki düğmeler bu sayfanın da temasını değiştirir; uygulamadaki renkleri birebir kullanır.</p>
-          </div>
+      <section class="section shell" id="temalar">
+        <div class="section-head reveal">
+          <span class="kicker">Tasarım dili</span>
+          <h2>İki temel görünüm,<br />sınırsız kişiselleştirme</h2>
+          <p>Aşağıdaki düğmeler bu sayfanın da temasını değiştirir; uygulamadaki renkleri birebir kullanır. Vurgu rengi olarak Türbe Yeşili öne çıkar.</p>
+        </div>
 
-          <div class="theme-grid">
-            <button type="button" class="theme-card reveal" data-theme-value="grafen" aria-pressed="false">
-              <span class="theme-preview preview-grafen" aria-hidden="true">
-                <span class="mini-bar"></span><span class="mini-card"></span><span class="mini-card"></span>
-              </span>
-              <span class="theme-info"><strong>Grafen</strong><small>Koyu antrasit · varsayılan gece teması</small></span>
-              <svg class="icon theme-arrow"><use href="#i-arrow" /></svg>
-            </button>
-            <button type="button" class="theme-card reveal" data-theme-value="fildisi" aria-pressed="false">
-              <span class="theme-preview preview-fildisi" aria-hidden="true">
-                <span class="mini-bar"></span><span class="mini-card"></span><span class="mini-card"></span>
-              </span>
-              <span class="theme-info"><strong>Fildişi</strong><small>Sıcak aydınlık · gündüz teması</small></span>
-              <svg class="icon theme-arrow"><use href="#i-arrow" /></svg>
-            </button>
-            <button type="button" class="theme-card reveal" data-theme-value="dynamic" aria-pressed="false">
-              <span class="theme-preview preview-dynamic" aria-hidden="true">
-                <span class="mini-bar"></span><span class="mini-card"></span><span class="mini-card"></span>
-              </span>
-              <span class="theme-info"><strong>Dinamik</strong><small>Saatine göre otomatik geçiş</small></span>
-              <svg class="icon theme-arrow"><use href="#i-arrow" /></svg>
-            </button>
-          </div>
+        <div class="theme-grid">
+          <button type="button" class="theme-card reveal" data-theme-value="grafen" aria-pressed="false">
+            <span class="theme-preview preview-grafen" aria-hidden="true"><span class="mini-bar"></span><span class="mini-card"></span><span class="mini-card"></span></span>
+            <span class="theme-info"><strong>Grafen</strong><small>Koyu antrasit · gece için ideal</small></span>
+            <svg class="icon theme-arrow"><use href="#i-arrow" /></svg>
+          </button>
+          <button type="button" class="theme-card reveal" data-theme-value="fildisi" aria-pressed="false">
+            <span class="theme-preview preview-fildisi" aria-hidden="true"><span class="mini-bar"></span><span class="mini-card"></span><span class="mini-card"></span></span>
+            <span class="theme-info"><strong>Fildiği</strong><small>Sıcak aydınlık · gündüz için ideal</small></span>
+            <svg class="icon theme-arrow"><use href="#i-arrow" /></svg>
+          </button>
         </div>
       </section>
 
       <!-- EKRAN GÖRÜNTÜLERİ -->
-      <section class="section shell" id="ekranlar">
+      <section class="section section-alt" id="ekranlar">
+        <div class="shell">
+          <div class="section-head reveal">
+            <span class="kicker">Ekran görüntüleri</span>
+            <h2>Sade bir arayüz,<br />güçlü bir deneyim</h2>
+          </div>
+
+          <div class="gallery">
+            <figure class="reveal"><img src="assets/screenshots/home.jpeg" alt="Ana sayfa: sıradaki namaz ve vakit kartları" decoding="async" /><figcaption>Ana Sayfa</figcaption></figure>
+            <figure class="reveal"><img src="assets/screenshots/tools.jpeg" alt="Araçlar ekranı" decoding="async" /><figcaption>Araçlar</figcaption></figure>
+            <figure class="reveal"><img src="assets/screenshots/quran.jpeg" alt="Kur'an-ı Kerim okuma ekranı" decoding="async" /><figcaption>Kur'an</figcaption></figure>
+            <figure class="reveal"><img src="assets/screenshots/prayers.jpeg" alt="Dualar ekranı" decoding="async" /><figcaption>Dualar</figcaption></figure>
+            <figure class="reveal"><img src="assets/screenshots/qibla.jpeg" alt="Kıble pusulası ekranı" decoding="async" /><figcaption>Kıble</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- SSS -->
+      <section class="section shell" id="sss">
         <div class="section-head reveal">
-          <span class="kicker">Ekran görüntüleri</span>
-          <h2>Sade bir arayüz,<br />güçlü bir deneyim</h2>
+          <span class="kicker">Sık sorulan sorular</span>
+          <h2>Merak ettikleriniz</h2>
         </div>
 
-        <div class="gallery">
-          <figure class="reveal"><img src="assets/screenshots/home.jpeg" alt="Ana sayfa: sıradaki namaz ve vakit kartları" decoding="async" /><figcaption>Ana Sayfa</figcaption></figure>
-          <figure class="reveal"><img src="assets/screenshots/tools.jpeg" alt="Araçlar ekranı" decoding="async" /><figcaption>Araçlar</figcaption></figure>
-          <figure class="reveal"><img src="assets/screenshots/quran.jpeg" alt="Kur'an-ı Kerim okuma ekranı" decoding="async" /><figcaption>Kur'an</figcaption></figure>
-          <figure class="reveal"><img src="assets/screenshots/prayers.jpeg" alt="Dualar ekranı" decoding="async" /><figcaption>Dualar</figcaption></figure>
-          <figure class="reveal"><img src="assets/screenshots/qibla.jpeg" alt="Kıble pusulası ekranı" decoding="async" /><figcaption>Kıble</figcaption></figure>
+        <div class="faq">
+          <details class="reveal"><summary>Hilal ücretsiz mi?</summary><p>Evet. Uygulama tamamen ücretsizdir ve reklam içermez. Play Store üzerinden veya GitHub Releases sayfasından imzalı APK olarak indirebilirsiniz.</p></details>
+          <details class="reveal"><summary>İnternet bağlantısı şart mı?</summary><p>Namaz vakitleri çevrimdışı önbellekten de gösterilebilir. Güncel veri ve Diyanet kaynağı için internet bağlantısı gerekir; bağlantı yoksa son kaydedilen vakitler kullanılır.</p></details>
+          <details class="reveal"><summary>Verilerim nereye gidiyor?</summary><p>Tercihler, okuma durumları ve zikir sayıları cihazınızda saklanır. Konum izni yalnızca namaz vakti hesaplamak için kullanılır; gizlilik politikası GitHub deposundadır.</p></details>
+          <details class="reveal"><summary>Android ve iOS desteği var mı?</summary><p>Evet. Uygulama Expo SDK 58 ile geliştirilmiştir; Android ve iOS için tasarlanmıştır. Play Store sürümü Android içindir.</p></details>
+          <details class="reveal"><summary>Açık kaynak mı?</summary><p>Evet. Tüm kaynak kod, sürüm notları ve gizlilik politikası <a href="https://github.com/defacesh/hilal-app" target="_blank" rel="noopener">GitHub deposunda</a> yer alır.</p></details>
+          <details class="reveal"><summary>Nasıl güncellenir?</summary><p>Play Store sürümü otomatik güncellenir. APK kullanıyorsanız yeni sürümü GitHub Releases sayfasından indirip kurabilirsiniz.</p></details>
         </div>
       </section>
 
@@ -224,7 +318,7 @@
       <section class="section section-alt" id="indirme">
         <div class="shell download-wrap">
           <div class="section-head reveal">
-            <span class="kicker">İndir &amp; kur</span>
+            <span class="kicker">İndir &amp; katkıda bulun</span>
             <h2>Hilal'i hemen<br />kullanmaya başlayın</h2>
             <p>Güncel sürüm: <strong>1.0.1</strong> · Son güncelleme: Kasım 2026</p>
           </div>
@@ -238,6 +332,11 @@
             <a class="download-card reveal" href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk" target="_blank" rel="noopener">
               <span class="download-icon"><svg class="icon"><use href="#i-download" /></svg></span>
               <span><strong>GitHub APK</strong><small>İmzalı APK · v1.0.1</small></span>
+              <svg class="icon download-arrow"><use href="#i-arrow" /></svg>
+            </a>
+            <a class="download-card reveal" href="https://github.com/defacesh/hilal-app" target="_blank" rel="noopener">
+              <span class="download-icon"><svg class="icon icon-fill"><use href="#i-github" /></svg></span>
+              <span><strong>Kaynak Kod</strong><small>İncele, fork'la, katkıda bulun</small></span>
               <svg class="icon download-arrow"><use href="#i-arrow" /></svg>
             </a>
           </div>
