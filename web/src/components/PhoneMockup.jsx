@@ -50,7 +50,6 @@ export default function PhoneMockup({
 
   return (
     <div ref={shellRef} className={`phone-shell mx-auto w-full max-w-[340px] ${className}`}>
-      <span className="phone-camera" aria-hidden="true" />
       <span className="phone-speaker" aria-hidden="true" />
       <span className="phone-side phone-side-power" aria-hidden="true" />
       <span className="phone-side phone-side-volume" aria-hidden="true" />

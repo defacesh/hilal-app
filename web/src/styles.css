@@ -273,20 +273,6 @@ body {
   );
 }
 
-.phone-camera {
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  z-index: 7;
-  width: 6px;
-  height: 6px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: #05070a;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 0 2px rgba(96, 165, 250, 0.55);
-  pointer-events: none;
-}
-
 .phone-speaker {
   position: absolute;
   top: 3px;
