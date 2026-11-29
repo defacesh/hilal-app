@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUpRight, Github, Play } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { LINKS } from '../data.js';
 import PhoneMockup from './PhoneMockup.jsx';
-import HeroProofStrip from './HeroProofStrip.jsx';
 
 export default function HeroSection() {
   const rootRef = useRef(null);
@@ -13,7 +12,7 @@ export default function HeroSection() {
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       const ctx = gsap.context(() => {
-        gsap.from('.hero-line, .hero-title, .hero-lead, .hero-actions, .hero-proof', {
+        gsap.from('.hero-line, .hero-title, .hero-lead, .hero-actions', {
           y: 22,
           opacity: 0,
           duration: 0.9,
@@ -22,20 +21,10 @@ export default function HeroSection() {
         });
 
         gsap.from('.hero-phone-float', {
-          y: 36,
           opacity: 0,
-          duration: 1.1,
-          delay: 0.25,
-          ease: 'power3.out',
-        });
-
-        gsap.to('.hero-phone-float', {
-          y: -8,
-          duration: 3.2,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-          delay: 1.2,
+          duration: 0.9,
+          delay: 0.2,
+          ease: 'power2.out',
         });
       }, rootRef);
 
@@ -51,9 +40,7 @@ export default function HeroSection() {
             end: 'bottom top',
             scrub: true,
           },
-        })
-          .to('.hero-copy', { y: -60, opacity: 0.35, ease: 'none' }, 0)
-          .to('.hero-phone-float', { y: -40, scale: 0.95, ease: 'none' }, 0);
+        }).to('.hero-copy', { y: -60, opacity: 0.35, ease: 'none' });
       }, rootRef);
 
       return () => ctx.revert();
@@ -112,8 +99,6 @@ export default function HeroSection() {
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
-
-          <HeroProofStrip />
         </div>
 
         <div className="relative flex justify-center">
