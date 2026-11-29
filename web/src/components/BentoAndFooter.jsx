@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { BENTO, DOWNLOADS, FAQS, LINKS } from '../data.js';
+import AccordionItem from './AccordionItem.jsx';
 
 export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
   const rootRef = useRef(null);
+  const [openFaq, setOpenFaq] = useState(null);
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -59,14 +61,18 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
         </div>
 
         <div className="mt-16 grid gap-3 md:grid-cols-2">
-          {FAQS.map((faq) => (
-            <details key={faq.q} className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-5">
-              <summary className="cursor-pointer list-none text-sm font-bold text-[var(--text)]">
-                {faq.q}
-                <span className="float-right text-[var(--primary)]">+</span>
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-dim)]">{faq.a}</p>
-            </details>
+          {FAQS.map((faq, index) => (
+            <AccordionItem
+              key={faq.q}
+              id={`faq-${index}`}
+              Icon={Sparkles}
+              title={faq.q}
+              subtitle={index === 0 ? 'En çok sorulan' : undefined}
+              open={openFaq === index}
+              onToggle={() => setOpenFaq(openFaq === index ? null : index)}
+            >
+              <p className="px-5 pb-5 pr-12 text-sm leading-relaxed text-[var(--text-dim)]">{faq.a}</p>
+            </AccordionItem>
           ))}
         </div>
 

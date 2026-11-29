@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { FEATURE_GROUPS } from '../data.js';
+import AccordionItem from './AccordionItem.jsx';
 
 const TOTAL_FEATURES = FEATURE_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
 
 export default function FeatureCatalog() {
   const rootRef = useRef(null);
   const [query, setQuery] = useState('');
+  const [openIds, setOpenIds] = useState(() => new Set());
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -42,6 +44,25 @@ export default function FeatureCatalog() {
       .filter((group) => group.items.length > 0);
   }, [query]);
 
+  useEffect(() => {
+    setOpenIds(query.trim() ? new Set(filtered.map((group) => group.id)) : new Set());
+  }, [query]);
+
+  const allOpen = filtered.length > 0 && filtered.every((group) => openIds.has(group.id));
+
+  const toggle = (id) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setOpenIds(allOpen ? new Set() : new Set(filtered.map((group) => group.id)));
+  };
+
   return (
     <section id="tum-ozellikler" ref={rootRef} className="border-t border-[var(--border)] py-24 md:py-28">
       <div className="mx-auto w-full max-w-[1180px] px-5 md:px-8">
@@ -56,17 +77,28 @@ export default function FeatureCatalog() {
           {FEATURE_GROUPS.length} kategoride bir araya gelir. Reklam yok, abonelik yok, dağınık uygulama yok.
         </p>
 
-        <label className="mt-8 flex h-12 max-w-[420px] items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4">
-          <Search className="h-4 w-4 shrink-0 text-[var(--primary)]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Özellik ara: zekât, kerahat, Arapça…"
-            aria-label="Özelliklerde ara"
-            className="h-full w-full bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]"
-          />
-        </label>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="flex h-12 w-full max-w-[420px] items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4">
+            <Search className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Özellik ara: zekât, kerahat, Arapça…"
+              aria-label="Özelliklerde ara"
+              className="h-full w-full bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={toggleAll}
+            disabled={filtered.length === 0}
+            className="hilal-ghost h-12 shrink-0 rounded-2xl px-4 text-xs font-bold transition-transform hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-40"
+          >
+            {allOpen ? 'Tümünü kapat' : 'Tümünü aç'}
+          </button>
+        </div>
 
         {filtered.length === 0 ? (
           <p className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--text-dim)]">
@@ -75,22 +107,16 @@ export default function FeatureCatalog() {
         ) : (
           <div className="catalog-grid mt-8 grid gap-4 md:grid-cols-2">
             {filtered.map((group) => (
-              <details
+              <AccordionItem
                 key={group.id}
-                open={query.trim().length > 0}
-                className="catalog-group rounded-3xl border border-[var(--border)] bg-[var(--surface)]"
+                className="catalog-group"
+                id={group.id}
+                Icon={group.Icon}
+                title={group.title}
+                subtitle={`${group.items.length} özellik`}
+                open={openIds.has(group.id)}
+                onToggle={() => toggle(group.id)}
               >
-                <summary className="flex cursor-pointer list-none items-center gap-3 p-5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--glow)] text-[var(--primary)]">
-                    <group.Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-extrabold text-[var(--text)]">{group.title}</span>
-                    <span className="block text-xs text-[var(--text-muted)]">{group.items.length} özellik</span>
-                  </span>
-                  <span className="text-xl font-bold text-[var(--primary)]">+</span>
-                </summary>
-
                 <ul className="grid gap-2 px-5 pb-5">
                   {group.items.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2.5">
@@ -99,7 +125,7 @@ export default function FeatureCatalog() {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </AccordionItem>
             ))}
           </div>
         )}

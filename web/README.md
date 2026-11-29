@@ -32,8 +32,9 @@ npm run preview
 3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
 4. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
 5. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
-6. `FeatureCatalog.jsx` — uygulamanın gerçek modüllerinden derlenen 9 kategori / 60+ özellik; aranabilir tam liste.
+6. `FeatureCatalog.jsx` — uygulamanın gerçek modüllerinden derlenen 9 kategori / 67 özellik; aranabilir tam liste ve toplu aç/kapat.
 7. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, SSS, indirme finali ve footer.
+8. `AccordionItem.jsx` — katalog ve SSS için ortak, erişilebilir (`aria-expanded` / `aria-controls`) ve yumuşak açılan akordiyon satırı.
 
 ## Responsive & erişilebilirlik
 
