@@ -350,6 +350,22 @@ body {
   will-change: transform;
 }
 
+/* Vakitler sahnesi — masaüstünde tek kart, mobilde dikey akış */
+.stage-card {
+  display: none;
+}
+
+.stage-card.is-active {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .stage-card,
+  .stage-card.is-active {
+    display: block;
+  }
+}
+
 /* Akordiyon */
 .accordion-item {
   border: 1px solid var(--border);
