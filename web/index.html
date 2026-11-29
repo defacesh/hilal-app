@@ -22,6 +22,9 @@
 
   <body>
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <button class="to-top" id="to-top" type="button" aria-label="Sayfanın başına dön">
+      <svg class="icon"><use href="#i-arrow" /></svg>
+    </button>
 
     <!-- Tekrar kullanılan ince çizgi ikonlar (harici kütüphane yok) -->
     <svg class="svg-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -98,10 +101,10 @@
           </div>
 
           <div class="hero-stats" aria-label="Uygulama özeti">
-            <div><strong>5</strong><span>vakit takibi</span></div>
-            <div><strong>11</strong><span>tema</span></div>
-            <div><strong>30+</strong><span>vurgu rengi</span></div>
-            <div><strong>0</strong><span>reklam</span></div>
+            <div><strong data-count="5">5</strong><span>vakit takibi</span></div>
+            <div><strong data-count="11">11</strong><span>tema</span></div>
+            <div><strong data-count="30" data-suffix="+">30+</strong><span>vurgu rengi</span></div>
+            <div><strong data-count="0">0</strong><span>reklam</span></div>
           </div>
         </div>
 
@@ -128,6 +131,13 @@
         <div><svg class="icon"><use href="#i-moon" /></svg><span>Grafen &amp; Fildişi</span></div>
         <div><svg class="icon"><use href="#i-clock" /></svg><span>Çevrimdışı vakitler</span></div>
         <div><svg class="icon icon-fill"><use href="#i-github" /></svg><span>Açık kaynak</span></div>
+      </section>
+
+      <section class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>Namaz Vakitleri ✦ Kur'an ✦ Dua ✦ Kıble ✦ Zikir ✦ Ramazan ✦ Tema ✦ Gizlilik ✦</span>
+          <span>Namaz Vakitleri ✦ Kur'an ✦ Dua ✦ Kıble ✦ Zikir ✦ Ramazan ✦ Tema ✦ Gizlilik ✦</span>
+        </div>
       </section>
 
       <!-- HAKKINDA -->

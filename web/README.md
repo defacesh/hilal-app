@@ -39,6 +39,7 @@ Veya repo ayarlarında **Pages → Deploy from a branch → gh-pages / root** se
 ## Notlar
 
 - Tema tercihi `localStorage` içinde saklanır; seçenekler **Grafen** ve **Fildişi**'dir. Dinamik tema web sitesinde yer almaz.
+- Hero girişi, yüzen kartlar, kayırma çubuğu, sayaçlar, aktif menü, bölüm geçişleri ve geri dön butonu animasyonları `app.js` içindedir; `prefers-reduced-motion` ayarına saygı gösterir.
 - Sayfada GitHub deposu, APK, Play Store, detaylı özellikler, günlük akış, teknoloji ve SSS bölümleri vardır.
 - Ekran görüntüleri `Screenshots/` klasöründen kopyalanmıştır; güncellenirse `assets/screenshots/` içindeki dosyaları da yenilemek gerekir.
 - İndirme bağlantıları en güncel sürüm (`v1.0.1`) için ayarlıdır.
