@@ -77,6 +77,9 @@ export default function HorizontalFeatures() {
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">{card.kicker}</p>
                 <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-[var(--text)]">{card.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-[var(--text-dim)]">{card.text}</p>
+                <p className="mt-3 border-l-2 border-[var(--primary)] pl-3 text-xs font-semibold leading-relaxed text-[var(--primary)]">
+                  {card.outcome}
+                </p>
                 <ul className="mt-5 flex flex-wrap gap-2">
                   {card.points.map((point) => (
                     <li key={point} className="flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-dim)]">

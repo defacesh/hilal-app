@@ -67,9 +67,9 @@ export default function HeroSection() {
             <span className="hilal-gradient-text">her an yanınızda.</span>
           </h1>
 
-          <p className="mt-6 max-w-[560px] text-base leading-relaxed text-[var(--text-dim)] md:text-lg">
-            Diyanet verileriyle namaz vakitleri, ezan hatırlatmaları, kıble pusulası, Kur'an, dua ve zikir.
-            Sade bir arayüzde, tamamen cihazınızda.
+          <p className="mt-6 max-w-[580px] text-base leading-relaxed text-[var(--text-dim)] md:text-lg">
+            Namazı yetiştirmek, kıbleyi bulmak, Kur'an açmak ve günün duasına ulaşmak için on ayrı uygulama aramayın.
+            Hilal hepsini reklamsız, sade ve tamamen cihazınızda bir araya getirir.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">

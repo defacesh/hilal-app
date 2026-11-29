@@ -123,6 +123,10 @@ export default function PinnedAppStage() {
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-dim)]">{stage.text}</p>
 
+              <p className="mt-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--glow)] px-3 py-2 text-[11px] font-semibold text-[var(--primary)]">
+                {stage.proof}
+              </p>
+
               <ul className="mt-5 flex flex-wrap gap-2">
                 {stage.bullets.map((bullet) => (
                   <li key={bullet} className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-dim)]">
