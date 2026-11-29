@@ -1,45 +1,42 @@
-# Hilal Web Sitesi
+# Hilal Web — Scrollytelling
 
-Mobil uygulamanın tanıtım sitesi. Uygulamanın tasarım dili (Grafen / Fildişi temaları, Türbe Yeşili vurgu, frosted glass yüzeyler ve yuvarlak kartlar) birebir kullanılmıştır.
+Hilal mobil uygulamasının tasarım DNA'sını (Grafen `#0F1115`, Fildişi `#F7F3E8`, Türbe Yeşili `#059669`, Lexend font, buzlu cam ve 22–34px radius) birebir kullanan sinematik tanıtım sitesi.
 
-## Yapı
+## Teknoloji
 
-```text
-web/
-├── index.html      # Tek sayfalık tanıtım sayfası
-├── styles.css      # Uygulama renk token'larıyla CSS
-├── app.js          # Tema değiştirme + scroll animasyonları
-├── assets/
-│   ├── icon.png
-│   └── screenshots/
-└── README.md
-```
+- React 19 + Vite
+- Tailwind CSS 4 (`@tailwindcss/vite`)
+- GSAP + ScrollTrigger (pin, scrub, timeline, stagger)
+- Lenis (smooth scroll, GSAP ticker senkronizasyonu)
+- lucide-react (mobil uygulamadaki Ionicon/MCI çizgi ikon diliyle uyumlu)
 
-Harici kütüphane, font veya build adımı yoktur.
-
-## Yerel çalıştırma
+## Komutlar
 
 ```bash
 cd web
-python3 -m http.server 8080
+npm install
+npm run dev
 ```
 
-Ardından `http://localhost:8080` adresini açın.
-
-## GitHub Pages
-
-`web/` klasörünü `gh-pages` branch’inin kökü olarak yayınlayabilirsiniz. Örnek:
+Üretim çıktısı için:
 
 ```bash
-git subtree push --prefix web origin gh-pages
+npm run build
+npm run preview
 ```
 
-Veya repo ayarlarında **Pages → Deploy from a branch → gh-pages / root** seçeneğini kullanın.
+## Sahneler
 
-## Notlar
+1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi, tema anahtarı, indirme CTA'sı.
+2. `HeroSection.jsx` — 100vh açılış, canlı telefon maketi, scrub ile parallax geçiş.
+3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
+4. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
+5. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
+6. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, indirme finali ve footer.
 
-- Tema tercihi `localStorage` içinde saklanır; seçenekler **Grafen** ve **Fildişi**'dir. Dinamik tema web sitesinde yer almaz.
-- Hero girişi, yüzen kartlar, kayırma çubuğu, sayaçlar, aktif menü, bölüm geçişleri ve geri dön butonu animasyonları `app.js` içindedir; `prefers-reduced-motion` ayarına saygı gösterir.
-- Sayfada GitHub deposu, APK, Play Store, detaylı özellikler, günlük akış, teknoloji ve SSS bölümleri vardır.
-- Ekran görüntüleri `Screenshots/` klasöründen kopyalanmıştır; güncellenirse `assets/screenshots/` içindeki dosyaları da yenilemek gerekir.
-- İndirme bağlantıları en güncel sürüm (`v1.0.1`) için ayarlıdır.
+## Responsive & erişilebilirlik
+
+- `gsap.matchMedia()` ile 768px üzeri pin/yatay akış; altında dikey dokunmatik akış.
+- Tüm animasyonlar `gsap.context()` ile temizlenir.
+- `prefers-reduced-motion: reduce` aktifse yoğun hareket sadeleştirilir.
+- Gerçek uygulama verileri ve ekran görüntüleri kullanılır; placeholder metin yoktur.

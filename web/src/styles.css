@@ -1,0 +1,223 @@
+@import 'tailwindcss';
+
+/* Hilal mobil uygulamasının gerçek font ailesi */
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* src/theme/colors.js — BASE_THEMES + ACCENT_COLORS.emerald */
+:root,
+[data-theme='grafen'] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #181a20;
+  --surface-elevated: #22252d;
+  --border: #2f333d;
+  --text: #f4f4f5;
+  --text-dim: #a1a1aa;
+  --text-muted: #71717a;
+  --primary: #059669;
+  --primary-dark: #047857;
+  --primary-light: #a7f3d0;
+  --glow: rgba(5, 150, 105, 0.2);
+  --glass: rgba(15, 17, 21, 0.78);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+  --phone-bg: #0f1115;
+}
+
+[data-theme='fildisi'] {
+  color-scheme: light;
+  --bg: #f7f3e8;
+  --surface: #fffdf7;
+  --surface-elevated: #f0ebdd;
+  --border: #d8d0ba;
+  --text: #172b23;
+  --text-dim: #3d4d45;
+  --text-muted: #5c6c63;
+  --primary: #047857;
+  --primary-dark: #047857;
+  --primary-light: #a7f3d0;
+  --glow: rgba(4, 120, 87, 0.16);
+  --glass: rgba(247, 243, 232, 0.82);
+  --shadow: 0 24px 55px rgba(64, 55, 32, 0.14);
+  --phone-bg: #101318;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Lexend', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::selection {
+  background: var(--glow);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Yardımcı sınıflar */
+.hilal-glass {
+  background: var(--glass);
+  border-color: var(--border);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.hilal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+
+.hilal-primary {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 12px 32px var(--glow);
+}
+
+.hilal-ghost {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.hilal-gradient-text {
+  background: linear-gradient(120deg, var(--text) 20%, var(--primary) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hilal-scrollbar::-webkit-scrollbar {
+  height: 4px;
+}
+.hilal-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+/* Ambient atmosfer */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 78% -8%, var(--glow), transparent 70%),
+    radial-gradient(720px 520px at 8% 28%, rgba(5, 150, 105, 0.08), transparent 68%),
+    radial-gradient(620px 420px at 50% 105%, rgba(5, 150, 105, 0.06), transparent 70%);
+}
+
+/* Telefon maketi */
+.phone-shell {
+  position: relative;
+  aspect-ratio: 9 / 19;
+  border-radius: 34px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow), 0 0 0 1px var(--glow);
+  padding: 7px;
+  overflow: hidden;
+}
+
+.phone-notch {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  width: 74px;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.phone-home-indicator {
+  position: absolute;
+  bottom: 11px;
+  left: 50%;
+  z-index: 5;
+  width: 86px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Yatay vitrin kartı */
+.feature-card {
+  width: min(78vw, 420px);
+  flex: none;
+  border-radius: 28px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* Scrollytelling satırları */
+.story-line {
+  opacity: 0.18;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .story-line {
+    opacity: 1;
+  }
+}
