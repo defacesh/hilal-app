@@ -16,6 +16,8 @@ export default function Navbar() {
   const progressRef = useRef(null);
   const headerRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('hakkinda');
+  const activeRef = useRef('hakkinda');
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -30,7 +32,26 @@ export default function Navbar() {
       });
     }, headerRef);
 
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const ids = NAV_ITEMS.map((item) => item.href.slice(1));
+
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+
+      const y = window.scrollY + 140;
+      let current = 'hakkinda';
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        if (top <= y) current = id;
+      });
+
+      if (activeRef.current !== current) {
+        activeRef.current = current;
+        setActiveSection(current);
+      }
+    };
+
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -65,8 +86,13 @@ export default function Navbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-semibold text-[var(--text-dim)] transition-colors hover:text-[var(--primary)]"
+              className={`nav-link text-sm font-semibold transition-colors ${
+                activeSection === item.href.slice(1)
+                  ? 'is-active text-[var(--primary)]'
+                  : 'text-[var(--text-dim)] hover:text-[var(--primary)]'
+              }`}
             >
+              <span className="nav-dot" aria-hidden="true" />
               {item.label}
             </a>
           ))}

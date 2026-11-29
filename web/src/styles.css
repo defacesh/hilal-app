@@ -119,15 +119,58 @@ body {
 }
 
 .hilal-primary {
+  position: relative;
+  overflow: hidden;
   background: var(--primary);
   color: #ffffff;
   box-shadow: 0 12px 32px var(--glow);
+}
+
+.hilal-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.24) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.hilal-primary:hover::after {
+  transform: translateX(120%);
 }
 
 .hilal-ghost {
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
+}
+
+.hilal-ghost:hover {
+  border-color: var(--primary);
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.nav-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.nav-link.is-active .nav-dot {
+  opacity: 1;
+  transform: scale(1);
+  box-shadow: 0 0 0 3px var(--glow);
 }
 
 .hilal-gradient-text {
@@ -154,7 +197,9 @@ body {
   background:
     radial-gradient(900px 520px at 78% -8%, var(--glow), transparent 70%),
     radial-gradient(720px 520px at 8% 28%, rgba(5, 150, 105, 0.08), transparent 68%),
-    radial-gradient(620px 420px at 50% 105%, rgba(5, 150, 105, 0.06), transparent 70%);
+    radial-gradient(620px 420px at 50% 105%, rgba(5, 150, 105, 0.06), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: auto, auto, auto, 28px 28px;
 }
 
 /* Telefon maketi — metal kasa, gerçek ekran, cam yansıması */
@@ -348,6 +393,15 @@ body {
 .story-line {
   opacity: 0.18;
   will-change: opacity, transform;
+}
+
+.story-line span {
+  color: var(--primary);
+  font-size: 0.68em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  vertical-align: super;
+  margin-right: 0.7rem;
 }
 
 /* Hero — sade, derin ve tek odaklı */
