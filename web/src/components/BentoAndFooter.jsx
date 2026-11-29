@@ -3,7 +3,7 @@ import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { BENTO, DOWNLOADS, FAQS, LINKS } from '../data.js';
 
-export default function BentoAndFooter() {
+export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -185,8 +185,31 @@ export default function BentoAndFooter() {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
+          <div className="mt-10 flex flex-col gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
             <p>© 2026 Hilal · MIT Lisansı · v1.0.1</p>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px]">Görünüm</span>
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] p-0.5" role="group" aria-label="Görünüm">
+                {[
+                  { id: 'grafen', label: 'Koyu' },
+                  { id: 'fildisi', label: 'Açık' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onThemeChange?.(item.id)}
+                    aria-pressed={theme === item.id}
+                    className={`rounded-md px-2 py-1 text-[10px] font-bold transition-colors ${
+                      theme === item.id
+                        ? 'bg-[var(--glow)] text-[var(--primary)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <p>Reklamsız · Hesapsız · Yerel veri · Açık kaynak</p>
           </div>
         </div>

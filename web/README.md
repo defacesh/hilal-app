@@ -27,7 +27,7 @@ npm run preview
 
 ## Sahneler
 
-1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi, tema anahtarı, indirme CTA'sı.
+1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi ve indirme CTA'sı. Tema anahtarı yalnızca footer'da küçük bir kontrol olarak bulunur.
 2. `HeroSection.jsx` — 100vh açılış, canlı telefon maketi, scrub ile parallax geçiş.
 3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
 4. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.

@@ -70,7 +70,7 @@ export default function FeatureCatalog() {
 
         {filtered.length === 0 ? (
           <p className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--text-dim)]">
-            Bu aramayla eşleşen özellik yok. “dua”, “vakit” veya “tema” gibi bir kelime deneyin.
+            Bu aramayla eşleşen özellik yok. “dua”, “vakit” veya “zekât” gibi bir kelime deneyin.
           </p>
         ) : (
           <div className="catalog-grid mt-8 grid gap-4 md:grid-cols-2">

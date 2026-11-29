@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { BatteryFull, Wifi } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 
 /**
- * Gerçek uygulama ekran görüntüsünü, Hilal'in koyu cam/metal dilinde
- * hazırlanmış bir telefon çerçevesinde gösterir. Ekran içeriği değiştirilmez;
- * yalnızca çerçeve, yansıma ve hafif 3D etkileşim eklenir.
+ * Gerçek uygulama ekran görüntüsünü Hilal'in cam/metal telefon çerçevesinde gösterir.
+ * Ekran içeriği değiştirilmez; yalnızca üstte kendi küçük durum çubuğumuz eklenir.
  */
 export default function PhoneMockup({
   image = '/assets/screenshots/home.jpeg',
@@ -56,6 +56,14 @@ export default function PhoneMockup({
       <span className="phone-side phone-side-volume" aria-hidden="true" />
 
       <div className="phone-screen">
+        <div className="phone-statusbar" aria-hidden="true">
+          <span>17:51</span>
+          <span className="phone-status-icons">
+            <span className="phone-signal"><i /><i /><i /><i /></span>
+            <Wifi className="h-2.5 w-2.5" strokeWidth={2.6} />
+            <BatteryFull className="h-3 w-3" strokeWidth={2.2} />
+          </span>
+        </div>
         <img src={image} alt={alt} className="phone-image" draggable="false" />
         <span className="phone-glass" aria-hidden="true" />
       </div>

@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { href: '#indirme', label: 'İndirme' },
 ];
 
-export default function Navbar({ theme, onThemeChange }) {
+export default function Navbar() {
   const progressRef = useRef(null);
   const headerRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
@@ -72,28 +72,6 @@ export default function Navbar({ theme, onThemeChange }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5" role="group" aria-label="Tema">
-            {[
-              { id: 'grafen', label: 'G' },
-              { id: 'fildisi', label: 'F' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onThemeChange(item.id)}
-                aria-pressed={theme === item.id}
-                aria-label={item.id === 'grafen' ? 'Grafen tema' : 'Fildişi tema'}
-                className={`h-7 w-7 rounded-lg text-xs font-bold transition-colors ${
-                  theme === item.id
-                    ? 'bg-[var(--glow)] text-[var(--primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
           <a
             href={LINKS.repo}
             target="_blank"

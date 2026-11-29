@@ -125,7 +125,7 @@ export const BENTO = [
   { Icon: Sparkles, title: 'Hızlı & modern', desc: 'Expo SDK 58 ve React Native 0.88 ile tek kod tabanında, hızlı açılan bir deneyim.', span: 'md:col-span-2' },
   { Icon: ShieldCheck, title: 'Gizlilik odaklı', desc: 'Tercihler, okuma durumları ve zikir sayıları cihazında kalır; bulut hesabı gerekmez.', span: '' },
   { Icon: WifiOff, title: 'Çevrimdışı hazır', desc: 'Kur’an metni ve son kaydedilen vakitler internet olmadan da açılır.', span: '' },
-  { Icon: Palette, title: 'Sana göre görünüm', desc: 'Grafen ve Fildişi başta olmak üzere 11 tema, 30+ vurgu rengi ve üç vakit düzeni.', span: 'md:col-span-2' },
+  { Icon: Palette, title: 'Kişiselleştirme', desc: 'Vakit düzeni, ana sayfa kartları, yazı boyutu ve okuma tercihleri; görünümü ihtiyacına göre ayarla.', span: 'md:col-span-2' },
   { Icon: Heart, title: 'Herkes için', desc: 'Büyük yazı, basit mod, yüksek kontrast ve azaltılmış animasyon seçenekleri.', span: '' },
   { Icon: Github, title: 'Açık & güvenilir', desc: 'Kaynak kod, sürüm notları ve gizlilik politikası GitHub’da herkese açık.', span: '' },
 ];
@@ -144,8 +144,8 @@ export const FAQS = [
     a: 'Yalnızca namaz vakitlerini bulunduğun yere göre hesaplamak için kullanılır. Konum verisi başka bir yere gönderilmez.',
   },
   {
-    q: 'Android ve iOS var mı?',
-    a: 'Evet. Uygulama Expo SDK 58 ile Android ve iOS için geliştirilmiştir; bu sayfadaki Play Store bağlantısı Android sürümünü açar.',
+    q: 'iOS sürümü var mı?',
+    a: 'Şu anda Hilal Android için yayında. iOS sürümü planlama aşamasındadır; hazır olduğunda buradan ve GitHub Releases sayfasından duyurulacak.',
   },
 ];
 

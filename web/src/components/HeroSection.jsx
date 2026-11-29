@@ -109,8 +109,8 @@ export default function HeroSection() {
           <div className="mt-8 grid max-w-[470px] grid-cols-4 gap-2">
             {[
               { value: '5', label: 'vakit', count: 5 },
-              { value: '11', label: 'tema', count: 11 },
-              { value: '30+', label: 'renk', count: 30, suffix: '+' },
+              { value: '67', label: 'özellik', count: 67 },
+              { value: '9', label: 'kategori', count: 9 },
               { value: '0', label: 'reklam', count: 0 },
             ].map((item) => (
               <div key={item.label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3 text-center">
@@ -149,16 +149,16 @@ export default function HeroSection() {
             <p className="text-[10px] text-[var(--text-muted)]">Kerahat uyarısı dahil</p>
           </div>
           <div className="absolute -right-3 bottom-24 hidden rounded-2xl border border-[var(--border)] bg-[var(--glass)] px-3 py-2 backdrop-blur-xl md:block">
-            <p className="text-[11px] font-bold text-[var(--text)]">Grafen tema</p>
-            <p className="text-[10px] text-[var(--text-muted)]">Türbe Yeşili vurgu</p>
+            <p className="text-[11px] font-bold text-[var(--text)]">Çevrimdışı hazır</p>
+            <p className="text-[10px] text-[var(--text-muted)]">Kur’an cihazında</p>
           </div>
         </div>
       </div>
 
       <div className="hero-ticker" aria-hidden="true">
         <div className="hero-ticker-track">
-          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 11 Tema ✦ Reklamsız ✦</span>
-          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 11 Tema ✦ Reklamsız ✦</span>
+          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 67 Özellik ✦ Reklamsız ✦</span>
+          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 67 Özellik ✦ Reklamsız ✦</span>
         </div>
       </div>
 

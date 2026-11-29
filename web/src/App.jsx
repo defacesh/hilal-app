@@ -77,14 +77,14 @@ export default function App() {
   return (
     <div className="relative min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <div className="ambient-layer" aria-hidden="true" />
-      <Navbar theme={theme} onThemeChange={setTheme} />
+      <Navbar />
       <main className="relative z-10">
         <HeroSection />
         <StoryRevealSection />
         <PinnedAppStage />
         <HorizontalFeatures />
         <FeatureCatalog />
-        <BentoAndFooter />
+        <BentoAndFooter theme={theme} onThemeChange={setTheme} />
       </main>
     </div>
   );
