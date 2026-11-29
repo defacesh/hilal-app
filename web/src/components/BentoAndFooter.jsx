@@ -38,7 +38,7 @@ export default function BentoAndFooter() {
   }, []);
 
   return (
-    <section id="indirme" ref={rootRef} className="relative border-t border-[var(--border)] bg-[var(--surface)] py-24 md:py-32">
+    <section id="indirme" ref={rootRef} className="relative border-t border-[var(--border)] bg-[var(--surface)] pt-24 md:pt-32">
       <div className="mx-auto w-full max-w-[1180px] px-5 md:px-8">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--primary)]">Neden Hilal?</p>
         <h2 className="mt-3 max-w-[760px] text-[clamp(2rem,4.2vw,3.2rem)] font-black leading-tight tracking-[-0.04em] text-[var(--text)]">
