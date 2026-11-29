@@ -290,6 +290,92 @@ body {
   will-change: opacity, transform;
 }
 
+/* Hero atmosferi */
+@keyframes heroTicker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes orbitSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--glow); }
+  50% { box-shadow: 0 0 0 7px transparent; }
+}
+
+.hero-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  border-radius: 50%;
+  border: 1px dashed var(--primary);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hero-orbit-one {
+  width: 370px;
+  height: 370px;
+  opacity: 0.22;
+  animation: orbitSpin 28s linear infinite;
+}
+
+.hero-orbit-two {
+  width: 470px;
+  height: 470px;
+  opacity: 0.12;
+  animation: orbitSpin 40s linear infinite reverse;
+}
+
+.hero-orbit-three {
+  width: 570px;
+  height: 570px;
+  opacity: 0.07;
+  border-style: solid;
+}
+
+.hero-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: livePulse 2.4s ease-out infinite;
+}
+
+.hero-ticker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  overflow: hidden;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.hero-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: heroTicker 34s linear infinite;
+}
+
+.hero-ticker-track span {
+  padding-right: 22px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

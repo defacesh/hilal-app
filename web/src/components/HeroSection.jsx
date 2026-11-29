@@ -43,6 +43,28 @@ export default function HeroSection() {
       return () => ctx.revert();
     });
 
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.utils.toArray('[data-count]').forEach((el) => {
+          const target = Number(el.dataset.count || 0);
+          const suffix = el.dataset.suffix || '';
+          const counter = { value: 0 };
+
+          gsap.to(counter, {
+            value: target,
+            duration: 1.2,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: el, start: 'top 92%' },
+            onUpdate: () => {
+              el.textContent = Math.round(counter.value) + suffix;
+            },
+          });
+        });
+      }, rootRef);
+
+      return () => ctx.revert();
+    });
+
     return () => mm.revert();
   }, []);
 
@@ -61,7 +83,7 @@ export default function HeroSection() {
             Açık kaynak · Reklamsız · Gizlilik odaklı
           </span>
 
-          <h1 className="mt-6 text-[clamp(2.6rem,6vw,4.6rem)] font-black leading-[1.06] tracking-[-0.05em]">
+          <h1 className="mt-6 text-[clamp(2.8rem,6.6vw,5.4rem)] font-black leading-[1.04] tracking-[-0.055em]">
             İbadetiniz,
             <br />
             <span className="hilal-gradient-text">her an yanınızda.</span>
@@ -86,20 +108,37 @@ export default function HeroSection() {
 
           <div className="mt-8 grid max-w-[470px] grid-cols-4 gap-2">
             {[
-              ['5', 'vakit'],
-              ['11', 'tema'],
-              ['30+', 'renk'],
-              ['0', 'reklam'],
-            ].map(([value, label]) => (
-              <div key={label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3 text-center">
-                <p className="text-xl font-black leading-none text-[var(--primary)]">{value}</p>
-                <p className="mt-1 text-[10px] font-semibold text-[var(--text-muted)]">{label}</p>
+              { value: '5', label: 'vakit', count: 5 },
+              { value: '11', label: 'tema', count: 11 },
+              { value: '30+', label: 'renk', count: 30, suffix: '+' },
+              { value: '0', label: 'reklam', count: 0 },
+            ].map((item) => (
+              <div key={item.label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3 text-center">
+                <p
+                  className="text-xl font-black leading-none text-[var(--primary)]"
+                  data-count={item.count}
+                  data-suffix={item.suffix || ''}
+                >
+                  {item.value}
+                </p>
+                <p className="mt-1 text-[10px] font-semibold text-[var(--text-muted)]">{item.label}</p>
               </div>
             ))}
           </div>
         </div>
 
         <div className="hero-phone-wrap relative flex justify-center">
+          <span className="hero-orbit hero-orbit-one" aria-hidden="true" />
+          <span className="hero-orbit hero-orbit-two" aria-hidden="true" />
+          <span className="hero-orbit hero-orbit-three" aria-hidden="true" />
+
+          <div className="absolute -top-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--primary)]/40 bg-[var(--glass)] px-3 py-1.5 backdrop-blur-xl">
+            <span className="hero-live-dot" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
+              Gerçek ekran · Darıca
+            </span>
+          </div>
+
           <PhoneMockup
             image="/assets/screenshots/home.jpeg"
             alt="Hilal ana sayfa ekranı: Darıca için namaz vakitleri ve sıradaki namaz kartı"
@@ -116,7 +155,14 @@ export default function HeroSection() {
         </div>
       </div>
 
-      <a href="#hakkinda" className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 text-[var(--text-muted)]" aria-label="Sonraki bölüme kaydır">
+      <div className="hero-ticker" aria-hidden="true">
+        <div className="hero-ticker-track">
+          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 11 Tema ✦ Reklamsız ✦</span>
+          <span>Namaz Vakitleri ✦ Kerahat Uyarıları ✦ Kıble Pusulası ✦ Kur’an ✦ Dualar ✦ Zikirmatik ✦ Ramazan ✦ Zekât ✦ 11 Tema ✦ Reklamsız ✦</span>
+        </div>
+      </div>
+
+      <a href="#hakkinda" className="absolute bottom-24 left-1/2 z-10 -translate-x-1/2 text-[var(--text-muted)]" aria-label="Sonraki bölüme kaydır">
         <ArrowDown className="h-5 w-5 animate-bounce" />
       </a>
     </section>

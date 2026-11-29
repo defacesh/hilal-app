@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { BENTO, DOWNLOADS, FAQS, LINKS } from '../data.js';
 
@@ -119,22 +119,76 @@ export default function BentoAndFooter() {
         </div>
       </div>
 
-      <footer className="mt-20 border-t border-[var(--border)] pt-8">
-        <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-5 md:flex-row md:items-center md:justify-between md:px-8">
-          <div className="flex items-center gap-3">
-            <img src="/assets/icon.png" alt="" className="h-9 w-9 rounded-xl border border-[var(--border)] object-contain" />
+      <footer className="relative mt-24 overflow-hidden border-t border-[var(--border)] pt-14">
+        <div className="pointer-events-none absolute -bottom-24 left-1/2 h-64 w-[780px] -translate-x-1/2 rounded-full bg-[var(--glow)] blur-[110px]" aria-hidden="true" />
+
+        <div className="relative mx-auto w-full max-w-[1180px] px-5 md:px-8">
+          <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="flex items-center gap-3">
+                <img src="/assets/icon.png" alt="" className="h-11 w-11 rounded-2xl border border-[var(--border)] object-contain" />
+                <div>
+                  <p className="text-base font-black tracking-tight text-[var(--text)]">Hilal</p>
+                  <p className="text-xs text-[var(--text-muted)]">Namaz vakitleri · Kur’an · Dua · Kıble</p>
+                </div>
+              </div>
+              <p className="mt-6 max-w-[620px] text-[clamp(1.5rem,3.2vw,2.4rem)] font-black leading-tight tracking-[-0.04em] text-[var(--text)]">
+                İbadetini kolaylaştır.<br />
+                <span className="text-[var(--primary)]">Verini cihazında tut.</span>
+              </p>
+            </div>
+
+            <a
+              href="#ust"
+              className="hilal-ghost group inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-bold transition-transform hover:-translate-y-1"
+            >
+              Yukarı dön
+              <ArrowUp className="h-4 w-4 transition-transform group-hover:-translate-y-1" />
+            </a>
+          </div>
+
+          <div className="mt-12 grid gap-8 border-t border-[var(--border)] pt-8 md:grid-cols-4">
             <div>
               <p className="text-sm font-extrabold text-[var(--text)]">Hilal</p>
-              <p className="text-xs text-[var(--text-muted)]">İslami Yaşam ve Namaz Vakitleri</p>
+              <p className="mt-2 max-w-[240px] text-xs leading-relaxed text-[var(--text-muted)]">
+                Reklamsız, hesapsız ve gizlilik odaklı İslami yaşam uygulaması. Açık kaynak olarak geliştirilir.
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Ürün</p>
+              <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
+                <a href="#ust" className="hover:text-[var(--primary)]">Ana Sayfa</a>
+                <a href="#tum-ozellikler" className="hover:text-[var(--primary)]">Tüm Özellikler</a>
+                <a href="#ozellikler" className="hover:text-[var(--primary)]">Vitrin & Ekranlar</a>
+                <a href="#indirme" className="hover:text-[var(--primary)]">İndirme</a>
+              </nav>
+            </div>
+
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Kaynaklar</p>
+              <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
+                <a href={LINKS.repo} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">GitHub</a>
+                <a href={LINKS.releases} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Releases</a>
+                <a href={LINKS.privacy} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Gizlilik Politikası</a>
+                <a href={LINKS.play} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Play Store</a>
+              </nav>
+            </div>
+
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">Topluluk</p>
+              <nav className="flex flex-col gap-2 text-sm text-[var(--text-dim)]">
+                <a href={`${LINKS.repo}/issues`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Geri Bildirim</a>
+                <a href={`${LINKS.repo}/blob/main/README.md`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Kaynak Kodu</a>
+                <a href={`${LINKS.repo}/blob/main/PRIVACY.md`} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Veri Politikası</a>
+              </nav>
             </div>
           </div>
-          <nav className="flex flex-wrap gap-5 text-xs font-semibold text-[var(--text-dim)]">
-            <a href={LINKS.repo} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">GitHub</a>
-            <a href={LINKS.releases} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Releases</a>
-            <a href={LINKS.privacy} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Gizlilik</a>
-            <a href={LINKS.play} target="_blank" rel="noreferrer" className="hover:text-[var(--primary)]">Play Store</a>
-          </nav>
-          <p className="text-xs text-[var(--text-muted)]">© 2026 Hilal · Açık kaynak & reklamsız.</p>
+
+          <div className="mt-10 flex flex-col gap-2 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
+            <p>© 2026 Hilal · MIT Lisansı · v1.0.1</p>
+            <p>Reklamsız · Hesapsız · Yerel veri · Açık kaynak</p>
+          </div>
         </div>
       </footer>
     </section>
