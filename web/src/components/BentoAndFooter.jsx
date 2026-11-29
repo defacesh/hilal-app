@@ -82,7 +82,7 @@ export default function BentoAndFooter() {
             Hilal'i hemen<br />kullanmaya başlayın
           </h2>
           <p className="mx-auto mt-4 max-w-[620px] text-sm text-[var(--text-dim)] md:text-base">
-            Google Play'den indir, konumunu seç, vakitler hazır olsun. Yeni sürümler otomatik gelir;
+            Google Play’den indir, konumunu seç, vakitler hazır olsun. Yeni sürümler otomatik gelir;
             APK yalnızca Play Store erişimi olmayan cihazlar için bir alternatiftir.
           </p>
 

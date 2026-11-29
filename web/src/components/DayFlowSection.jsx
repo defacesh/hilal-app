@@ -49,7 +49,7 @@ export default function DayFlowSection() {
           Bir gün Hilal ile
         </p>
         <h2 className="mt-3 max-w-[760px] text-[clamp(2rem,4.2vw,3.2rem)] font-black leading-tight tracking-[-0.04em] text-[var(--text)]">
-          Sabahdan yatsıya<br />tek bir ekran, tek bir ritim.
+          Sabahtan yatsıya<br />tek bir ekran, tek bir ritim.
         </h2>
         <p className="mt-4 max-w-[700px] text-sm leading-relaxed text-[var(--text-dim)] md:text-base">
           Hangi vaktin geçtiğini, hangisinin sıradaki olduğunu ve hatırlatmanın nasıl geldiğini

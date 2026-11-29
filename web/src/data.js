@@ -34,7 +34,7 @@ export const STORY_LINES = [
   'Namaz vakitlerini Diyanet verileriyle, tek bakışta takip et.',
   'Vakti kaçırma: hatırlatmalar ve kerahat uyarıları seni yakalar.',
   'Kıble yönünü sensörlerle bul, mesafeyi ve hedef açıyı gör.',
-  "Kur'an, dua ve zikri reklamsız bir alanda yanında taşı.",
+  "Kur’an, dua ve zikri reklamsız bir alanda yanında taşı.",
   'Verilerin cihazında kalsın; kodunu herkes inceleyebilsin.',
 ];
 
@@ -55,7 +55,7 @@ export const STAGES = [
     image: '/assets/screenshots/tools.jpeg',
     label: 'İslami Araçlar',
     title: 'Aradığın araç ilk ekranda',
-    text: 'Kur’an’ı açmak, kıbleye yönelmek veya zikirmatiği başlatmak için menülerde gezmen gerekmez. Öne çıkanlar bölümünde bu üçü; hemen altında Dualar, Dini Takvim, Esmaül Hüsna ve Dini Sözlük seni bekler.',
+    text: 'Kur’an’ı açmak, kıbleye yönelmek veya Zikirmatik’i başlatmak için menülerde gezmen gerekmez. Öne çıkanlar bölümünde bu üçü; hemen altında Dualar, Dini Takvim, Esmaül Hüsna ve Dini Sözlük seni bekler.',
     proof: 'Gerçek ekranda: Öne çıkanlar + 4 ibadet kategorisi',
     bullets: ['Kur’an & Kıble', 'Zikirmatik', 'Takvim & sözlük'],
     Icon: Grid2X2,
@@ -147,7 +147,7 @@ export const FAQS = [
     a: 'Kur’an metni ve son kaydedilen namaz vakitleri cihazında kalır. Güncel vakitleri almak için internet yeterlidir; bağlantı yoksa kayıtlı veriler gösterilir.',
   },
   {
-    q: 'Konum izmi neden gerekiyor?',
+    q: 'Konum izni neden gerekiyor?',
     a: 'Yalnızca namaz vakitlerini bulunduğun yere göre hesaplamak için kullanılır. Konum verisi başka bir yere gönderilmez.',
   },
   {
@@ -262,7 +262,7 @@ export const FEATURE_GROUPS = [
     title: 'Erişilebilirlik',
     Icon: Eye,
     items: [
-      'Kolay kullanım yazı boyutu presetleri',
+      'Kolay kullanım yazı boyutu hazır ayarları',
       'Kur’an, dua ve tesbihat için okuma yazısı boyutu',
       'Yüksek kontrast modu',
       'OpenDyslexic okuma dostu yazı tipi',
