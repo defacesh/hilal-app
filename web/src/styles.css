@@ -157,40 +157,121 @@ body {
     radial-gradient(620px 420px at 50% 105%, rgba(5, 150, 105, 0.06), transparent 70%);
 }
 
-/* Telefon maketi */
+/* Telefon maketi — metal kasa, gerçek ekran, cam yansıması */
 .phone-shell {
   position: relative;
   aspect-ratio: 9 / 19;
-  border-radius: 34px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow), 0 0 0 1px var(--glow);
-  padding: 7px;
+  border-radius: 38px;
+  padding: 8px;
+  background: linear-gradient(145deg, #3b414c 0%, #151821 42%, #0b0d12 70%, #2b303a 100%);
+  box-shadow:
+    0 42px 90px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 70px var(--glow);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.phone-shell::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 6;
+  border-radius: 37px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+.phone-shell::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 39px;
+  background: linear-gradient(120deg, var(--primary), transparent 35%, transparent 65%, var(--primary));
+  opacity: 0.35;
+  filter: blur(7px);
+}
+
+.phone-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  border-radius: 30px;
+  background: #0f1115;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.9);
 }
 
-.phone-notch {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 5;
-  width: 74px;
-  height: 16px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.75);
+.phone-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  user-select: none;
 }
 
-.phone-home-indicator {
+.phone-glass {
   position: absolute;
-  bottom: 11px;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 22%,
+    transparent 42%,
+    transparent 68%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+}
+
+.phone-camera {
+  position: absolute;
+  top: 3px;
   left: 50%;
-  z-index: 5;
-  width: 86px;
-  height: 4px;
+  z-index: 7;
+  width: 6px;
+  height: 6px;
   transform: translateX(-50%);
+  border-radius: 50%;
+  background: #05070a;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 0 2px rgba(96, 165, 250, 0.55);
+  pointer-events: none;
+}
+
+.phone-speaker {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 10px);
+  z-index: 7;
+  width: 22px;
+  height: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
+  background: #07090d;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+.phone-side {
+  position: absolute;
+  right: -3px;
+  z-index: 5;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #454b57, #12151c);
+  pointer-events: none;
+}
+
+.phone-side-power {
+  top: 24%;
+  height: 42px;
+}
+
+.phone-side-volume {
+  top: 15%;
+  height: 28px;
 }
 
 /* Yatay vitrin kartı */
