@@ -18,23 +18,27 @@ export default function PhoneMockup({
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     const ctx = gsap.context(() => {
-      gsap.set(el, { transformPerspective: 1000, transformOrigin: 'center center' });
+      gsap.set(el, { transformPerspective: 700, transformOrigin: 'center center' });
     }, shellRef);
 
-    const rotateX = gsap.quickTo(el, 'rotationX', { duration: 0.5, ease: 'power2.out' });
-    const rotateY = gsap.quickTo(el, 'rotationY', { duration: 0.5, ease: 'power2.out' });
+    const rotateX = gsap.quickTo(el, 'rotationX', { duration: 0.45, ease: 'power2.out' });
+    const rotateY = gsap.quickTo(el, 'rotationY', { duration: 0.45, ease: 'power2.out' });
 
     const onMove = (event) => {
       const rect = el.getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width - 0.5;
       const py = (event.clientY - rect.top) / rect.height - 0.5;
-      rotateX(-py * 5);
-      rotateY(px * 6);
+      rotateX(-py * 14);
+      rotateY(px * 16);
+      el.style.setProperty('--mx', `${(px + 0.5) * 100}%`);
+      el.style.setProperty('--my', `${(py + 0.5) * 100}%`);
     };
 
     const onLeave = () => {
       rotateX(0);
       rotateY(0);
+      el.style.setProperty('--mx', '50%');
+      el.style.setProperty('--my', '12%');
     };
 
     el.addEventListener('pointermove', onMove);
@@ -44,12 +48,15 @@ export default function PhoneMockup({
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
       ctx.revert();
+      el.style.removeProperty('--mx');
+      el.style.removeProperty('--my');
       gsap.set(el, { clearProps: 'rotationX,rotationY,transformPerspective' });
     };
   }, []);
 
   return (
     <div ref={shellRef} className={`phone-shell mx-auto w-full max-w-[340px] ${className}`}>
+      <span className="phone-depth" aria-hidden="true" />
       <span className="phone-speaker" aria-hidden="true" />
       <span className="phone-side phone-side-power" aria-hidden="true" />
       <span className="phone-side phone-side-volume" aria-hidden="true" />

@@ -165,9 +165,13 @@ body {
   padding: 6px;
   background: linear-gradient(145deg, #3b414c 0%, #151821 42%, #0b0d12 70%, #2b303a 100%);
   box-shadow:
-    0 42px 90px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 0 70px var(--glow);
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    0 30px 70px rgba(0, 0, 0, 0.62),
+    0 58px 120px rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.7),
+    0 0 80px var(--glow);
   transform-style: preserve-3d;
   will-change: transform;
 }
@@ -193,6 +197,18 @@ body {
   filter: blur(7px);
 }
 
+.phone-depth {
+  position: absolute;
+  inset: 4px;
+  z-index: -2;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #0b0d12 0%, #20242d 60%, #0a0c10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transform: translate3d(2px, 12px, -22px);
+  box-shadow: 0 26px 54px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
 .phone-screen {
   position: relative;
   width: 100%;
@@ -202,6 +218,7 @@ body {
   border-radius: 19px;
   background: #0f1115;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.9);
+  transform: translateZ(4px);
 }
 
 .phone-statusbar {
@@ -218,6 +235,7 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: linear-gradient(180deg, rgba(15, 17, 21, 0.96), rgba(15, 17, 21, 0.7));
   color: #f4f4f5;
+  transform: translateZ(7px);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -263,14 +281,22 @@ body {
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  background: linear-gradient(
-    118deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.03) 22%,
-    transparent 42%,
-    transparent 68%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
+  transform: translateZ(6px);
+  background:
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 12%),
+      rgba(255, 255, 255, 0.16),
+      transparent 46%
+    ),
+    linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0.02) 22%,
+      transparent 42%,
+      transparent 68%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+  transition: background 0.2s linear;
 }
 
 .phone-speaker {
@@ -283,6 +309,7 @@ body {
   border-radius: 999px;
   background: #07090d;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  transform: translateZ(5px);
   pointer-events: none;
 }
 
@@ -293,6 +320,7 @@ body {
   width: 3px;
   border-radius: 2px;
   background: linear-gradient(180deg, #454b57, #12151c);
+  transform: translateZ(5px);
   pointer-events: none;
 }
 
