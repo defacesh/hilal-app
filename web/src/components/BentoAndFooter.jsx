@@ -125,6 +125,9 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
           <p className="mt-5 text-[11px] text-[var(--text-muted)]">
             Play Store sürümünü öneriyoruz. APK dosyasını yalnızca resmî GitHub Releases sayfasından indirin.
           </p>
+          <p className="mt-2 text-[11px] font-bold text-[var(--primary)]">
+            Allah rızası için geliştirildi.
+          </p>
         </div>
       </div>
 
@@ -160,7 +163,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
             <div>
               <p className="text-sm font-extrabold text-[var(--text)]">Hilal</p>
               <p className="mt-2 max-w-[240px] text-xs leading-relaxed text-[var(--text-muted)]">
-                Reklamsız, hesapsız ve gizlilik odaklı İslami yaşam uygulaması. Açık kaynak olarak geliştirilir.
+                Allah rızası için geliştirildi. Reklamsız, hesapsız ve gizlilik odaklı İslami yaşam uygulaması.
               </p>
             </div>
 
