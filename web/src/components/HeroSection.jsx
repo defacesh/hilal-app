@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowDown, Download, Github, Play, Sparkles } from 'lucide-react';
+import { ArrowDown, Github, Play, Sparkles } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 import { LINKS } from '../data.js';
 import PhoneMockup from './PhoneMockup.jsx';
+import HeroProofStrip from './HeroProofStrip.jsx';
 
 export default function HeroSection() {
   const rootRef = useRef(null);
@@ -43,28 +44,6 @@ export default function HeroSection() {
       return () => ctx.revert();
     });
 
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const ctx = gsap.context(() => {
-        gsap.utils.toArray('[data-count]').forEach((el) => {
-          const target = Number(el.dataset.count || 0);
-          const suffix = el.dataset.suffix || '';
-          const counter = { value: 0 };
-
-          gsap.to(counter, {
-            value: target,
-            duration: 1.2,
-            ease: 'power2.out',
-            scrollTrigger: { trigger: el, start: 'top 92%' },
-            onUpdate: () => {
-              el.textContent = Math.round(counter.value) + suffix;
-            },
-          });
-        });
-      }, rootRef);
-
-      return () => ctx.revert();
-    });
-
     return () => mm.revert();
   }, []);
 
@@ -95,36 +74,15 @@ export default function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href={LINKS.play} target="_blank" rel="noreferrer" className="hilal-primary inline-flex h-12 items-center gap-2 rounded-2xl px-5 text-sm font-bold transition-transform hover:-translate-y-0.5">
-              <Play className="h-4 w-4 fill-white" /> Google Play
-            </a>
-            <a href={LINKS.apk} target="_blank" rel="noreferrer" className="hilal-ghost inline-flex h-12 items-center gap-2 rounded-2xl px-5 text-sm font-bold transition-transform hover:-translate-y-0.5">
-              <Download className="h-4 w-4 text-[var(--primary)]" /> APK indir
+            <a href={LINKS.play} target="_blank" rel="noreferrer" className="hilal-primary inline-flex h-12 items-center gap-2 rounded-2xl px-6 text-sm font-bold transition-transform hover:-translate-y-0.5">
+              <Play className="h-4 w-4 fill-white" /> Google Play'den indir
             </a>
             <a href={LINKS.repo} target="_blank" rel="noreferrer" className="hilal-ghost inline-flex h-12 items-center gap-2 rounded-2xl px-5 text-sm font-bold transition-transform hover:-translate-y-0.5">
               <Github className="h-4 w-4" /> GitHub'da incele
             </a>
           </div>
 
-          <div className="mt-8 grid max-w-[470px] grid-cols-4 gap-2">
-            {[
-              { value: '5', label: 'vakit', count: 5 },
-              { value: '67', label: 'özellik', count: 67 },
-              { value: '9', label: 'kategori', count: 9 },
-              { value: '0', label: 'reklam', count: 0 },
-            ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3 text-center">
-                <p
-                  className="text-xl font-black leading-none text-[var(--primary)]"
-                  data-count={item.count}
-                  data-suffix={item.suffix || ''}
-                >
-                  {item.value}
-                </p>
-                <p className="mt-1 text-[10px] font-semibold text-[var(--text-muted)]">{item.label}</p>
-              </div>
-            ))}
-          </div>
+          <HeroProofStrip />
         </div>
 
         <div className="hero-phone-wrap relative flex justify-center">

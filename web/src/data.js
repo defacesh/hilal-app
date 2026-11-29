@@ -284,7 +284,7 @@ export const FEATURE_GROUPS = [
 ];
 
 export const DOWNLOADS = [
-  { Icon: Play, label: 'Google Play', desc: 'Otomatik güncellemeler', href: LINKS.play, primary: true },
-  { Icon: Github, label: 'GitHub APK', desc: 'İmzalı APK · v1.0.1', href: LINKS.apk, primary: false },
+  { Icon: Play, label: 'Google Play', desc: 'Önerilen · otomatik güncelleme', href: LINKS.play, primary: true },
   { Icon: Github, label: 'Kaynak Kod', desc: 'İncele, fork’la, katkıda bulun', href: LINKS.repo, primary: false },
+  { Icon: Github, label: 'APK (GitHub)', desc: 'Yalnızca gerekirse · v1.0.1', href: LINKS.apk, primary: false },
 ];

@@ -28,7 +28,7 @@ npm run preview
 ## Sahneler
 
 1. `Navbar.jsx` — şeffaftan buzlu cama geçen üst bar, kaydırma ilerlemesi ve indirme CTA'sı. Tema anahtarı yalnızca footer'da küçük bir kontrol olarak bulunur.
-2. `HeroSection.jsx` — 100vh açılış, canlı telefon maketi, scrub ile parallax geçiş.
+2. `HeroSection.jsx` + `HeroProofStrip.jsx` — 100vh açılış, canlı telefon maketi, gerçek vakit akışı şeridi ve scrub ile parallax geçiş.
 3. `StoryRevealSection.jsx` — kaydırmaya kilitli (`scrub: 0.5`) tipografik manifesto.
 4. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
 5. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
@@ -40,5 +40,6 @@ npm run preview
 - `gsap.matchMedia()` ile 768px üzeri pin/yatay akış; altında dikey dokunmatik akış.
 - Tüm animasyonlar `gsap.context()` ile temizlenir.
 - `prefers-reduced-motion: reduce` aktifse yoğun hareket sadeleştirilir.
+- Birincil indirme eylemi Google Play’dir; APK yalnızca alternatif olarak sunulur.
 - Tüm telefon vitrinleri `Screenshots/` klasöründen alınmış **gerçek uygulama ekranlarıdır**; üretilmiş mockup arayüz veya uydurma saat/konum verisi kullanılmaz.
 - Kart başlıkları yanındaki ekranla birebir eşleşir: Ana Sayfa, Araçlar, Kur'an, Dualar, Kıble.

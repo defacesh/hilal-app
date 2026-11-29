@@ -28,8 +28,8 @@ export default function PhoneMockup({
       const rect = el.getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width - 0.5;
       const py = (event.clientY - rect.top) / rect.height - 0.5;
-      rotateX(-py * 8);
-      rotateY(px * 10);
+      rotateX(-py * 5);
+      rotateY(px * 6);
     };
 
     const onLeave = () => {

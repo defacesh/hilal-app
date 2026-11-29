@@ -76,8 +76,8 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
             Hilal'i hemen<br />kullanmaya başlayın
           </h2>
           <p className="mx-auto mt-4 max-w-[620px] text-sm text-[var(--text-dim)] md:text-base">
-            Ücretsiz indir, konumunu seç, vakitler hazır olsun. Reklam yok, abonelik yok, gereksiz izin yok.
-            Kodunu istersen GitHub'da incele; verilerin cihazında kalsın.
+            Google Play'den indir, konumunu seç, vakitler hazır olsun. Yeni sürümler otomatik gelir;
+            APK yalnızca Play Store erişimi olmayan cihazlar için bir alternatiftir.
           </p>
 
           <div className="mx-auto mt-6 grid max-w-[640px] gap-2 text-left md:grid-cols-3">
@@ -116,6 +116,9 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
               </a>
             ))}
           </div>
+          <p className="mt-5 text-[11px] text-[var(--text-muted)]">
+            Play Store sürümünü öneriyoruz. APK dosyasını yalnızca resmî GitHub Releases sayfasından indirin.
+          </p>
         </div>
       </div>
 
