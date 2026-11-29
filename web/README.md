@@ -34,8 +34,9 @@ npm run preview
 5. `PinnedAppStage.jsx` — sabitlenen telefon + 4 adımlı hikaye, aktif adıma göre canlı arayüz değişimi.
 6. `HorizontalFeatures.jsx` — dikey kaydırmayla yatay akan 4 vitrin kartı.
 7. `FeatureCatalog.jsx` — uygulamanın gerçek modüllerinden derlenen 9 kategori / 67 özellik; aranabilir tam liste ve toplu aç/kapat.
-8. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, SSS, indirme finali ve footer.
-9. `AccordionItem.jsx` — katalog ve SSS için ortak, erişilebilir (`aria-expanded` / `aria-controls`) ve yumuşak açılan akordiyon satırı.
+8. `DeveloperSection.jsx` — gerçek geliştirici bilgileriyle “Hilal’i geliştiren” bölümü.
+9. `BentoAndFooter.jsx` — stagger ile açılan bento ızgarası, SSS, indirme finali ve footer.
+10. `AccordionItem.jsx` — katalog ve SSS için ortak, erişilebilir (`aria-expanded` / `aria-controls`) ve yumuşak açılan akordiyon satırı.
 
 ## Responsive & erişilebilirlik
 

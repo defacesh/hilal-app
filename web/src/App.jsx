@@ -8,6 +8,7 @@ import DayFlowSection from './components/DayFlowSection.jsx';
 import PinnedAppStage from './components/PinnedAppStage.jsx';
 import HorizontalFeatures from './components/HorizontalFeatures.jsx';
 import FeatureCatalog from './components/FeatureCatalog.jsx';
+import DeveloperSection from './components/DeveloperSection.jsx';
 import BentoAndFooter from './components/BentoAndFooter.jsx';
 
 function getInitialTheme() {
@@ -86,6 +87,7 @@ export default function App() {
         <PinnedAppStage />
         <HorizontalFeatures />
         <FeatureCatalog />
+        <DeveloperSection />
         <BentoAndFooter theme={theme} onThemeChange={setTheme} />
       </main>
     </div>

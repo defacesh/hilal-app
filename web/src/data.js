@@ -23,6 +23,13 @@ export const LINKS = {
   privacy: 'https://github.com/defacesh/hilal-app/blob/main/PRIVACY.md',
 };
 
+export const DEVELOPER = {
+  name: 'Hasan Hüseyin KARAKAYA',
+  handle: '@defacesh',
+  profile: 'https://github.com/defacesh',
+  email: 'krkyhsn@proton.me',
+};
+
 export const STORY_LINES = [
   'Namaz vakitlerini Diyanet verileriyle, tek bakışta takip et.',
   'Vakti kaçırma: hatırlatmalar ve kerahat uyarıları seni yakalar.',

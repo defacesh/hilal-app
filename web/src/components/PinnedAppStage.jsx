@@ -96,7 +96,7 @@ export default function PinnedAppStage() {
           <PhoneMockup
             image={current.image}
             alt={`${current.label} ekran görüntüsü`}
-            className="w-[270px] md:w-[300px]"
+            className="w-[280px] md:w-[330px]"
           />
           <p className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-[var(--text-muted)]">
             {current.label} · gerçek ekran

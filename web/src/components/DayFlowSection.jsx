@@ -2,44 +2,20 @@ import React, { useEffect, useRef } from 'react';
 import { Bell, Check, CloudSun, Moon, Sun, Sunset } from 'lucide-react';
 import { gsap } from '../lib/gsap.js';
 
-// Ana ekran görüntüsündeki gerçek değerler.
+// Gerçek ana ekrandaki vakit durumları; saat değerleri bilinçli olarak gösterilmiyor.
 const FLOW = [
-  {
-    id: 'imsak',
-    name: 'İmsak',
-    time: '06:16',
-    note: 'Yarın · gün başlarken',
-    Icon: Moon,
-  },
-  {
-    id: 'dhuhr',
-    name: 'Öğle',
-    time: '12:52',
-    note: 'Zeval kerahatı sonrası',
-    Icon: Sun,
-  },
-  {
-    id: 'asr',
-    name: 'İkindi',
-    time: '15:27',
-    note: 'Günlük ilerleme 3 / 5',
-    Icon: CloudSun,
-  },
+  { id: 'imsak', name: 'İmsak', status: 'Yarın', note: 'Gün başlarken', Icon: Moon },
+  { id: 'dhuhr', name: 'Öğle', status: 'Geçti', note: 'Zeval kerahatı sonrası', Icon: Sun },
+  { id: 'asr', name: 'İkindi', status: 'Geçti', note: 'Günlük ilerleme 3 / 5', Icon: CloudSun },
   {
     id: 'maghrib',
     name: 'Akşam',
-    time: '17:51',
-    note: 'Sıradaki vakit · 15 dk önce hatırlatma',
+    status: 'Sıradaki',
+    note: '15 dk önce hatırlatma',
     Icon: Sunset,
     active: true,
   },
-  {
-    id: 'isha',
-    name: 'Yatsı',
-    time: '19:14',
-    note: 'Günü tamamlayın',
-    Icon: Moon,
-  },
+  { id: 'isha', name: 'Yatsı', status: 'Sonraki', note: 'Günü tamamlayın', Icon: Moon },
 ];
 
 export default function DayFlowSection() {
@@ -76,8 +52,8 @@ export default function DayFlowSection() {
           Sabahdan yatsıya<br />tek bir ekran, tek bir ritim.
         </h2>
         <p className="mt-4 max-w-[700px] text-sm leading-relaxed text-[var(--text-dim)] md:text-base">
-          Aşağıdaki değerler uygulamanın gerçek ana ekranından alınmıştır. Hangi vaktin geçtiğini,
-          hangisinin kaldığını ve hatırlatmanın ne zaman geleceğini bir bakışta görürsün.
+          Hangi vaktin geçtiğini, hangisinin sıradaki olduğunu ve hatırlatmanın nasıl geldiğini
+          tek bir akışta görürsün.
         </p>
 
         <div className="flow-list relative mt-12">
@@ -93,7 +69,7 @@ export default function DayFlowSection() {
                       : 'border-[var(--border)] bg-[var(--bg)] text-[var(--primary)]'
                   }`}
                 >
-                  {index < 3 ? (
+                  {index < 2 ? (
                     <Check className="h-3 w-3" strokeWidth={3} />
                   ) : (
                     <item.Icon className="h-3.5 w-3.5" />
@@ -104,8 +80,8 @@ export default function DayFlowSection() {
                   <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                     {item.name}
                   </p>
-                  <p className={`mt-1 text-2xl font-black tracking-tight ${item.active ? 'text-[var(--primary)]' : 'text-[var(--text)]'}`}>
-                    {item.time}
+                  <p className={`mt-1 text-xl font-black tracking-tight ${item.active ? 'text-[var(--primary)]' : 'text-[var(--text)]'}`}>
+                    {item.status}
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-muted)]">{item.note}</p>
                 </div>

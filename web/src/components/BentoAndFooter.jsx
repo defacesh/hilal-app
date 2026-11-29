@@ -138,7 +138,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
           <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <img src="/assets/icon.png" alt="" className="h-11 w-11 rounded-2xl border border-[var(--border)] object-contain" />
+                <img src="/assets/icon.png" alt="" className="h-14 w-14 rounded-2xl border border-[var(--primary)]/40 bg-[var(--glow)] p-1.5 object-contain shadow-[0_0_24px_var(--glow)]" />
                 <div>
                   <p className="text-base font-black tracking-tight text-[var(--text)]">Hilal</p>
                   <p className="text-xs text-[var(--text-muted)]">Namaz vakitleri · Kur’an · Dua · Kıble</p>
@@ -173,6 +173,7 @@ export default function BentoAndFooter({ theme = 'grafen', onThemeChange }) {
                 <a href="#ust" className="hover:text-[var(--primary)]">Ana Sayfa</a>
                 <a href="#gun" className="hover:text-[var(--primary)]">Bir Gün</a>
                 <a href="#tum-ozellikler" className="hover:text-[var(--primary)]">Tüm Özellikler</a>
+                <a href="#gelistirici" className="hover:text-[var(--primary)]">Geliştirici</a>
                 <a href="#ozellikler" className="hover:text-[var(--primary)]">Vitrin & Ekranlar</a>
                 <a href="#indirme" className="hover:text-[var(--primary)]">İndirme</a>
               </nav>

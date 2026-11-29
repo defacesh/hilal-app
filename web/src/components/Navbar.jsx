@@ -56,8 +56,8 @@ export default function Navbar() {
 
       <nav className="mx-auto flex h-[68px] w-full max-w-[1180px] items-center justify-between gap-4 px-5 md:px-8">
         <a href="#ust" className="flex items-center gap-2.5" aria-label="Hilal ana sayfa">
-          <img src="/assets/icon.png" alt="" className="h-9 w-9 rounded-xl border border-[var(--border)] object-contain" />
-          <span className="text-lg font-extrabold tracking-tight text-[var(--text)]">Hilal</span>
+          <img src="/assets/icon.png" alt="" className="h-11 w-11 rounded-2xl border border-[var(--primary)]/40 bg-[var(--glow)] p-1 object-contain shadow-[0_0_20px_var(--glow)]" />
+          <span className="text-xl font-black tracking-tight text-[var(--text)]">Hilal</span>
         </a>
 
         <div className="hidden items-center gap-7 md:flex">

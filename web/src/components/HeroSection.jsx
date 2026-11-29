@@ -74,7 +74,7 @@ export default function HeroSection() {
       <div className="relative z-10 mx-auto grid w-full max-w-[1120px] grid-cols-1 items-center gap-16 px-5 md:grid-cols-[1.05fr_0.95fr] md:gap-20 md:px-8">
         <div className="hero-copy">
           <div className="hero-line flex items-center gap-3">
-            <span className="h-px w-8 bg-[var(--primary)]" />
+            <img src="/assets/icon.png" alt="" className="h-9 w-9 rounded-xl border border-[var(--primary)]/40 bg-[var(--glow)] p-1 object-contain" />
             <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--primary)]">
               Hilal · Namaz Vakitleri
             </span>
