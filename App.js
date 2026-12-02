@@ -357,9 +357,17 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     Font.loadAsync(ESSENTIAL_FONTS)
+      .then(() => {
+        if (alive) setEssentialFontsReady(true);
+        // Splash'i fontlar bittikçe hemen gizle (full hydration beklemeden)
+        SplashScreen.hideAsync().catch(() => {});
+      })
       .catch(() => {})
       .finally(() => {
-        if (alive) setEssentialFontsReady(true);
+        // Extra fontlar arka planda
+        if (alive) scheduleIdleWork(() => {
+          Font.loadAsync(EXTRA_FONTS).catch(() => {});
+        }, 1200);
       });
     return () => {
       alive = false;
@@ -410,12 +418,7 @@ export default function App() {
     };
   }, [ready, isFirstLaunch]);
 
-  /* ---------------- Splash Gizle ---------------- */
-  useEffect(() => {
-    if (ready) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [ready]);
+
 
   /* ---------------- Ek Fontlar & Arka Plan Ekran Isıtma ---------------- */
   useEffect(() => {
