@@ -834,12 +834,12 @@ const HeroPulse = memo(function HeroPulse({ color }) {
 const NextPrayerIcon = memo(function NextPrayerIcon({
   icon, approaching, theme, size, containerSize, highContrast,
 }) {
-  const [pulse] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
-
+  const [pulse, setPulse] = useState(reduce ? 0 : new Animated.Value(0));
+  // When reduceMotion is enabled, skip animation loop entirely
   useEffect(() => {
-    if (!approaching || reduce) {
-      pulse.setValue(0);
+    if (reduce || !approaching) {
+      setPulse(0);
       return;
     }
     const loop = Animated.loop(Animated.sequence([
