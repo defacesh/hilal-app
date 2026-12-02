@@ -340,6 +340,22 @@ function HydrationScreen({ theme }) {
    App Component
    ================================================================ */
 export default function App() {
+  // Set status bar background immediately on mount to match splash screen
+  // This prevents the navbar from showing through during launch
+  useEffect(() => {
+    setTimeout(() => {
+      try {
+        if (globalThis.StatusBar) {
+          globalThis.StatusBar.setBackgroundColor('#102D27');
+          globalThis.StatusBar.setBarStyle('dark-content');
+          globalThis.StatusBar.hide();
+        }
+      } catch (e) {
+        if (__DEV__) console.warn('[App] StatusBar config hatası:', e?.message);
+      }
+    }, 0);
+  }, []);
+
   const isFirstLaunch = useAppStore((s) => s.isFirstLaunch);
   const hasShownIntro = useAppStore((s) => s.hasShownIntro);
   const themeMode = useAppStore((s) => s.themeMode);
@@ -360,6 +376,13 @@ export default function App() {
       .then(() => {
         if (alive) setEssentialFontsReady(true);
         // Splash'i fontlar bittikçe hemen gizle (full hydration beklemeden)
+        // Status bar rengini splash arka plan rengine eşitle
+        try {
+          if (globalThis.StatusBar) {
+            globalThis.StatusBar.setBackgroundColor('#102D27');
+            globalThis.StatusBar.setBarStyle('dark-content');
+          }
+        } catch {}
         SplashScreen.hideAsync().catch(() => {});
       })
       .catch(() => {})
