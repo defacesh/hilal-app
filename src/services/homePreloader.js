@@ -50,10 +50,10 @@ const RETRY_CONFIG = Object.freeze({
 });
 
 const NETWORK_TIMEOUT_MS = 3500;
-const PRAYER_TIMEOUT_MS = 11000;
-const DIYANET_TIMEOUT_MS = 8000;
-const ALADHAN_TIMEOUT_MS = 3500;
-const NETINFO_TIMEOUT_MS = 700;
+const PRAYER_TIMEOUT_MS = 8000;
+const DIYANET_TIMEOUT_MS = 6000;
+const ALADHAN_TIMEOUT_MS = 2500;
+const NETINFO_TIMEOUT_MS = 500;
 const DEBUG = typeof __DEV__ !== 'undefined' && __DEV__;
 
 /* ================================================================
@@ -487,11 +487,14 @@ async function _runPreload({
 
   checkAbort();
 
-  const needNetwork = !(prayerFresh && namesFresh && hijriFresh && vakitFresh);
+  // Optimization: if all data is fresh in cache, skip network entirely
+  // Only proceed to network if at least one cache is stale/missing
+  const allCachesFresh = prayerFresh && namesFresh && hijriFresh && vakitFresh;
+  const needNetwork = !allCachesFresh;
   let online = true;
 
-  if (!needNetwork) {
-    log('Tüm veriler güncel önbellekten geldi — ağ isteği atlandı.');
+  if (!needNetwork && allCachesFresh) {
+    log('Tüm veriler güncel önbellekten geldi — ağ isteği tamamen atlandı.');
   } else {
     if (RNCNetInfo?.fetch) {
       try {
