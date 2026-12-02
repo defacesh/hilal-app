@@ -426,18 +426,21 @@ function getKerahatInfo(prayers, now) {
       endTime: formatClock(w.end),
       totalMinutes: w.duration,
       untilStartMinutes: Math.max(0, untilStartMs / 60000),
-      remainingMinutes: Math.max(0, untilEndMs / 60000),
-      progress: status === 'active'
+      remainingMinutes: untilEndMs <= 0 ? 0 : Math.max(0, untilEndMs / 60000),
+      progress: untilEndMs > 0
         ? Math.min(1, Math.max(0, (now.getTime() - w.start.getTime()) / totalMs))
         : 0,
       tomorrow: w.dayOffset === 1,
     };
   };
 
+  // Aktif kerahat penceresi: şu an zaman içinde başlayan ve bitmemişse aktif
   const active = windows.find((w) => now >= w.start && now < w.end);
   if (active) return decorate(active, 'active');
 
+  // Kerahat bitti (now >= w.end) - remainingMinutes'ını 0 yap, upcoming'yi kontrol et
   const upcoming = windows.find((w) => {
+    // Sadece henüz başlamayan, 60 dakika içinde başlayan pencereler
     const untilStart = w.start.getTime() - now.getTime();
     return untilStart > 0 && untilStart <= KERAHA_LOOKAHEAD_MINUTES * 60000;
   });
