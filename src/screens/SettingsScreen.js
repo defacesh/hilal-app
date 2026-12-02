@@ -787,7 +787,7 @@ const Toast = memo(function Toast({ message, visible }) {
   const motion = useMemo(() => ({
     opacity: new Animated.Value(0),
     translateX: new Animated.Value(0),
-    translateY: new Animated.Value(-56),
+    translateY: new Animated.Value(0),
   }), []);
 
   useEffect(() => {
@@ -801,12 +801,8 @@ const Toast = memo(function Toast({ message, visible }) {
     }
 
     if (visible) {
-      const entries = [
-        { x: 24, y: 0 },
-        { x: 0, y: -16 },
-      ];
-      const from = entries[Math.floor(Math.random() * entries.length)];
-      translateX.setValue(from.x);
+      // Deterministic entry from left (no Math.random)
+      translateX.setValue(24);
       translateY.setValue(from.y);
       opacity.setValue(0);
 
@@ -1776,6 +1772,7 @@ export default function SettingsScreen({ onBack }) {
     if (reduceMotion) { fade.setValue(1); return; }
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: MOTION.fast, easing: EASE.standard, useNativeDriver: USE_NATIVE }).start();
+    return () => fade.setValue(0);
   }, [page, reduceMotion, fade]);
 
   useEffect(() => {
@@ -1915,7 +1912,7 @@ export default function SettingsScreen({ onBack }) {
   const onToggleHighContrast = useCallback((v) => { setHighContrast(v); showToast(`Yüksek kontrast: ${v ? 'açık' : 'kapalı'}`); }, [setHighContrast, showToast]);
   const onToggleDyslexia = useCallback((v) => { setDyslexiaFont(v); showToast(`Okuma dostu yazı tipi: ${v ? 'açık' : 'kapalı'}`); }, [setDyslexiaFont, showToast]);
   const onToggleLargeTargets = useCallback((v) => { setLargeTouchTargets(v); showToast(`Büyük dokunma hedefleri: ${v ? 'açık' : 'kapalı'}`); }, [setLargeTouchTargets, showToast]);
-  const onToggleReduceMotion = useCallback((v) => { setReduceMotion(v); showToast(`Animasyonlar: ${v ? 'azaltıldı' : 'açık'}`); }, [setReduceMotion, showToast]);
+  const onToggleReduceMotion = useCallback((v) => { setReduceMotion(v); showToast(`Animasyonlar: ${v ? 'azaltıldı' : 'açık'}`); }, [setReduceMotion, showToast, reduceMotion]);
   const onToggleHaptic = useCallback((v) => { setGlobalHaptic(v); if (v) hapticImpact('medium'); showToast(`Titreşim: ${v ? 'açık' : 'kapalı'}`); }, [setGlobalHaptic, showToast]);
 
   const onResetAccessibility = useCallback(() => {
@@ -2445,7 +2442,7 @@ export default function SettingsScreen({ onBack }) {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <Text numberOfLines={1} style={{ color: theme.text, fontSize: ui.fs(19), fontWeight: '800', letterSpacing: -0.3, flexShrink: 1 }}>{greeting.text}</Text>
                           <View style={[styles.versionBadge, { backgroundColor: hc ? theme.primary : `${theme.primary}1F` }]}>
-                            <Text style={[styles.versionBadgeText, { color: hc ? '#000000' : theme.primary }]}>v1.0</Text>
+                            <Text style={{ color: hc ? '#000000' : theme.primary }]}>{APP_VERSION}</Text>
                           </View>
                         </View>
                         <Text numberOfLines={2} style={{ color: hc ? theme.text : dim, fontSize: ui.fs(12.5), marginTop: 4, fontWeight: '500', lineHeight: ui.fs(17) }}>
@@ -2473,7 +2470,7 @@ export default function SettingsScreen({ onBack }) {
                   <View style={styles.footerBrand}>
                     <AppLogoBadge size={22} theme={theme} hc={hc} />
                     <Text style={{ color: hc ? theme.text : theme.textMuted, fontSize: ui.fs(11.5), fontWeight: '600' }}>
-                      {APP_NAME} v{APP_VERSION} · Reklamsız · Açık kaynak
+                      {APP_NAME} {APP_VERSION} · Reklamsız · Açık kaynak
                     </Text>
                   </View>
                 </>
