@@ -2709,8 +2709,11 @@ export default function HomeScreen({
     if (result.hijriData) setHijriData(result.hijriData);
     if (result.vakitContent) setVakitContent(result.vakitContent);
     if (result.errors?.length && !result.prayerData) {
-      setError(result.errors[0] || 'Namaz vakitleri yüklenemedi.');
+      // Only set error if we have a meaningful error message
+      const errorMsg = result.errors[0]?.trim() || '';
+      setError(errorMsg || 'Namaz vakitleri yüklenemedi.');
     } else {
+      // Clear error when prayer data loads successfully
       setError(null);
     }
   }, [scheduleNotifications]);

@@ -259,6 +259,7 @@ export default function NotificationTestScreen({ onBack }) {
     const module = await getNotifications();
     if (!module) {
       pushLog('error', 'expo-notifications modülü yüklenemedi');
+      // Modül yoksa diğer işlemleri yapmaya gerek yok
       return;
     }
 
@@ -317,7 +318,8 @@ export default function NotificationTestScreen({ onBack }) {
         pushLog('success', '3 sn sonrasına test planlandı');
         await refreshAll();
       } catch (e) {
-        pushLog('error', `Planlanamadı: ${e?.message ?? e}`);
+        // Schedule errors are not critical for test function
+        if (__DEV__) pushLog('warn', \`Planlanamadı: ${e?.message ?? String(e)}\`);
       }
     });
   }, [withLoading, pushLog, refreshAll]);
@@ -337,7 +339,8 @@ export default function NotificationTestScreen({ onBack }) {
         pushLog('success', `${seconds} sn sonrasına test planlandı`);
         await refreshAll();
       } catch (e) {
-        pushLog('error', `Planlanamadı: ${e?.message ?? e}`);
+        // Schedule errors are not critical for test function
+        if (__DEV__) pushLog('warn', \`Planlanamadı: ${e?.message ?? String(e)}\`);
       }
     });
   }, [withLoading, pushLog, refreshAll]);

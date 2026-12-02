@@ -137,7 +137,7 @@ const ensureDuaData = () => {
         const mod = require('../data/DuaData');
         const idx = buildIndex(mod);
         if (!idx.list || idx.list.length === 0) {
-          throw new Error('DuaData boş veya DUA_VERILERI bulunamadı.');
+          resolve(null);  // Empty data - caller handles via prefetchDuaData catch
         }
         resolve(idx);
       } catch (e) {

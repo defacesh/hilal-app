@@ -501,7 +501,7 @@ const SHADOW_RAISED = Platform.select({
 /* ================================================================
    Sabitler
    ================================================================ */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.2';
 const APP_NAME = 'Hilal';
 const APP_TAGLINE = 'İslami Araçlar';
 const APP_DESCRIPTION = "Namaz vakitleri, Kur'an, dualar, kıble ve daha fazlası. Sade, reklamsız ve tamamen cihazınızda çalışır.";
@@ -560,7 +560,7 @@ const A11Y_DEFAULTS = Object.freeze({
 
 function getA11yChanges(state) {
   const changes = [];
-  if (Math.abs(state.readingFontScale - 1.0) > 0.01) {
+  if (Math.abs(state.readingFontScale - 1.0) > 0.05) {
     const label = state.readingFontScale >= 1.3 ? 'Çok büyük' : state.readingFontScale >= 1.15 ? 'Büyük' : 'Normal';
     changes.push({ key: 'readingFontScale', label: 'Yazı boyutu', value: label });
   }
