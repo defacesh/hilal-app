@@ -1,0 +1,53 @@
+🌙 Hilal — İslami Yaşam ve Namaz Vakitleri
+
+Hilal, günlük ibadetlerinizi tek yerden takip etmenizi sağlayan sade ve reklamsız bir uygulamadır. Namaz vakitlerinden kıble yönüne, Kur'an okumadan günlük dualara kadar ihtiyacınız olan araçları bir araya getirir.
+
+🕌 NAMAZ VAKİTLERİ
+• Konumunuza göre günlük vakitler: Türkiye'de Diyanet verileri, yurt dışında Aladhan
+• Yaklaşan namaz için canlı geri sayım ve kalan süre
+• Aylık imsakiye görünümü
+• GPS ile otomatik konum bulma veya listeden şehir/ilçe seçimi
+• İnternet olmasa da önbelleğe alınan vakitleri görüntüleme
+
+🔔 HATIRLATMALAR
+• Vakit öncesi kişisel hatırlatma ayarı
+• Bildirim sesi ve titreşim seçenekleri
+• Hatırlatmalar seçtiğiniz dilde gösterilir
+
+🧭 KIBLE PUSULASI
+• Cihaz sensörleriyle kıble yönü bulma
+• Kâbe'ye olan uzaklık bilgisi
+
+📖 KUR'AN, DUALAR VE ZİKİR
+• Kelime kelime mealli Kur'an okuyucu (Türkçe ve İngilizce meal seçenekleri)
+• Kategorilere göre dualar ve dua arama
+• Allah'ın 99 ismi (Esmaül Hüsna) ve anlamları
+• Zikirmatik sayacı ve namaz sonrası tesbihatı adım adım takip etme
+
+📅 TAKVİM VE ÖZEL GÜNLER
+• Hicri tarih ve dini özel günler takvimi
+• Regaip Kandili'ne özel ekran, mesajlar ve öneriler
+
+📚 REHBERLER VE BİLGİLER
+• Namaz Rehberi: abdest, kılınış, rekâtlar ve dualar
+• Ramazan İmsakiyesi: sahur ve iftar vakitleri
+• Zekât Hesaplayıcı: nakit, altın ve ticaret zekâtı
+• Siyer-i Nebi, Veda Hutbesi ve Temel Dini Bilgiler
+• Dini Sözlük: ilmihal ve temel kavramlar
+
+⚙️ KİŞİSELLEŞTİRME
+• Türkçe / English arayüz desteği; uygulama cihaz dilinize göre açılır
+• Tema ve vurgu rengi seçenekleri
+• Yazı boyutu, yüksek kontrast ve erişilebilirlik ayarları
+• Ana sayfa bölümlerini isteğinize göre düzenleme
+• Android ana ekran widget'ı ile sıradaki vakti görme
+
+🔐 GİZİLİĞİNİZ
+Hilal reklamsızdır ve hesap oluşturmanız gerekmez. Konum yalnızca namaz vakitlerini hesaplamak için kullanılır; vakitler cihazınızda önbelleğe alınır.
+
+📱 DİĞER ÖZELLİKLER
+• İlk kullanımda adım adım tanıtım turu
+• Telefon, katlanabilir ve tablet ekranlarında yatay mod dahil uyumlu düzen
+• Vakit ve içerik kaynakları uygulama içindeki Ayarlar → Hakkında bölümünde listelenir
+
+Görüş ve önerileriniz için uygulama içindeki geri bildirim formunu kullanabilirsiniz. Hayırlı ibadetler dileriz.

@@ -1,0 +1,53 @@
+🌙 Hilal — Islamic Life and Prayer Times
+
+Hilal is a simple, ad-free app that helps you follow your daily worship in one place — from prayer times and the Qibla direction to Qur'an reading and everyday duas.
+
+🕌 PRAYER TIMES
+• Daily prayer times for your location: Diyanet data in Türkiye, Aladhan abroad
+• Live countdown to the next prayer and remaining time
+• Monthly prayer timetable (Imsakiyya) view
+• Automatic GPS location or manual city/district selection
+• View cached prayer times even without internet
+
+🔔 REMINDERS
+• Personal reminder before each prayer time
+• Notification sound and vibration options
+• Reminders are shown in your selected language
+
+🧭 QIBLA COMPASS
+• Find the Qibla direction using device sensors
+• Distance to the Kaaba
+
+📖 QUR'AN, DUAS AND DHIKR
+• Word-by-word Qur'an reader (Turkish and English translation options)
+• Duas by category with search
+• The 99 Names of Allah (Esma-ul Husna) and their meanings
+• Dhikr counter and step-by-step post-prayer tasbihat
+
+📅 CALENDAR AND SPECIAL DAYS
+• Hijri calendar and religious special days
+• A dedicated Regaip Kandili screen with messages and suggestions on the day
+
+📚 GUIDES AND KNOWLEDGE
+• Prayer Guide: wudu, how to pray, rakats and duas
+• Ramadan Imsakiyya: suhoor and iftar times
+• Zakat Calculator: cash, gold and trade zakat
+• Sirah (Life of the Prophet), the Farewell Sermon and Basic Islamic Knowledge
+• Religious Glossary: fiqh essentials and core concepts
+
+⚙️ PERSONALIZATION
+• Turkish / English interface; the app opens in your device language
+• Theme and accent color options
+• Text size, high contrast and accessibility settings
+• Optional home screen sections you can tailor
+• Android home screen widget for the next prayer
+
+🔐 YOUR PRIVACY
+Hilal is ad-free and requires no account. Location is used only to calculate prayer times, which are cached on your device.
+
+📱 MORE FEATURES
+• A step-by-step guided tour on first use
+• Layouts that adapt to phones, foldables and tablets, including landscape
+• Prayer-time and content sources are listed in Settings → About inside the app
+
+You can share feedback and suggestions through the in-app feedback form. Wishing you blessed worship.
