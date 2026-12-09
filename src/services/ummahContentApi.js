@@ -7,10 +7,15 @@ import {
   DEFAULT_MEAL_EDITION,
 } from '../data/vakitContent';
 import { getDailyNamePairs } from '../data/islamicNames';
+import { getEnglishNameMeaning } from '../data/islamicNamesEn';
 import { fetchAyahTR } from './quranApi';
+import { getCurrentLanguage } from '../i18n/TranslationContext';
+
+const ENGLISH_MEAL_EDITION = 'en.sahih';
+const isEnglish = () => getCurrentLanguage() === 'en';
 
 const API_BASE = 'https://ummahapi.com';
-const CACHE_PREFIX = 'nida:ummah:v8:';
+const CACHE_PREFIX = 'nida:ummah:v9:';
 
 const CACHE_TTL = {
   dua: 7 * 24 * 60 * 60 * 1000,
@@ -178,12 +183,13 @@ export async function fetchVakitAyah(
   seed = 0,
   mealEdition = DEFAULT_MEAL_EDITION,
 ) {
+  const edition = isEnglish() ? ENGLISH_MEAL_EDITION : mealEdition;
   const pool = VAKIT_AYAH_REF[prayerId] ?? VAKIT_AYAH_REF.imsak;
   for (let i = 0; i < pool.length; i++) {
     const idx = (Math.abs(Math.floor(seed)) + i) % pool.length;
     const { surah, ayah } = pool[idx];
-    const res = await fetchAyah(surah, ayah, mealEdition);
-    if (res) return res;
+    const res = await fetchAyah(surah, ayah, edition);
+    if (res) return { ...res, lang: edition.startsWith('en.') ? 'en' : 'tr' };
   }
   return null;
 }
@@ -221,6 +227,8 @@ export async function fetchVakitDua(prayerId, seed = 0) {
           id: d.id ?? null,
           arabic: toSafeString(d.arabic),
           englishTitle: toSafeString(d.title),
+          englishText: toSafeString(d.translation),
+          reference: toSafeString(d.reference) || toSafeString(d.source),
         }))
         .filter((d) => d.arabic);
 
@@ -241,14 +249,18 @@ export async function fetchVakitDua(prayerId, seed = 0) {
   const picked = list[idx];
 
   const trDua = pickDuaTR(prayerId, seed);
+  const useEn = isEnglish();
 
   return {
     id: picked.id,
     arabic: picked.arabic,
-    text: trDua?.tr ?? '(Türkçe dua mevcut değil)',
-    kaynak: trDua?.kaynak ?? 'Dua',
+    text: useEn
+      ? (picked.englishText || trDua?.tr || '(English dua not available)')
+      : (trDua?.tr ?? '(Türkçe dua mevcut değil)'),
+    kaynak: useEn ? (picked.reference || 'Dua') : (trDua?.kaynak ?? 'Dua'),
     englishTitle: picked.englishTitle,
     hasTurkish: Boolean(trDua?.tr),
+    lang: useEn ? 'en' : 'tr',
   };
 }
 
@@ -263,7 +275,7 @@ export async function fetchVakitEsma(prayerId, seed = 0) {
   const idx = Math.abs(Math.floor(seed)) % nums.length;
   const number = nums[idx];
 
-  const key = `${CACHE_PREFIX}esma:${number}`;
+  const key = `${CACHE_PREFIX}esma:${isEnglish() ? 'en' : 'tr'}:${number}`;
   const cached = await readCache(key, CACHE_TTL.esma);
   if (
     cached &&
@@ -301,14 +313,16 @@ export async function fetchVakitEsma(prayerId, seed = 0) {
 
     if (!arabic && !transliteration && !tr) return null;
 
+    const useEn = isEnglish();
     const result = {
       number: Number(nameObj.number ?? number) || number,
-      name: tr?.name || transliteration || '',
+      name: (useEn ? (transliteration || tr?.name) : (tr?.name || transliteration)) || '',
       arabic,
-      meaning: tr?.meaning || apiMeaningEn || '',
-      _nameSource: tr?.name ? 'local' : 'api',
-      _meaningSource: tr?.meaning ? 'local' : 'api',
+      meaning: (useEn ? (apiMeaningEn || tr?.meaning) : (tr?.meaning || apiMeaningEn)) || '',
+      _nameSource: !useEn && tr?.name ? 'local' : 'api',
+      _meaningSource: !useEn && tr?.meaning ? 'local' : 'api',
       _offline: false,
+      lang: useEn ? 'en' : 'tr',
     };
 
     await writeCache(key, result);
@@ -338,12 +352,87 @@ export async function fetchVakitEsma(prayerId, seed = 0) {
    İSLAMİ İSİMLER — Yerel veri (getDailyNamePairs)
    ================================================================ */
 
+const stripArabicMarks = (str) => String(str || '')
+  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/\s+/g, '')
+  .trim();
+
+const normalizeLatinName = (str) => String(str || '')
+  .toLocaleLowerCase('en-US')
+  .replace(/[^a-z]/g, '');
+
+async function getIslamicNamesEnMap() {
+  const key = `${CACHE_PREFIX}names-en:all`;
+  const cached = await readCache(key, CACHE_TTL.daily);
+  if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+    return cached;
+  }
+  const map = {};
+  for (let page = 1; page <= 4; page += 1) {
+    try {
+      const json = await fetchJson(`/api/names?limit=100&page=${page}`);
+      const list = json?.data?.names;
+      if (!Array.isArray(list) || list.length === 0) break;
+      for (const n of list) {
+        if (!n || typeof n !== 'object') continue;
+        const value = {
+          meaning: toSafeString(n.meaning),
+          origin: toSafeString(n.origin),
+          note: toSafeString(n.note),
+        };
+        if (n.arabic) map[stripArabicMarks(n.arabic)] = value;
+        if (n.name) map[normalizeLatinName(n.name)] = value;
+      }
+    } catch {
+      break;
+    }
+  }
+  if (Object.keys(map).length > 0) await writeCache(key, map);
+  return map;
+}
+
 /**
  * Günün İslami isimlerini getirir.
  * Sıra: [kız, erkek, ...ekstra isimler]
  *
  * @param {number} limit 2-50 (default 2)
  */
+export async function localizeIslamicNames(list) {
+  if (getCurrentLanguage() !== 'en' || !Array.isArray(list) || list.length === 0) return list;
+  if (list.every((n) => n.meaningEn)) return list;
+  let changed = false;
+
+  // 1) Yerel İngilizce sözlük (tam kapsam, çevrimdışı çalışır)
+  let result = list.map((n) => {
+    if (n.meaningEn) return n;
+    const localMeaning = getEnglishNameMeaning(n.id);
+    if (!localMeaning) return n;
+    changed = true;
+    return { ...n, meaningEn: localMeaning };
+  });
+
+  if (result.every((n) => n.meaningEn)) return changed ? result : list;
+
+  // 2) UmmahAPI İngilizce isim verisi (ek isimler/açıklamalar için)
+  try {
+    const enMap = await getIslamicNamesEnMap();
+    if (enMap && Object.keys(enMap).length > 0) {
+      result = result.map((n) => {
+        if (n.meaningEn) return n;
+        const en = enMap[stripArabicMarks(n.arabic)] || enMap[normalizeLatinName(n.name)];
+        if (!en) return n;
+        changed = true;
+        return { ...n, meaningEn: en.meaning || n.meaningEn, originEn: en.origin || n.originEn, noteEn: en.note || n.noteEn };
+      });
+    }
+  } catch {}
+
+  return changed ? result : list;
+}
+
 export async function fetchIslamicNames(limit = 2) {
   const clamped = Math.max(
     2,
@@ -351,7 +440,11 @@ export async function fetchIslamicNames(limit = 2) {
   );
 
   try {
-    const list = getDailyNamePairs(clamped);
+    let list = getDailyNamePairs(clamped);
+
+    if (getCurrentLanguage() === 'en') {
+      list = await localizeIslamicNames(list);
+    }
 
     if (DEBUG) {
       console.log(
@@ -390,18 +483,30 @@ const HIJRI_MONTHS_TR = {
   "Dhu al-Hijjah": 'Zilhicce',
   'Rabi al-awwal': 'Rebiülevvel',
   'Rabi al-thani': 'Rebiülahir',
-  'Jumada al-awwal': 'Cemaziyelevvel',
-  'Jumada al-thani': 'Cemaziyelahir',
   Shaban: 'Şaban',
   'Dhu al-Qidah': 'Zilkade',
-  'Dhu al-Hijjah': 'Zilhicce',
+};
+
+const HIJRI_MONTHS_EN = Object.fromEntries(
+  Object.entries(HIJRI_MONTHS_TR).map(([en, tr]) => [tr, en]),
+);
+
+const withEnglishHijri = (record) => {
+  if (!record || typeof record !== 'object') return record;
+  if (record.formattedEn) return record;
+  const monthEn = HIJRI_MONTHS_EN[record.month] || record.month;
+  return {
+    ...record,
+    monthEn,
+    formattedEn: [record.day, monthEn, record.year].filter(Boolean).join(' '),
+  };
 };
 
 export async function fetchTodayHijri() {
   const key = `${CACHE_PREFIX}hijri:today`;
   const cached = await readCache(key, CACHE_TTL.daily);
   if (cached && typeof cached.formatted === 'string') {
-    return cached;
+    return withEnglishHijri(cached);
   }
 
   try {
@@ -419,8 +524,12 @@ export async function fetchTodayHijri() {
     const result = {
       day: raw.day,
       month: monthTr,
+      monthEn,
       year: raw.year,
       formatted: [raw.day, monthTr, raw.year]
+        .filter(Boolean)
+        .join(' '),
+      formattedEn: [raw.day, monthEn, raw.year]
         .filter(Boolean)
         .join(' '),
     };

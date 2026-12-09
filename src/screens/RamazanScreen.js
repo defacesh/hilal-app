@@ -2,6 +2,7 @@
 import React, {
   useState, useEffect, useMemo, useCallback, useRef, memo,
 } from 'react';
+import { localizePlaceName } from '../utils/placeNames';
 import {
   StyleSheet,
   View,
@@ -18,12 +19,28 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useAppStore } from '../store/useAppStore';
-import {
-  getRamazanInfo, formatDateTR, formatDateShort,
-  getWeekdayShort, pad, RELIGIOUS_DAYS, parseISOLocal, daysBetween,
-  getEventTypeColor,
-} from '../data/ramazanData';
+import * as RamazanDataTR from '../data/ramazanData';
+import * as RamazanDataEN from '../data/ramazanDataEn';
+import { getCurrentLanguage, useTranslation, tL } from '../i18n/TranslationContext';
 import * as RamazanService from '../services/ramazanService';
+
+// Aktif dildeki Ramazan verisi (TR/EN aynı yapıyı paylaşır).
+const getRamazanData = () => (getCurrentLanguage() === 'en' ? RamazanDataEN : RamazanDataTR);
+
+const VAKIT_LABELS_EN = {
+  İmsak: 'Fajr', Güneş: 'Sunrise', Öğle: 'Dhuhr', İkindi: 'Asr',
+  Akşam: 'Maghrib', Yatsı: 'Isha', İftar: 'Iftar',
+  İMSAK: 'FAJR', GÜNEŞ: 'SUNRISE', ÖĞLE: 'DHUHR', İKİNDİ: 'ASR',
+  AKŞAM: 'MAGHRIB', YATSI: 'ISHA',
+};
+const vakitLabel = (tr) => tL(tr, VAKIT_LABELS_EN[tr] || tr);
+const formatDateTR = (...args) => getRamazanData().formatDateTR(...args);
+const formatDateShort = (...args) => getRamazanData().formatDateShort(...args);
+const getWeekdayShort = (...args) => getRamazanData().getWeekdayShort(...args);
+const pad = (...args) => getRamazanData().pad(...args);
+const parseISOLocal = (...args) => getRamazanData().parseISOLocal(...args);
+const daysBetween = (...args) => getRamazanData().daysBetween(...args);
+const getEventTypeColor = (...args) => getRamazanData().getEventTypeColor(...args);
 
 /* ================================================================
    Modül-seviyesi erken teşhis
@@ -75,8 +92,8 @@ function getNextRamazanEvent(now, times) {
   if (!times) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const entries = [
-    ['İmsak', times.imsak],
-    ['İftar', times.aksam],
+    [vakitLabel('İmsak'), times.imsak],
+    [vakitLabel('İftar'), times.aksam],
   ];
   for (const [name, t] of entries) {
     const m = String(t ?? '').match(/^(\d{1,2}):(\d{2})$/);
@@ -189,7 +206,7 @@ const RamazanDuasCard = memo(function RamazanDuasCard({ theme, fontScale = 1.0 }
             color={activeTab === 'iftar' ? '#FFF' : subtextColor}
           />
           <Text style={[styles.duaTabText, { color: activeTab === 'iftar' ? '#FFF' : subtextColor, fontSize: Math.round(13 * fontScale) }]}>
-            İftar Duası
+            {tL('İftar Duası', 'Iftar Dua')}
           </Text>
         </TouchableOpacity>
 
@@ -204,7 +221,7 @@ const RamazanDuasCard = memo(function RamazanDuasCard({ theme, fontScale = 1.0 }
             color={activeTab === 'sahur' ? '#FFF' : subtextColor}
           />
           <Text style={[styles.duaTabText, { color: activeTab === 'sahur' ? '#FFF' : subtextColor, fontSize: Math.round(13 * fontScale) }]}>
-            Sahur / Niyet
+            {tL('Sahur / Niyet', 'Sahur / Intention')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -216,10 +233,10 @@ const RamazanDuasCard = memo(function RamazanDuasCard({ theme, fontScale = 1.0 }
               اَللَّهُمَّ لَكَ صُمْتُ وَبِكَ آمَنتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ
             </Text>
             <Text style={[styles.duaMeaning, { color: theme.text, fontSize: Math.round(13.5 * fontScale), lineHeight: Math.round(20 * fontScale) }]}>
-              "Allah'ım! Senin rızan için oruç tuttum, Sana inandım ve Senin rızkınla orucumu açtım."
+              {tL("Allah'ım! Senin rızan için oruç tuttum, Sana inandım ve Senin rızkınla orucumu açtım.", 'O Allah! I fasted for Your sake, I believed in You, and I break my fast with Your provision.')}
             </Text>
             <Text style={[styles.duaSource, { color: subtextColor, fontSize: Math.round(11 * fontScale) }]}>
-              (Ebû Dâvûd, Savm, 22)
+              {tL('(Ebû Dâvûd, Savm, 22)', '(Abu Dawud, Fasting, 22)')}
             </Text>
           </>
         ) : (
@@ -228,10 +245,10 @@ const RamazanDuasCard = memo(function RamazanDuasCard({ theme, fontScale = 1.0 }
               وَبِصَوْمِ غَدٍ نَّوَيْتُ مِنْ شَهْرِ رَمَضَانَ
             </Text>
             <Text style={[styles.duaMeaning, { color: theme.text, fontSize: Math.round(13.5 * fontScale), lineHeight: Math.round(20 * fontScale) }]}>
-              "Niyet ettim yarınki Ramazan orucuna. Allah'ım, farz kıldığın orucumu kabul buyur."
+              {tL("Niyet ettim yarınki Ramazan orucuna. Allah'ım, farz kıldığın orucumu kabul buyur.", 'I intend to fast tomorrow’s Ramadan fast. O Allah, accept the fast You have made obligatory upon me.')}
             </Text>
             <Text style={[styles.duaSource, { color: subtextColor, fontSize: Math.round(11 * fontScale) }]}>
-              (Sahur niyeti ve bereket duası)
+              {tL('(Sahur niyeti ve bereket duası)', '(Sahur intention and blessing dua)')}
             </Text>
           </>
         )}
@@ -281,7 +298,11 @@ export default function RamazanScreen({ onBack }) {
     return () => clearInterval(id);
   }, []);
 
-  const ramazan = useMemo(() => getRamazanInfo(now), [now]);
+  const { language } = useTranslation();
+  const ramazan = useMemo(() => {
+    const data = (language || 'tr') === 'en' ? RamazanDataEN : RamazanDataTR;
+    return data.getRamazanInfo(now);
+  }, [now, language]);
   
   // Sadece Ramazan ayındayken veya yaklaşırken (15 gün kala) veri yüklemesi tetiklenir
   const isTableActive = Boolean(ramazan && (ramazan.isActive || ramazan.daysUntilStart <= 15));
@@ -311,7 +332,7 @@ export default function RamazanScreen({ onBack }) {
     try {
       if (typeof RamazanService.fetchRamazanImsakiye !== 'function') {
         throw new Error(
-          'İmsakiye servisi yüklenemedi. ramazanService.js dosyasını kontrol edin.',
+          tL('İmsakiye servisi yüklenemedi. ramazanService.js dosyasını kontrol edin.', 'Imsakiyya service could not be loaded. Please check ramazanService.js.'),
         );
       }
 
@@ -338,7 +359,7 @@ export default function RamazanScreen({ onBack }) {
 
       if (safeRows.length === 0) {
         setError(
-          'Ramazan dönemi için imsakiye verisi bulunamadı. Daha sonra tekrar deneyin.',
+          tL('Ramazan dönemi için imsakiye verisi bulunamadı. Daha sonra tekrar deneyin.', 'No imsakiyya data found for the Ramadan period. Please try again later.'),
         );
       }
     } catch (e) {
@@ -348,7 +369,7 @@ export default function RamazanScreen({ onBack }) {
       const message =
         e?.message && e.message.length < 200
           ? e.message
-          : 'İmsakiye yüklenemedi. İnternet bağlantınızı kontrol edin.';
+          : tL('İmsakiye yüklenemedi. İnternet bağlantınızı kontrol edin.', 'Imsakiyya could not be loaded. Check your internet connection.');
       setError(message);
     } finally {
       if (mounted.current && !controller.signal.aborted) {
@@ -385,7 +406,7 @@ export default function RamazanScreen({ onBack }) {
 
   const upcomingEvents = useMemo(() => {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return RELIGIOUS_DAYS
+    return getRamazanData().RELIGIOUS_DAYS
       .map((d) => ({ ...d, dateObj: parseISOLocal(d.date) }))
       .filter((d) => d.dateObj && d.dateObj >= today)
       .sort((a, b) => a.dateObj - b.dateObj)
@@ -409,12 +430,12 @@ export default function RamazanScreen({ onBack }) {
   const sourceLabel = useMemo(() => {
     if (!isTableActive) return '';
     if (source === 'diyanet' || source === 'live' || source === 'aladhan') {
-      return 'Vakitler Aladhan API üzerinden hesaplanmıştır.';
+      return tL('Vakitler Aladhan API üzerinden hesaplanmıştır.', 'Prayer times were calculated via the Aladhan API.');
     }
     if (source === 'cache') {
-      return 'Vakitler güvenli önbellekten alınmıştır (çevrimdışı kayıtlı).';
+      return tL('Vakitler güvenli önbellekten alınmıştır (çevrimdışı kayıtlı).', 'Prayer times were read from the secure cache (saved offline).');
     }
-    return 'Vakit kaynağı yükleniyor…';
+    return tL('Vakit kaynağı yükleniyor…', 'Loading prayer time source…');
   }, [isTableActive, source]);
 
   const isLight = theme.mode === 'light' || theme.mode === 'sepia' || theme.mode === 'sand' || theme.mode === 'modernLight';
@@ -438,7 +459,7 @@ export default function RamazanScreen({ onBack }) {
           <Ionicons name="arrow-back" size={20 * readingFontScale} color={theme.text} />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(20 * readingFontScale) }]}>
-          Ramazan İmsakiyesi
+          {tL('Ramazan İmsakiyesi', 'Ramadan Imsakiyya')}
         </Text>
         <View style={styles.headerButtonPlaceholder} />
       </View>
@@ -476,39 +497,41 @@ export default function RamazanScreen({ onBack }) {
 
               {ramazan?.isActive ? (
                 <>
-                  <Text style={[styles.heroEyebrow, { fontSize: Math.round(11 * readingFontScale) }]}>RAMAZAN AYI</Text>
-                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>{ramazan.dayNumber}. Gün</Text>
+                  <Text style={[styles.heroEyebrow, { fontSize: Math.round(11 * readingFontScale) }]}>{tL('RAMAZAN AYI', 'MONTH OF RAMADAN')}</Text>
+                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>{tL(`${ramazan.dayNumber}. Gün`, `Day ${ramazan.dayNumber}`)}</Text>
                   <Text style={[styles.heroSub, { fontSize: Math.round(13 * readingFontScale) }]}>
                     {formatDateTR(ramazan.start)} – {formatDateTR(ramazan.end)}
                   </Text>
 
                   {nextEvent && (
                     <View style={styles.heroEventBox}>
-                      <Text style={[styles.heroEventLabel, { fontSize: Math.round(11 * readingFontScale) }]}>{nextEvent.name}'a kalan</Text>
+                      <Text style={[styles.heroEventLabel, { fontSize: Math.round(11 * readingFontScale) }]}>{tL(`${nextEvent.name}'a kalan`, `Time left until ${nextEvent.name}`)}</Text>
                       <EventCountdown targetDate={nextEvent.date} label={nextEvent.name} fontScale={readingFontScale} />
                     </View>
                   )}
                 </>
               ) : ramazan ? (
                 <>
-                  <Text style={[styles.heroEyebrow, { fontSize: Math.round(11 * readingFontScale) }]}>RAMAZAN'A KALAN</Text>
-                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>{ramazan.daysUntilStart} gün</Text>
+                  <Text style={[styles.heroEyebrow, { fontSize: Math.round(11 * readingFontScale) }]}>{tL("RAMAZAN'A KALAN", 'TIME LEFT TO RAMADAN')}</Text>
+                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>{tL(`${ramazan.daysUntilStart} gün`, `${ramazan.daysUntilStart} days`)}</Text>
                   <Text style={[styles.heroSub, { fontSize: Math.round(13 * readingFontScale) }]}>
-                    Başlangıç: {formatDateTR(ramazan.start)}
+                    {tL('Başlangıç', 'Starts')}: {formatDateTR(ramazan.start)}
                   </Text>
                 </>
               ) : (
                 <>
                   <Text style={[styles.heroEyebrow, { fontSize: Math.round(11 * readingFontScale) }]}>RAMAZAN</Text>
-                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>Yaklaşıyor</Text>
-                  <Text style={[styles.heroSub, { fontSize: Math.round(13 * readingFontScale) }]}>Tarih bilgisi hazırlanıyor</Text>
+                  <Text style={[styles.heroDay, { fontSize: Math.round(30 * readingFontScale) }]}>{tL('Yaklaşıyor', 'Approaching')}</Text>
+                  <Text style={[styles.heroSub, { fontSize: Math.round(13 * readingFontScale) }]}>{tL('Tarih bilgisi hazırlanıyor', 'Preparing date information')}</Text>
                 </>
               )}
 
               {locationLabel && (
                 <View style={styles.heroLocation}>
                   <Ionicons name="location-outline" size={13 * readingFontScale} color="#C5D5CC" />
-                  <Text style={[styles.heroLocationText, { fontSize: Math.round(12 * readingFontScale) }]}>{locationLabel}</Text>
+                  <Text style={[styles.heroLocationText, { fontSize: Math.round(12 * readingFontScale) }]}>
+                    {String(locationLabel).split(', ').map((part) => localizePlaceName(part)).join(', ')}
+                  </Text>
                 </View>
               )}
             </View>
@@ -521,7 +544,7 @@ export default function RamazanScreen({ onBack }) {
             <View style={styles.todayHeader}>
               <View style={[styles.todayBadge, { backgroundColor: theme.primaryGlow }]}>
                 <View style={[styles.todayDot, { backgroundColor: theme.primary }]} />
-                <Text style={[styles.todayBadgeText, { color: theme.primary, fontSize: Math.round(10.5 * readingFontScale) }]}>BUGÜN</Text>
+                <Text style={[styles.todayBadgeText, { color: theme.primary, fontSize: Math.round(10.5 * readingFontScale) }]}>{tL('BUGÜN', 'TODAY')}</Text>
               </View>
               <Text style={[styles.todayDate, { color: subtextColor, fontSize: Math.round(12 * readingFontScale) }]}>
                 {(() => {
@@ -544,7 +567,7 @@ export default function RamazanScreen({ onBack }) {
                 ['YATSI', todayRow.yatsi, subtextColor],
               ].map(([label, time, labelColor]) => (
                 <View key={label} style={styles.todayCol}>
-                  <Text style={[styles.todayLabel, { color: labelColor, fontSize: Math.round(9.5 * readingFontScale) }]}>{label}</Text>
+                  <Text style={[styles.todayLabel, { color: labelColor, fontSize: Math.round(9.5 * readingFontScale) }]}>{vakitLabel(label)}</Text>
                   <Text style={[
                     styles.todayTime,
                     { color: theme.text, fontWeight: label === 'AKŞAM' ? '900' : '700', fontSize: Math.round(14 * readingFontScale) },
@@ -565,10 +588,10 @@ export default function RamazanScreen({ onBack }) {
           <>
             <View style={styles.sectionHeading}>
               <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text, fontSize: Math.round(18 * readingFontScale) }]}>
-                Aylık İmsakiye
+                {tL('Aylık İmsakiye', 'Monthly Imsakiyya')}
               </Text>
               <Text style={[styles.sectionSub, { color: subtextColor, fontSize: Math.round(12 * readingFontScale) }]}>
-                {rows.length > 0 ? `${rows.length} gün` : '30 gün'}
+                {rows.length > 0 ? tL(`${rows.length} gün`, `${rows.length} days`) : tL('30 gün', '30 days')}
               </Text>
             </View>
 
@@ -576,7 +599,7 @@ export default function RamazanScreen({ onBack }) {
               <View style={[styles.loadingBox, { backgroundColor: theme.surface, borderColor }]}>
                 <ActivityIndicator color={theme.primary} />
                 <Text style={[styles.loadingText, { color: subtextColor, fontSize: Math.round(13 * readingFontScale) }]}>
-                  İmsakiye verileri alınıyor…
+                  {tL('İmsakiye verileri alınıyor…', 'Loading imsakiyya data…')}
                 </Text>
               </View>
             ) : error && rows.length === 0 ? (
@@ -596,20 +619,20 @@ export default function RamazanScreen({ onBack }) {
               <View style={[styles.errorBox, { backgroundColor: theme.surface, borderColor }]}>
                 <Ionicons name="calendar-outline" size={32 * readingFontScale} color={subtextColor} />
                 <Text style={[styles.errorText, { color: theme.text, fontSize: Math.round(13.5 * readingFontScale) }]}>
-                  İmsakiye verisi hazır değil.
+                  {tL('İmsakiye verisi hazır değil.', 'Imsakiyya data is not ready.')}
                 </Text>
               </View>
             ) : (
               <View style={[styles.table, { borderColor, backgroundColor: theme.surface }]}>
                 <View style={[styles.tableHeader, { backgroundColor: theme.surfaceElevated }]}>
                   <Text style={[styles.tableHeaderCell, styles.colDay, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>#</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colDate, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>Tarih</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>İmsak</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>Güneş</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>Öğle</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>İkindi</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>Akşam</Text>
-                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>Yatsı</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colDate, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{tL('Tarih', 'Date')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('İmsak')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('Güneş')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('Öğle')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('İkindi')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('Akşam')}</Text>
+                  <Text style={[styles.tableHeaderCell, styles.colTime, { color: subtextColor, fontSize: Math.round(11 * readingFontScale) }]}>{vakitLabel('Yatsı')}</Text>
                 </View>
 
                 {rows.map((row, index) => (
@@ -631,10 +654,10 @@ export default function RamazanScreen({ onBack }) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.noticeTitle, { color: theme.text, fontSize: Math.round(15 * readingFontScale) }]}>
-                Aylık İmsakiye
+                {tL('Aylık İmsakiye', 'Monthly Imsakiyya')}
               </Text>
               <Text style={[styles.noticeText, { color: subtextColor, fontSize: Math.round(12.5 * readingFontScale) }]}>
-                Ramazan ayına yaklaşırken ({ramazan ? `${ramazan.daysUntilStart} gün sonra` : 'yakında'}) otomatik olarak aktifleşecektir.
+                {tL(`Ramazan ayına yaklaşırken (${ramazan ? `${ramazan.daysUntilStart} gün sonra` : 'yakında'}) otomatik olarak aktifleşecektir.`, `It will activate automatically as Ramadan approaches (${ramazan ? `in ${ramazan.daysUntilStart} days` : 'soon'}).`)}
               </Text>
             </View>
           </View>
@@ -645,7 +668,7 @@ export default function RamazanScreen({ onBack }) {
           <>
             <View style={[styles.sectionHeading, { marginTop: 28 }]}>
               <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text, fontSize: Math.round(18 * readingFontScale) }]}>
-                Yaklaşan Günler
+                {tL('Yaklaşan Günler', 'Upcoming Days')}
               </Text>
             </View>
 
@@ -680,7 +703,7 @@ export default function RamazanScreen({ onBack }) {
                     </View>
                     <View style={[styles.eventBadge, { backgroundColor: `${color}20` }]}>
                       <Text style={[styles.eventBadgeText, { color, fontSize: Math.round(11.5 * readingFontScale) }]}>
-                        {ev.daysUntil === 0 ? 'Bugün' : `${ev.daysUntil} gün`}
+                        {ev.daysUntil === 0 ? tL('Bugün', 'Today') : tL(`${ev.daysUntil} gün`, `${ev.daysUntil} days`)}
                       </Text>
                     </View>
                   </View>

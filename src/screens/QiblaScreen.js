@@ -15,6 +15,8 @@ import * as Location from 'expo-location';
 import { Magnetometer } from 'expo-sensors';
 import { Ionicons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
+import { useTranslation, getCurrentLanguage } from '../i18n/TranslationContext';
+import { localizePlaceName } from '../utils/placeNames';
 
 /* ------------------------------------------------------------------ */
 /* Sabitler ve yardımcılar                                             */
@@ -52,7 +54,10 @@ function computeDistanceKm(lat, lon) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const formatKm = (km) => Math.round(km).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const formatKm = (km) => {
+  const value = Math.round(km).toString();
+  return value.replace(/\B(?=(\d{3})+(?!\d))/g, getCurrentLanguage() === 'en' ? ',' : '.');
+};
 
 /* ------------------------------------------------------------------ */
 /* Yön (heading) hook'u                                                */
@@ -134,6 +139,8 @@ function useHeading() {
 export default function QiblaScreen({ onBack }) {
   const [showCalibration, setShowCalibration] = useState(false);
   const { width, height } = useWindowDimensions();
+  const { language } = useTranslation();
+  const L = (tr, en) => ((language || 'tr') === 'en' ? en : tr);
 
   const getTheme = useAppStore((state) => state.getTheme);
   const storeLocation = useAppStore((state) => state.selectedLocation);
@@ -151,7 +158,10 @@ export default function QiblaScreen({ onBack }) {
     storeLocation && storeLocation.latitude != null && storeLocation.longitude != null
       ? storeLocation
       : DEFAULT_LOCATION;
-  const locationLabel = [location.district, location.city].filter(Boolean).join(', ');
+  const locationLabel = [location.district, location.city]
+    .filter(Boolean)
+    .map((part) => L(part, localizePlaceName(part)))
+    .join(', ');
 
   const { latitude, longitude } = location;
   const qiblaAngle = useMemo(() => computeQiblaBearing(latitude, longitude), [latitude, longitude]);
@@ -179,24 +189,24 @@ export default function QiblaScreen({ onBack }) {
   const discSize = Math.min(width * 0.74, height * 0.38);
   const discRotation = `${-(heading || 0)}deg`;
 
-  let guidanceText = 'Pusula başlatılıyor…';
+  let guidanceText = L('Pusula başlatılıyor…', 'Starting compass…');
   let guidanceIcon = 'compass-outline';
   
   if (status === 'unavailable') {
-    guidanceText = 'Manyetik sensör kısıtlı / bulunamadı';
+    guidanceText = L('Manyetik sensör kısıtlı / bulunamadı', 'Magnetic sensor unavailable / restricted');
     guidanceIcon = 'alert-circle-outline';
   } else if (isLowAccuracy) {
-    guidanceText = 'Pusula kalibre edilmeli!';
+    guidanceText = L('Pusula kalibre edilmeli!', 'Compass needs calibration!');
     guidanceIcon = 'warning-outline';
   } else if (hasHeading) {
     if (isAligned) {
-      guidanceText = 'Kıble tam önünüzde!';
+      guidanceText = L('Kıble tam önünüzde!', 'Qibla is right in front of you!');
       guidanceIcon = 'checkmark-circle';
     } else if (diff > 0) {
-      guidanceText = 'Biraz sağa dönün →';
+      guidanceText = L('Biraz sağa dönün →', 'Turn slightly right →');
       guidanceIcon = 'arrow-redo-outline';
     } else {
-      guidanceText = 'Biraz sola dönün ←';
+      guidanceText = L('Biraz sola dönün ←', 'Turn slightly left ←');
       guidanceIcon = 'arrow-undo-outline';
     }
   }
@@ -213,7 +223,7 @@ export default function QiblaScreen({ onBack }) {
           <TouchableOpacity
             onPress={onBack}
             accessibilityRole="button"
-            accessibilityLabel="Geri"
+            accessibilityLabel={L('Geri', 'Back')}
             style={[styles.iconBtn, { backgroundColor: theme.surface, borderColor, borderWidth: highContrast ? 2 : 1 }]}
             activeOpacity={0.7}
           >
@@ -224,7 +234,7 @@ export default function QiblaScreen({ onBack }) {
         )}
 
         <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 8 }}>
-          <Text style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(18 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>Kıble Pusulası</Text>
+          <Text style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(18 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>{L('Kıble Pusulası', 'Qibla Compass')}</Text>
           <View style={styles.locationBadgeRow}>
             <Ionicons name="location-sharp" size={12 * readingFontScale} color={theme.primary} />
             <Text style={{ color: subtextColor, fontSize: Math.round(12 * readingFontScale), fontWeight: highContrast ? '700' : '600' }} numberOfLines={1}>
@@ -236,7 +246,7 @@ export default function QiblaScreen({ onBack }) {
         <TouchableOpacity
           onPress={() => setShowCalibration(true)}
           accessibilityRole="button"
-          accessibilityLabel="Pusula kalibrasyonu"
+          accessibilityLabel={L('Pusula kalibrasyonu', 'Compass calibration')}
           style={[
             styles.iconBtn,
             {
@@ -280,7 +290,7 @@ export default function QiblaScreen({ onBack }) {
               { color: isAligned ? theme.primary : isLowAccuracy ? '#CA8A04' : theme.text, fontSize: Math.round(13 * readingFontScale), fontWeight: highContrast ? '900' : '700' },
             ]}
           >
-            {isLowAccuracy ? 'Hassasiyet düşük. Kalibre etmek için dokunun →' : guidanceText}
+            {isLowAccuracy ? L('Hassasiyet düşük. Kalibre etmek için dokunun →', 'Low accuracy. Tap to calibrate →') : guidanceText}
           </Text>
         </TouchableOpacity>
 
@@ -303,10 +313,10 @@ export default function QiblaScreen({ onBack }) {
               },
             ]}
           >
-            <Text style={[styles.cardinalText, styles.north, { color: theme.primary, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>K</Text>
-            <Text style={[styles.cardinalText, styles.east, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>D</Text>
-            <Text style={[styles.cardinalText, styles.south, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>G</Text>
-            <Text style={[styles.cardinalText, styles.west, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>B</Text>
+            <Text style={[styles.cardinalText, styles.north, { color: theme.primary, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>{L('K', 'N')}</Text>
+            <Text style={[styles.cardinalText, styles.east, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>{L('D', 'E')}</Text>
+            <Text style={[styles.cardinalText, styles.south, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>{L('G', 'S')}</Text>
+            <Text style={[styles.cardinalText, styles.west, { color: highContrast ? theme.text : theme.textMuted, fontSize: Math.round(15 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}>{L('B', 'W')}</Text>
 
             <View style={[styles.qiblaPointerContainer, { transform: [{ rotate: `${qiblaAngle}deg` }] }]}>
               <View
@@ -325,12 +335,14 @@ export default function QiblaScreen({ onBack }) {
         <View style={styles.statusBox}>
           <Text
             style={[styles.angleDegree, { color: isAligned ? theme.primary : theme.text, fontSize: Math.round(38 * readingFontScale), fontWeight: highContrast ? '900' : '900' }]}
-            accessibilityLabel={hasHeading ? `Yönünüz ${heading} derece` : 'Yön bilgisi yok'}
+            accessibilityLabel={hasHeading
+              ? L(`Yönünüz ${heading} derece`, `Your heading ${heading} degrees`)
+              : L('Yön bilgisi yok', 'No direction info')}
           >
             {hasHeading ? `${heading}°` : '--°'}
           </Text>
           <Text style={{ color: subtextColor, fontSize: Math.round(13 * readingFontScale), fontWeight: highContrast ? '700' : '500', marginTop: 2 }}>
-            Hedef Kıble Açısı: <Text style={{ fontWeight: '900', color: theme.text }}>{qiblaAngle}°</Text>
+            {L('Hedef Kıble Açısı: ', 'Target Qibla angle: ')}<Text style={{ fontWeight: '900', color: theme.text }}>{qiblaAngle}°</Text>
           </Text>
         </View>
       </View>
@@ -340,7 +352,7 @@ export default function QiblaScreen({ onBack }) {
         <View style={styles.statItem}>
           <Ionicons name="earth-outline" size={18 * readingFontScale} color={theme.primary} />
           <Text style={[styles.statValue, { color: theme.text, fontSize: Math.round(14 * readingFontScale), fontWeight: highContrast ? '900' : '800' }]}>{formatKm(distanceKm)} km</Text>
-          <Text style={[styles.statLabel, { color: subtextColor, fontSize: Math.round(10 * readingFontScale), fontWeight: highContrast ? '700' : '500' }]}>Kâbe Uzaklığı</Text>
+          <Text style={[styles.statLabel, { color: subtextColor, fontSize: Math.round(10 * readingFontScale), fontWeight: highContrast ? '700' : '500' }]}>{L('Kâbe Uzaklığı', 'Distance to Kaaba')}</Text>
         </View>
         <View style={[styles.statDivider, { backgroundColor: borderColor, width: highContrast ? 2 : 1 }]} />
         <TouchableOpacity
@@ -355,9 +367,9 @@ export default function QiblaScreen({ onBack }) {
             color={isLowAccuracy ? '#EAB308' : theme.primary}
           />
           <Text style={[styles.statValue, { color: isLowAccuracy ? '#CA8A04' : theme.text, fontSize: Math.round(14 * readingFontScale), fontWeight: highContrast ? '900' : '800' }]}>
-            {isLowAccuracy ? 'Kalibrasyon Gerekli' : 'İyi Durumda'}
+            {isLowAccuracy ? L('Kalibrasyon Gerekli', 'Calibration needed') : L('İyi Durumda', 'Good condition')}
           </Text>
-          <Text style={[styles.statLabel, { color: subtextColor, fontSize: Math.round(10 * readingFontScale), fontWeight: highContrast ? '700' : '500' }]}>Sensör Durumu</Text>
+          <Text style={[styles.statLabel, { color: subtextColor, fontSize: Math.round(10 * readingFontScale), fontWeight: highContrast ? '700' : '500' }]}>{L('Sensör Durumu', 'Sensor status')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -375,11 +387,10 @@ export default function QiblaScreen({ onBack }) {
               <MaterialCommunityIcons name="infinity" size={60 * readingFontScale} color={theme.primary} />
             </View>
 
-            <Text style={[styles.calibrationTitle, { color: theme.text, fontSize: Math.round(19 * readingFontScale), fontWeight: highContrast ? '900' : '800' }]}>Pusulayı Kalibre Edin</Text>
+            <Text style={[styles.calibrationTitle, { color: theme.text, fontSize: Math.round(19 * readingFontScale), fontWeight: highContrast ? '900' : '800' }]}>{L('Pusulayı Kalibre Edin', 'Calibrate the compass')}</Text>
             <Text style={[styles.calibrationText, { color: subtextColor, fontSize: Math.round(13 * readingFontScale), lineHeight: Math.round(20 * readingFontScale), fontWeight: highContrast ? '700' : 'normal' }]}>
-              Manyetik alanı yenilemek ve doğru yönü bulmak için telefonunuzu elinize alın ve havada{' '}
-              <Text style={{ color: theme.primary, fontWeight: '900' }}>“8” (sonsuzluk)</Text> şekli çizecek biçimde birkaç
-              kez çevirin.
+              {L('Manyetik alanı yenilemek ve doğru yönü bulmak için telefonunuzu elinize alın ve havada', 'To refresh the magnetic field and find the right direction, hold your phone and in the air draw a')}{' '}
+              <Text style={{ color: theme.primary, fontWeight: '900' }}>{L('“8” (sonsuzluk)', '“8” (infinity)')}</Text>{L(' şekli çizecek biçimde birkaç kez çevirin.', ' shape a few times.')}
             </Text>
 
             <TouchableOpacity
@@ -388,7 +399,7 @@ export default function QiblaScreen({ onBack }) {
               onPress={() => setShowCalibration(false)}
               accessibilityRole="button"
             >
-              <Text style={[styles.primaryButtonText, { color: onPrimary, fontSize: Math.round(14 * readingFontScale), fontWeight: highContrast ? '900' : '700' }]}>Anladım, Tamam</Text>
+              <Text style={[styles.primaryButtonText, { color: onPrimary, fontSize: Math.round(14 * readingFontScale), fontWeight: highContrast ? '900' : '700' }]}>{L('Anladım, Tamam', 'Got it, OK')}</Text>
             </TouchableOpacity>
           </View>
         </View>

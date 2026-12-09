@@ -3,7 +3,7 @@
     "name": "Hilal",
     "slug": "hilal",
     "version": "1.0.2",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "hilal",
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.karakaya.hilal",
-      "versionCode": 5,
+      "versionCode": 16,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "com.google.android.gms.permission.ACTIVITY_RECOGNITION",

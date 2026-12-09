@@ -18,6 +18,7 @@ import { useReducedMotion } from '../hooks/useMotion';
 import { EASE, MOTION } from '../theme/motion';
 import { getBottomNavHeight, RADIUS, readableOn, softShadow } from '../theme/ui';
 import { useAppStore } from '../store/useAppStore';
+import { useTranslation } from '../i18n/TranslationContext';
 
 const SIDE_MARGIN = 20;
 const BOTTOM_GAP = 16;
@@ -30,10 +31,10 @@ const PILL_HEIGHTS = Object.freeze({ both: 52, icon: 44, label: 36 });
 const ICON_SIZES = Object.freeze({ both: 20, icon: 22 });
 const LABEL_SIZES = Object.freeze({ both: 11, label: 13 });
 
-const TABS = Object.freeze([
-  { id: 'home', label: 'Ana Sayfa', icon: 'home-outline', activeIcon: 'home' },
-  { id: 'tools', label: 'Araçlar', icon: 'grid-outline', activeIcon: 'grid' },
-  { id: 'settings', label: 'Ayarlar', icon: 'settings-outline', activeIcon: 'settings' },
+const TAB_DEFS = Object.freeze([
+  { id: 'home', icon: 'home-outline', activeIcon: 'home', tr: 'Ana Sayfa', en: 'Home' },
+  { id: 'tools', icon: 'grid-outline', activeIcon: 'grid', tr: 'Araçlar', en: 'Tools' },
+  { id: 'settings', icon: 'settings-outline', activeIcon: 'settings', tr: 'Ayarlar', en: 'Settings' },
 ]);
 
 /** Tema token'ından rgba üretir; hex olmayan değerlerde güvenli fallback. */
@@ -152,14 +153,16 @@ export const BottomNav = memo(function BottomNav({
   const surface = useAppStore((s) => s.navbarSurface) ?? 'frosted';
   const layout = useAppStore((s) => s.navbarLayout) ?? 'floating';
   const content = useAppStore((s) => s.navbarContent) ?? 'both';
+  const { language } = useTranslation();
+  const tabs = TAB_DEFS.map((tab) => ({ ...tab, label: (language || 'tr') === 'en' ? tab.en : tab.tr }));
 
   const handlers = { home: onHome, tools: onTools, settings: onSettings };
   const [progresses] = useState(() =>
-    TABS.map((tab) => new Animated.Value(active === tab.id ? 1 : 0))
+    TAB_DEFS.map((tab) => new Animated.Value(active === tab.id ? 1 : 0))
   );
 
   useEffect(() => {
-    const targets = TABS.map((tab) => (active === tab.id ? 1 : 0));
+    const targets = TAB_DEFS.map((tab) => (active === tab.id ? 1 : 0));
 
     if (shouldReduceMotion) {
       targets.forEach((value, index) => progresses[index].setValue(value));
@@ -238,7 +241,7 @@ export const BottomNav = memo(function BottomNav({
       : null,
   ];
 
-  const renderTabs = () => TABS.map((tab, index) => (
+  const renderTabs = () => tabs.map((tab, index) => (
     <BottomNavTab
       key={tab.id}
       tab={tab}

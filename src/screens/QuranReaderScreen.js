@@ -25,7 +25,9 @@ import { QURAN_SURAHS, getSurahByNumber } from '../data/quranSurahs';
 import {
   fetchSurahVerses,
   getSourceInfo,
+  ENGLISH_CAPABLE_SOURCE,
 } from '../services/quranReaderService';
+import { useTranslation, tL } from '../i18n/TranslationContext';
 import { saveLastPosition } from '../services/quranWordByWordApi';
 import { addRecentSurah, getRecentSurahs } from '../services/quranRecent';
 
@@ -54,17 +56,17 @@ const haptic = (style = 'light') => {
    Sabitler
    ================================================================ */
 const DISPLAY_MODES = [
-  { id: 'arabic',      label: 'AR',    fullLabel: 'Arapça',              icon: 'text-outline' },
-  { id: 'arabic_meal', label: 'AR+TR', fullLabel: 'Arapça + Meal',         icon: 'book-outline' },
-  { id: 'arabic_full', label: 'TAM',   fullLabel: 'Tam Metin',            icon: 'reader-outline' },
-  { id: 'meal_only',   label: 'TR',    fullLabel: 'Sadece Türkçe',        icon: 'language-outline' },
-  { id: 'wbw',         label: 'KEL',   fullLabel: 'Kelime Kelime',        icon: 'grid-outline' },
+  { id: 'arabic',      label: 'AR',    labelEn: 'AR',    fullLabel: 'Arapça',       fullLabelEn: 'Arabic',  icon: 'text-outline' },
+  { id: 'arabic_meal', label: 'AR+TR', labelEn: 'AR+EN', fullLabel: 'Arapça + Meal', fullLabelEn: 'AR + EN', icon: 'book-outline' },
+  { id: 'arabic_full', label: 'TAM',   labelEn: 'FULL',  fullLabel: 'Tam Metin',    fullLabelEn: 'Full',    icon: 'reader-outline' },
+  { id: 'meal_only',   label: 'TR',    labelEn: 'EN',    fullLabel: 'Sadece Türkçe', fullLabelEn: 'English', icon: 'language-outline' },
+  { id: 'wbw',         label: 'KEL',   labelEn: 'WORD',  fullLabel: 'Kelime Kelime', fullLabelEn: 'Words',   icon: 'grid-outline' },
 ];
 
 const LAYOUT_MODES = [
-  { id: 'scroll',      label: 'Liste',  icon: 'list-outline' },
-  { id: 'page',        label: 'Sayfa',  icon: 'book-outline' },
-  { id: 'single_ayah', label: 'Ayet',   icon: 'document-text-outline' },
+  { id: 'scroll',      label: 'Liste', labelEn: 'List',  icon: 'list-outline' },
+  { id: 'page',        label: 'Sayfa', labelEn: 'Page',  icon: 'book-outline' },
+  { id: 'single_ayah', label: 'Ayet',  labelEn: 'Verse', icon: 'document-text-outline' },
 ];
 
 const FONT_SIZES = [
@@ -82,6 +84,14 @@ const FONT_LABELS = {
   xlarge: 'Çok Büyük',
   xxlarge: 'En Büyük',
 };
+const FONT_LABELS_EN = {
+  small: 'Small',
+  normal: 'Normal',
+  large: 'Large',
+  xlarge: 'Extra large',
+  xxlarge: 'Largest',
+};
+const fontLabel = (id) => tL(FONT_LABELS[id] || id, FONT_LABELS_EN[id] || id);
 
 const MIN_PINCH_SCALE = 0.8;
 const MAX_PINCH_SCALE = 1.7;
@@ -89,19 +99,22 @@ const MAX_PINCH_SCALE = 1.7;
 /* ================================================================
    Sure Seçici — filtre & sıralama & renk yardımcıları
    ================================================================ */
+const surahName = (info) => (info ? tL(info.name, info.englishName || info.name) : '');
+const revelationName = (rev) => tL(rev, rev === 'Mekke' ? 'Meccan' : rev === 'Medine' ? 'Medinan' : rev);
+
 const SURAH_FILTERS = [
-  { id: 'all',     label: 'Tümü' },
-  { id: 'short',   label: 'Kısa' },
-  { id: 'medium',  label: 'Orta' },
-  { id: 'long',    label: 'Uzun' },
-  { id: 'meccan',  label: 'Mekki' },
-  { id: 'medinan', label: 'Medeni' },
+  { id: 'all',     label: 'Tümü',   labelEn: 'All' },
+  { id: 'short',   label: 'Kısa',   labelEn: 'Short' },
+  { id: 'medium',  label: 'Orta',   labelEn: 'Medium' },
+  { id: 'long',    label: 'Uzun',   labelEn: 'Long' },
+  { id: 'meccan',  label: 'Mekki',  labelEn: 'Meccan' },
+  { id: 'medinan', label: 'Medeni', labelEn: 'Medinan' },
 ];
 
 const SURAH_SORTS = [
-  { id: 'mushaf',       label: 'Mushaf sırası' },
-  { id: 'length_desc', label: 'Uzun → Kısa' },
-  { id: 'length_asc',  label: 'Kısa → Uzun' },
+  { id: 'mushaf',       label: 'Mushaf sırası', labelEn: 'Mushaf order' },
+  { id: 'length_desc', label: 'Uzun → Kısa',   labelEn: 'Long → Short' },
+  { id: 'length_asc',  label: 'Kısa → Uzun',   labelEn: 'Short → Long' },
 ];
 
 const getLengthColor = (ayahCount, highContrast) => {
@@ -144,7 +157,7 @@ const WordChip = memo(function WordChip({
     <PressableScale
       onPress={() => onPress(word)}
       h="light"
-      accessibilityLabel={`Kelime ${word.position}${word.translationTR ? `, ${word.translationTR}` : ''}`}
+      accessibilityLabel={`${tL('Kelime', 'Word')} ${word.position}${word.translationTR ? `, ${word.translationTR}` : ''}`}
       style={[
         styles.wordChip,
         showTranslation && styles.wordChipWide,
@@ -226,7 +239,7 @@ const MealOnlyVerse = memo(function MealOnlyVerse({
         <TouchableOpacity
           onPress={handleShareVerse}
           hitSlop={10}
-          accessibilityLabel="Ayeti paylaş"
+          accessibilityLabel={tL('Ayeti paylaş', 'Share the verse')}
         >
           <Ionicons name="share-outline" size={16} color={highContrast ? '#FFFFFF' : theme.textMuted} />
         </TouchableOpacity>
@@ -310,7 +323,7 @@ const VerseCard = memo(function VerseCard({
         <TouchableOpacity
           onPress={handleShareVerse}
           hitSlop={10}
-          accessibilityLabel="Ayeti paylaş"
+          accessibilityLabel={tL('Ayeti paylaş', 'Share the verse')}
         >
           <Ionicons name="share-outline" size={16} color={highContrast ? '#FFFFFF' : theme.textMuted} />
         </TouchableOpacity>
@@ -353,7 +366,7 @@ const VerseCard = memo(function VerseCard({
       {showMeal && (
         <View style={[styles.mealBox, { borderTopColor: highContrast ? '#FFFFFF' : theme.border, borderTopWidth: highContrast ? 2 : 1 }]}>
           <View style={styles.mealHeader}>
-            <Text style={[styles.mealLabel, { color: theme.primary, fontWeight: highContrast ? '900' : '900' }]}>MEAL</Text>
+            <Text style={[styles.mealLabel, { color: theme.primary, fontWeight: highContrast ? '900' : '900' }]}>{tL('MEAL', 'MEANING')}</Text>
           </View>
           <Text style={[styles.mealText, {
             color: theme.text,
@@ -421,7 +434,7 @@ const FontSizeSheet = memo(function FontSizeSheet({
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={onClose}
-          accessibilityLabel="Kapat"
+          accessibilityLabel={tL('Kapat', 'Close')}
         />
         <View
           style={[
@@ -442,16 +455,16 @@ const FontSizeSheet = memo(function FontSizeSheet({
                 accessibilityRole="header"
                 style={[styles.modalTitle, { color: theme.text, fontWeight: highContrast ? '900' : '900' }]}
               >
-                Yazı Boyutu
+                {tL('Yazı Boyutu', 'Text Size')}
               </Text>
               <Text style={{ color: highContrast ? '#E0E0E0' : theme.textMuted, fontSize: 11, marginTop: 2, fontWeight: highContrast ? '700' : 'normal' }}>
-                {Math.round(currentConfig.scale * 100)}% · {FONT_LABELS[currentId]}
+                {Math.round(currentConfig.scale * 100)}% · {fontLabel(currentId)}
               </Text>
             </View>
             <TouchableOpacity
               onPress={() => { haptic(); onClose?.(); }}
               hitSlop={12}
-              accessibilityLabel="Kapat"
+              accessibilityLabel={tL('Kapat', 'Close')}
             >
               <Ionicons name="close" size={24} color={highContrast ? '#FFFFFF' : theme.textMuted} />
             </TouchableOpacity>
@@ -501,7 +514,7 @@ const FontSizeSheet = memo(function FontSizeSheet({
                   ]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={`${FONT_LABELS[f.id]} · ${Math.round(f.scale * 100)}%`}
+                  accessibilityLabel={`${fontLabel(f.id)} · ${Math.round(f.scale * 100)}%`}
                 >
                   <View
                     style={[
@@ -537,7 +550,7 @@ const FontSizeSheet = memo(function FontSizeSheet({
                       { color: isActive ? (highContrast ? '#000000' : theme.primary) : (highContrast ? '#E0E0E0' : theme.textDim), fontWeight: highContrast ? '900' : '700' },
                     ]}
                   >
-                    {FONT_LABELS[f.id]}
+                    {fontLabel(f.id)}
                   </Text>
 
                   <Text
@@ -561,7 +574,7 @@ const FontSizeSheet = memo(function FontSizeSheet({
           >
             <Ionicons name="information-circle-outline" size={13} color={highContrast ? '#FFFFFF' : theme.textMuted} />
             <Text style={{ color: highContrast ? '#E0E0E0' : theme.textMuted, fontSize: 10, flex: 1, lineHeight: 14, fontWeight: highContrast ? '700' : 'normal' }}>
-              İpucu: Okuyucuda iki parmağınızla da yakınlaştırabilirsiniz.
+              {tL('İpucu: Okuyucuda iki parmağınızla da yakınlaştırabilirsiniz.', 'Tip: you can also zoom with two fingers in the reader.')}
             </Text>
           </View>
 
@@ -569,10 +582,10 @@ const FontSizeSheet = memo(function FontSizeSheet({
             onPress={() => { haptic(); onClose?.(); }}
             style={[styles.fontDoneBtn, { backgroundColor: theme.primary, borderColor: highContrast ? '#000000' : 'transparent', borderWidth: highContrast ? 2 : 0 }]}
             accessibilityRole="button"
-            accessibilityLabel="Tamam"
+            accessibilityLabel={tL('Tamam', 'OK')}
           >
             <Text style={[styles.fontDoneBtnText, { color: highContrast ? '#000000' : (theme.onPrimary || '#FFF'), fontWeight: highContrast ? '900' : '900' }]}>
-              Tamam
+              {tL('Tamam', 'OK')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -650,7 +663,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                 </View>
                 {Number.isFinite(verse.page) && verse.page > 0 && (
                   <Text style={[styles.detailPageText, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : 'normal' }]}>
-                    Sayfa {verse.page}
+                    {tL('Sayfa', 'Page')} {verse.page}
                   </Text>
                 )}
               </View>
@@ -665,7 +678,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                       borderWidth: highContrast ? 2 : 1,
                     }]}
                     hitSlop={6}
-                    accessibilityLabel="Kopyala"
+                    accessibilityLabel={tL('Kopyala', 'Copy')}
                   >
                     <Ionicons name="copy-outline" size={18} color={theme.text} />
                   </TouchableOpacity>
@@ -678,7 +691,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                     borderWidth: highContrast ? 2 : 1,
                   }]}
                   hitSlop={6}
-                  accessibilityLabel="Paylaş"
+                  accessibilityLabel={tL('Paylaş', 'Share')}
                 >
                   <Ionicons name="share-outline" size={18} color={theme.text} />
                 </TouchableOpacity>
@@ -690,7 +703,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                     borderWidth: highContrast ? 2 : 1,
                   }]}
                   hitSlop={6}
-                  accessibilityLabel="Kapat"
+                  accessibilityLabel={tL('Kapat', 'Close')}
                 >
                   <Ionicons name="close" size={20} color={theme.text} />
                 </TouchableOpacity>
@@ -763,7 +776,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                   }]}
                 >
                   <Text style={[styles.detailFootnotesLabel, { color: theme.primary, fontWeight: highContrast ? '900' : '900' }]}>
-                    DİPNOTLAR
+                    {tL('DİPNOTLAR', 'FOOTNOTES')}
                   </Text>
                   {verse.footnotes.map((fn) => (
                     <Text
@@ -809,7 +822,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                       opacity: fontScale <= 0.8 ? 0.4 : 1,
                     },
                   ]}
-                  accessibilityLabel="Yazıyı küçült"
+                  accessibilityLabel={tL('Yazıyı küçült', 'Decrease text size')}
                 >
                   <MaterialCommunityIcons
                     name="format-font-size-decrease"
@@ -834,7 +847,7 @@ const VerseDetailModal = memo(function VerseDetailModal({
                       opacity: fontScale >= 2.2 ? 0.4 : 1,
                     },
                   ]}
-                  accessibilityLabel="Yazıyı büyüt"
+                  accessibilityLabel={tL('Yazıyı büyüt', 'Increase text size')}
                 >
                   <MaterialCommunityIcons
                     name="format-font-size-increase"
@@ -848,11 +861,11 @@ const VerseDetailModal = memo(function VerseDetailModal({
                 onPress={handleShare}
                 style={[styles.detailPrimaryBtn, { backgroundColor: theme.primary, borderColor: highContrast ? '#000000' : 'transparent', borderWidth: highContrast ? 2 : 0 }]}
                 accessibilityRole="button"
-                accessibilityLabel="Paylaş"
+                accessibilityLabel={tL('Paylaş', 'Share')}
               >
                 <Ionicons name="share" size={16} color={highContrast ? '#000000' : (theme.onPrimary || '#FFF')} />
                 <Text style={[styles.detailPrimaryBtnText, { color: highContrast ? '#000000' : (theme.onPrimary || '#FFF'), fontWeight: highContrast ? '900' : '900' }]}>
-                  Paylaş
+                  {tL('Paylaş', 'Share')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -897,7 +910,7 @@ const PageMushafView = memo(function PageMushafView({
           borderWidth: highContrast ? 2 : 1,
         }]}>
           <Text style={[styles.mushafPageNum, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '900' : '900' }]}>
-            SAYFA {pageNumber}
+            {tL('SAYFA', 'PAGE')} {pageNumber}
           </Text>
         </View>
       </View>
@@ -1043,12 +1056,12 @@ const SingleAyahNavigation = memo(function SingleAyahNavigation({
   const isLast = currentAyahIndex >= totalAyahs - 1;
 
   const leftBtn = isRTL
-    ? { label: 'Sonraki', icon: 'chevron-back', onPress: onNext, disabled: isLast }
-    : { label: 'Önceki', icon: 'chevron-back', onPress: onPrev, disabled: isFirst };
+    ? { label: tL('Sonraki', 'Next'), icon: 'chevron-back', onPress: onNext, disabled: isLast }
+    : { label: tL('Önceki', 'Previous'), icon: 'chevron-back', onPress: onPrev, disabled: isFirst };
 
   const rightBtn = isRTL
-    ? { label: 'Önceki', icon: 'chevron-forward', onPress: onPrev, disabled: isFirst }
-    : { label: 'Sonraki', icon: 'chevron-forward', onPress: onNext, disabled: isLast };
+    ? { label: tL('Önceki', 'Previous'), icon: 'chevron-forward', onPress: onPrev, disabled: isFirst }
+    : { label: tL('Sonraki', 'Next'), icon: 'chevron-forward', onPress: onNext, disabled: isLast };
 
   return (
     <View style={[styles.pageNav, {
@@ -1071,7 +1084,7 @@ const SingleAyahNavigation = memo(function SingleAyahNavigation({
 
       <View style={styles.pageNavCenter}>
         <Text style={[styles.pageNavNum, { color: theme.text, fontWeight: highContrast ? '900' : '900' }]}>
-          Ayet {currentAyahIndex + 1}
+          {tL('Ayet', 'Verse')} {currentAyahIndex + 1}
         </Text>
         <Text style={[styles.pageNavMeta, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : 'normal' }]}>
           {currentAyahIndex + 1} / {totalAyahs}
@@ -1079,7 +1092,7 @@ const SingleAyahNavigation = memo(function SingleAyahNavigation({
         <View style={styles.swipeHint}>
           <Ionicons name="swap-horizontal" size={10} color={highContrast ? '#E0E0E0' : theme.textMuted} />
           <Text style={[styles.swipeHintText, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : '600' }]}>
-            {isRTL ? 'sağa kaydır = sonraki' : 'sola kaydır = sonraki'}
+            {isRTL ? tL('sağa kaydır = sonraki', 'swipe right = next') : tL('sola kaydır = sonraki', 'swipe left = next')}
           </Text>
         </View>
       </View>
@@ -1150,7 +1163,7 @@ const ActiveWordPanel = memo(function ActiveWordPanel({ word, theme, onClose, hi
             onPress={handleCopy}
             hitSlop={10}
             style={{ marginRight: 8 }}
-            accessibilityLabel="Kopyala"
+            accessibilityLabel={tL('Kopyala', 'Copy')}
           >
             <Ionicons name="copy-outline" size={20} color={highContrast ? '#FFFFFF' : theme.textMuted} />
           </TouchableOpacity>
@@ -1158,7 +1171,7 @@ const ActiveWordPanel = memo(function ActiveWordPanel({ word, theme, onClose, hi
         <TouchableOpacity
           onPress={() => { haptic(); onClose(); }}
           hitSlop={10}
-          accessibilityLabel="Kapat"
+          accessibilityLabel={tL('Kapat', 'Close')}
         >
           <Ionicons name="close-circle" size={22} color={highContrast ? '#FFFFFF' : theme.textMuted} />
         </TouchableOpacity>
@@ -1167,7 +1180,7 @@ const ActiveWordPanel = memo(function ActiveWordPanel({ word, theme, onClose, hi
       {!!verseTranslation && (
         <View style={[styles.activeVerseContext, { borderTopColor: highContrast ? '#FFFFFF' : theme.border, borderTopWidth: highContrast ? 2 : StyleSheet.hairlineWidth }]}>
           <Text style={[styles.activeVerseLabel, { color: theme.primary, fontWeight: highContrast ? '900' : '900' }]}>
-            {verse?.verseKey ? `${verse.verseKey} · AYET MEALİ` : 'AYET MEALİ'}
+            {verse?.verseKey ? `${verse.verseKey} · ${tL('AYET MEALİ', 'VERSE MEANING')}` : tL('AYET MEALİ', 'VERSE MEANING')}
           </Text>
           <Text
             style={[styles.activeVerseText, { color: highContrast ? '#E0E0E0' : theme.textDim, fontWeight: highContrast ? '700' : 'normal' }]}
@@ -1194,34 +1207,34 @@ const PageNavigation = memo(function PageNavigation({
 
   const leftBtn = isRTL
     ? {
-        label: 'Sonraki',
+        label: tL('Sonraki', 'Next'),
         icon: 'chevron-back',
         onPress: onNext,
         disabled: isLast,
-        hint: 'Sağa kaydırarak da geçebilirsiniz',
+        hint: tL('Sağa kaydırarak da geçebilirsiniz', 'You can also swipe right'),
       }
     : {
-        label: 'Önceki',
+        label: tL('Önceki', 'Previous'),
         icon: 'chevron-back',
         onPress: onPrev,
         disabled: isFirst,
-        hint: 'Sağa kaydırarak da geçebilirsiniz',
+        hint: tL('Sağa kaydırarak da geçebilirsiniz', 'You can also swipe right'),
       };
 
   const rightBtn = isRTL
     ? {
-        label: 'Önceki',
+        label: tL('Önceki', 'Previous'),
         icon: 'chevron-forward',
         onPress: onPrev,
         disabled: isFirst,
-        hint: 'Sola kaydırarak da geçebilirsiniz',
+        hint: tL('Sola kaydırarak da geçebilirsiniz', 'You can also swipe left'),
       }
     : {
-        label: 'Sonraki',
+        label: tL('Sonraki', 'Next'),
         icon: 'chevron-forward',
         onPress: onNext,
         disabled: isLast,
-        hint: 'Sola kaydırarak da geçebilirsiniz',
+        hint: tL('Sola kaydırarak da geçebilirsiniz', 'You can also swipe left'),
       };
 
   return (
@@ -1248,7 +1261,7 @@ const PageNavigation = memo(function PageNavigation({
 
       <View style={styles.pageNavCenter}>
         <Text style={[styles.pageNavNum, { color: theme.text, fontWeight: highContrast ? '900' : '900' }]}>
-          Sayfa {pageNumber}
+          {tL('Sayfa', 'Page')} {pageNumber}
         </Text>
         <Text style={[styles.pageNavMeta, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : 'normal' }]}>
           {currentPageIndex + 1} / {totalPages}
@@ -1256,7 +1269,7 @@ const PageNavigation = memo(function PageNavigation({
         <View style={styles.swipeHint}>
           <Ionicons name="swap-horizontal" size={10} color={highContrast ? '#E0E0E0' : theme.textMuted} />
           <Text style={[styles.swipeHintText, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : '600' }]}>
-            {isRTL ? 'sağa kaydır = sonraki' : 'sola kaydır = sonraki'}
+            {isRTL ? tL('sağa kaydır = sonraki', 'swipe right = next') : tL('sola kaydır = sonraki', 'swipe left = next')}
           </Text>
         </View>
       </View>
@@ -1315,7 +1328,7 @@ const SourceMiniChip = memo(function SourceMiniChip({ sourceInfo, theme, highCon
     return (
       <View style={[styles.miniChip, { backgroundColor: '#1E1E1E', borderColor: '#FFFFFF', borderWidth: 1 }]}>
         <View style={[styles.miniChipDot, { backgroundColor: '#FFFF00' }]} />
-        <Text style={[styles.miniChipText, { color: '#FFFF00', fontWeight: '900' }]}>ÇEVRİMDIŞI</Text>
+        <Text style={[styles.miniChipText, { color: '#FFFF00', fontWeight: '900' }]}>{tL('ÇEVRİMDIŞI', 'OFFLINE')}</Text>
       </View>
     );
   }
@@ -1323,7 +1336,7 @@ const SourceMiniChip = memo(function SourceMiniChip({ sourceInfo, theme, highCon
     return (
       <View style={[styles.miniChip, { backgroundColor: 'rgba(34,197,94,0.15)' }]}>
         <View style={[styles.miniChipDot, { backgroundColor: '#16A34A' }]} />
-        <Text style={[styles.miniChipText, { color: '#16A34A' }]}>ÇEVRİMDIŞI</Text>
+        <Text style={[styles.miniChipText, { color: '#16A34A' }]}>{tL('ÇEVRİMDIŞI', 'OFFLINE')}</Text>
       </View>
     );
   }
@@ -1339,7 +1352,7 @@ const SourceMiniChip = memo(function SourceMiniChip({ sourceInfo, theme, highCon
     return (
       <View style={[styles.miniChip, { backgroundColor: 'rgba(139,127,212,0.15)' }]}>
         <View style={[styles.miniChipDot, { backgroundColor: '#8B7FD4' }]} />
-        <Text style={[styles.miniChipText, { color: '#8B7FD4' }]}>AÇIK</Text>
+        <Text style={[styles.miniChipText, { color: '#8B7FD4' }]}>{tL('AÇIK', 'OPEN')}</Text>
       </View>
     );
   }
@@ -1347,14 +1360,14 @@ const SourceMiniChip = memo(function SourceMiniChip({ sourceInfo, theme, highCon
     return (
       <View style={[styles.miniChip, { backgroundColor: 'rgba(107,114,128,0.15)' }]}>
         <View style={[styles.miniChipDot, { backgroundColor: theme.textMuted }]} />
-        <Text style={[styles.miniChipText, { color: theme.textMuted }]}>APAÇIK</Text>
+        <Text style={[styles.miniChipText, { color: theme.textMuted }]}>{tL('APAÇIK', 'CLEAR')}</Text>
       </View>
     );
   }
   return (
     <View style={[styles.miniChip, { backgroundColor: 'rgba(59,130,246,0.15)' }]}>
       <View style={[styles.miniChipDot, { backgroundColor: '#3B82F6' }]} />
-      <Text style={[styles.miniChipText, { color: '#3B82F6' }]}>İNTERNETLİ</Text>
+      <Text style={[styles.miniChipText, { color: '#3B82F6' }]}>{tL('İNTERNETLİ', 'ONLINE')}</Text>
     </View>
   );
 });
@@ -1461,7 +1474,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
             isCurrent && { backgroundColor: highContrast ? '#1E1E1E' : theme.primaryGlow, borderColor: theme.primary, borderWidth: highContrast ? 2 : 0 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, ${item.ayahCount} ayet, ${item.revelation}`}
+          accessibilityLabel={tL(`${item.name}, ${item.ayahCount} ayet, ${item.revelation}`, `${surahName(item)}, ${item.ayahCount} verses, ${revelationName(item.revelation)}`)}
           accessibilityState={{ selected: isCurrent }}
         >
           <View
@@ -1487,18 +1500,18 @@ const SurahPickerModal = memo(function SurahPickerModal({
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[styles.surahName, { color: theme.text, fontWeight: highContrast ? '900' : '800' }]} numberOfLines={1}>
-                {item.name}
+                {surahName(item)}
               </Text>
               {isCurrent && (
                 <View style={[styles.activePill, { backgroundColor: theme.primaryGlow }]}>
                   <Text style={{ color: theme.primary, fontSize: 9, fontWeight: '900' }}>
-                    AKTİF
+                    {tL('AKTİF', 'ACTIVE')}
                   </Text>
                 </View>
               )}
             </View>
             <Text style={[styles.surahMeta, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : '600' }]}>
-              {item.ayahCount} ayet · {item.revelation}
+              {tL(`${item.ayahCount} ayet · ${item.revelation}`, `${item.ayahCount} verses · ${item.revelation === 'Mekke' ? 'Meccan' : item.revelation === 'Medine' ? 'Medinan' : item.revelation}`)}
             </Text>
           </View>
 
@@ -1543,7 +1556,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
 
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: theme.text, flex: 1, fontWeight: highContrast ? '900' : '900' }]}>
-              Sure Seç
+              {tL('Sure Seç', 'Select Surah')}
             </Text>
             <Text style={{ color: highContrast ? '#E0E0E0' : theme.textMuted, fontSize: 12, marginRight: 10, fontWeight: highContrast ? '900' : '700' }}>
               {processed.length}/{QURAN_SURAHS.length}
@@ -1551,7 +1564,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
             <TouchableOpacity
               onPress={() => { haptic(); onClose(); }}
               hitSlop={12}
-              accessibilityLabel="Kapat"
+              accessibilityLabel={tL('Kapat', 'Close')}
             >
               <Ionicons name="close" size={24} color={highContrast ? '#FFFFFF' : theme.textMuted} />
             </TouchableOpacity>
@@ -1566,7 +1579,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
             <Ionicons name="search" size={16} color={highContrast ? '#FFFFFF' : theme.textMuted} />
             <TextInput
               style={[styles.pickerSearchInput, { color: theme.text, fontWeight: highContrast ? '700' : 'normal' }]}
-              placeholder="Sure adı veya numara…"
+              placeholder={tL('Sure adı veya numara…', 'Surah name or number…')}
               placeholderTextColor={highContrast ? '#A0A0A0' : theme.textMuted}
               value={query}
               onChangeText={setQuery}
@@ -1607,7 +1620,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
                       color: isActive ? (highContrast ? '#000000' : (theme.onPrimary || '#FFF')) : (highContrast ? '#FFFFFF' : theme.textDim),
                       fontSize: 11, fontWeight: highContrast ? '900' : '800',
                     }}>
-                      {f.label}
+                      {tL(f.label, f.labelEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1620,11 +1633,11 @@ const SurahPickerModal = memo(function SurahPickerModal({
               onPress={() => { haptic(); setSortMenuVisible((v) => !v); }}
               style={[styles.sortBtn, { borderColor: highContrast ? '#FFFFFF' : theme.border, backgroundColor: highContrast ? '#000000' : theme.background, borderWidth: highContrast ? 2 : 1 }]}
               accessibilityRole="button"
-              accessibilityLabel="Sıralama seçenekleri"
+              accessibilityLabel={tL('Sıralama seçenekleri', 'Sort options')}
             >
               <Ionicons name="swap-vertical" size={12} color={theme.primary} />
               <Text style={{ color: theme.text, fontSize: 11, fontWeight: highContrast ? '900' : '700', marginLeft: 4 }}>
-                {SURAH_SORTS.find((s) => s.id === sortId)?.label || 'Sıralama'}
+                {tL(SURAH_SORTS.find((s) => s.id === sortId)?.label, SURAH_SORTS.find((s) => s.id === sortId)?.labelEn) || tL('Sıralama', 'Sort')}
               </Text>
               <Ionicons
                 name={sortMenuVisible ? 'chevron-up' : 'chevron-down'}
@@ -1656,7 +1669,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
                       color: isActive ? theme.primary : theme.text,
                       fontSize: 12, fontWeight: highContrast ? '900' : (isActive ? '800' : '600'),
                     }}>
-                      {s.label}
+                      {tL(s.label, s.labelEn)}
                     </Text>
                     {isActive && <Ionicons name="checkmark" size={14} color={theme.primary} />}
                   </TouchableOpacity>
@@ -1670,7 +1683,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
               <View style={styles.recentHeader}>
                 <Ionicons name="time-outline" size={10} color={highContrast ? '#FFFFFF' : theme.textMuted} />
                 <Text style={[styles.recentHeaderText, { color: highContrast ? '#FFFFFF' : theme.textMuted, fontWeight: highContrast ? '900' : '800' }]}>
-                  SON OKUNANLAR
+                  {tL('SON OKUNANLAR', 'RECENTLY READ')}
                 </Text>
               </View>
               <ScrollView
@@ -1696,7 +1709,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
                         },
                       ]}
                       accessibilityRole="button"
-                      accessibilityLabel={`${item.name}, ${item.ayahCount} ayet`}
+                      accessibilityLabel={tL(`${item.name}, ${item.ayahCount} ayet`, `${surahName(item)}, ${item.ayahCount} verses`)}
                       accessibilityState={{ selected: isCurrent }}
                     >
                       <View
@@ -1729,7 +1742,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
                         ]}
                         numberOfLines={1}
                       >
-                        {item.name}
+                        {surahName(item)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1750,7 +1763,7 @@ const SurahPickerModal = memo(function SurahPickerModal({
               <View style={{ paddingVertical: 40, alignItems: 'center', gap: 10 }}>
                 <Ionicons name="search-outline" size={32} color={highContrast ? '#FFFFFF' : theme.textMuted} />
                 <Text style={{ color: highContrast ? '#FFFFFF' : theme.textMuted, fontSize: 13, fontWeight: highContrast ? '700' : 'normal' }}>
-                  Sonuç bulunamadı
+                  {tL('Sonuç bulunamadı', 'No results found')}
                 </Text>
               </View>
             }
@@ -1809,7 +1822,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
 
     if (!Number.isFinite(sNum) || sNum < 1 || sNum > 114) {
       haptic('heavy');
-      Alert.alert('Geçersiz Sure', 'Lütfen 1 ile 114 arasında bir sure numarası girin.');
+      Alert.alert(tL('Geçersiz Sure', 'Invalid Surah'), tL('Lütfen 1 ile 114 arasında bir sure numarası girin.', 'Please enter a surah number between 1 and 114.'));
       return;
     }
 
@@ -1818,7 +1831,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
 
     if (!Number.isFinite(aNum) || aNum < 1 || aNum > maxAyah) {
       haptic('heavy');
-      Alert.alert('Geçersiz Ayet', `${sInfo?.name || 'Bu surede'} 1 ile ${maxAyah} arasında ayet bulunmaktadır.`);
+      Alert.alert(tL('Geçersiz Ayet', 'Invalid Verse'), tL(`${sInfo?.name || 'Bu surede'} 1 ile ${maxAyah} arasında ayet bulunmaktadır.`, `${surahName(sInfo) || 'This surah'} has verses between 1 and ${maxAyah}.`));
       return;
     }
 
@@ -1841,7 +1854,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
             <Ionicons name="compass-outline" size={20} color={theme.primary} style={{ marginRight: 8 }} />
             <Text style={[styles.jumpTitle, { color: theme.text, flex: 1, fontWeight: highContrast ? '900' : '900' }]}>
-              Sure / Ayet Bul
+              {tL('Sure / Ayet Bul', 'Find Surah / Verse')}
             </Text>
             <TouchableOpacity onPress={onClose} hitSlop={10}>
               <Ionicons name="close" size={20} color={highContrast ? '#FFFFFF' : theme.textMuted} />
@@ -1849,13 +1862,13 @@ const AyahJumpModal = memo(function AyahJumpModal({
           </View>
 
           <Text style={[styles.jumpSub, { color: highContrast ? '#E0E0E0' : theme.textDim, marginBottom: 14, fontWeight: highContrast ? '700' : 'normal' }]}>
-            Gitmek istediğiniz sure numarasını ve ayeti yazın.
+            {tL('Gitmek istediğiniz sure numarasını ve ayeti yazın.', 'Enter the surah number and verse you want to go to.')}
           </Text>
 
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: highContrast ? '#FFFFFF' : theme.textMuted, fontSize: 11, fontWeight: highContrast ? '900' : '700', marginBottom: 4 }}>
-                SURE (1-114)
+                {tL('SURE (1-114)', 'SURAH (1-114)')}
               </Text>
               <TextInput
                 style={[styles.jumpInput, {
@@ -1878,7 +1891,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
 
             <View style={{ flex: 1 }}>
               <Text style={{ color: highContrast ? '#FFFFFF' : theme.textMuted, fontSize: 11, fontWeight: highContrast ? '900' : '700', marginBottom: 4 }}>
-                AYET {targetSurahInfo ? `(1-${targetSurahInfo.ayahCount})` : ''}
+                {tL('AYET', 'VERSE')} {targetSurahInfo ? `(1-${targetSurahInfo.ayahCount})` : ''}
               </Text>
               <TextInput
                 ref={ayahInputRef}
@@ -1889,7 +1902,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
                   fontWeight: highContrast ? '900' : '700',
                 }]}
                 keyboardType="number-pad"
-                placeholder="Ayet No"
+                placeholder={tL('Ayet No', 'Verse No')}
                 placeholderTextColor={highContrast ? '#A0A0A0' : theme.textMuted}
                 value={ayahInput}
                 onChangeText={handleAyahChange}
@@ -1904,27 +1917,27 @@ const AyahJumpModal = memo(function AyahJumpModal({
           {targetSurahInfo ? (
             <View style={[styles.jumpTargetPreview, { backgroundColor: highContrast ? '#000000' : theme.background, borderColor: highContrast ? '#FFFFFF' : theme.border, borderWidth: highContrast ? 2 : 1 }]}>
               <Text style={{ color: theme.primary, fontSize: 12, fontWeight: highContrast ? '900' : '800' }}>
-                {targetSurahInfo.number}. {targetSurahInfo.name} ({targetSurahInfo.ayahCount} Ayet)
+                {targetSurahInfo.number}. {surahName(targetSurahInfo)} ({targetSurahInfo.ayahCount} {tL('Ayet', 'verses')})
               </Text>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 <TouchableOpacity
                   onPress={() => { haptic(); setAyahInput('1'); }}
                   style={[styles.jumpEdgeChip, { borderColor: highContrast ? '#FFFFFF' : theme.border }]}
                 >
-                  <Text style={{ color: theme.textDim, fontSize: 10, fontWeight: '700' }}>İlk Ayet (1)</Text>
+                  <Text style={{ color: theme.textDim, fontSize: 10, fontWeight: '700' }}>{tL('İlk Ayet (1)', 'First verse (1)')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => { haptic(); setAyahInput(String(targetSurahInfo.ayahCount)); }}
                   style={[styles.jumpEdgeChip, { borderColor: highContrast ? '#FFFFFF' : theme.border }]}
                 >
-                  <Text style={{ color: theme.textDim, fontSize: 10, fontWeight: '700' }}>Son Ayet ({targetSurahInfo.ayahCount})</Text>
+                  <Text style={{ color: theme.textDim, fontSize: 10, fontWeight: '700' }}>{tL('Son Ayet', 'Last verse')} ({targetSurahInfo.ayahCount})</Text>
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
             <View style={[styles.jumpTargetPreview, { backgroundColor: highContrast ? '#000000' : theme.background, borderColor: '#EF4444', borderWidth: 1 }]}>
               <Text style={{ color: '#EF4444', fontSize: 11, fontWeight: '700' }}>
-                1 ile 114 arasında geçerli bir sure numarası girin
+                {tL('1 ile 114 arasında geçerli bir sure numarası girin', 'Enter a valid surah number between 1 and 114')}
               </Text>
             </View>
           )}
@@ -1934,7 +1947,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
               onPress={onClose}
               style={[styles.jumpBtn, { borderColor: highContrast ? '#FFFFFF' : theme.border, borderWidth: highContrast ? 2 : 1, flex: 1, backgroundColor: highContrast ? '#000000' : 'transparent' }]}
             >
-              <Text style={{ color: highContrast ? '#FFFFFF' : theme.textDim, fontWeight: highContrast ? '900' : '800' }}>İptal</Text>
+              <Text style={{ color: highContrast ? '#FFFFFF' : theme.textDim, fontWeight: highContrast ? '900' : '800' }}>{tL('İptal', 'Cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleJump}
@@ -1943,7 +1956,7 @@ const AyahJumpModal = memo(function AyahJumpModal({
               }]}
             >
               <Text style={{ color: highContrast ? '#000000' : (theme.onPrimary || '#FFF'), fontWeight: highContrast ? '900' : '800' }}>
-                Git
+                {tL('Git', 'Go')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1970,6 +1983,10 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
   const insets = useSafeAreaInsets();
 
   const sourceInfo = useMemo(() => getSourceInfo(quranSource), [quranSource]);
+  const { language } = useTranslation();
+  const isEn = (language || 'tr') === 'en';
+  const englishCapable = sourceInfo.id === ENGLISH_CAPABLE_SOURCE;
+  const restrictedToArabic = isEn && !englishCapable;
 
   const [surahNumber, setSurahNumber] = useState(initialSurah);
   const [verses, setVerses] = useState([]);
@@ -2055,7 +2072,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
 
   const swipeGesture = useMemo(() => {
     const isHorizontalSwipe = layoutMode === 'page' || layoutMode === 'single_ayah';
-    const isRTL = isHorizontalSwipe && displayMode !== 'meal_only';
+    const isRTL = isHorizontalSwipe && (restrictedToArabic || displayMode !== 'meal_only');
 
     return Gesture.Pan()
       .enabled(isHorizontalSwipe)
@@ -2111,7 +2128,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           }
         }
       });
-  }, [layoutMode, displayMode, currentPageIndex, singleAyahIndex, verses, surahNumber]);
+  }, [layoutMode, displayMode, restrictedToArabic, currentPageIndex, singleAyahIndex, verses, surahNumber]);
 
   const combinedGesture = useMemo(
     () => Gesture.Simultaneous(pinchGesture, swipeGesture),
@@ -2161,14 +2178,16 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
     ? currentPage.verses
     : verses;
 
-  const availableModes = useMemo(
-    () => DISPLAY_MODES.filter((m) => {
+  const availableModes = useMemo(() => {
+    if (restrictedToArabic) return DISPLAY_MODES.filter((m) => m.id === 'arabic');
+    return DISPLAY_MODES.filter((m) => {
       if (m.id === 'wbw') return sourceInfo.wordByWord;
       if (m.id === 'arabic_full') return sourceInfo.latin;
       return true;
-    }),
-    [sourceInfo.wordByWord, sourceInfo.latin],
-  );
+    });
+  }, [restrictedToArabic, sourceInfo.wordByWord, sourceInfo.latin]);
+
+  const effectiveDisplayMode = restrictedToArabic ? 'arabic' : displayMode;
 
   /* ---------------- Yardımcı: Güvenli Ayete Konumlanma ---------------- */
   const lockJumpingTemporarily = useCallback((durationMs = 1500) => {
@@ -2241,10 +2260,10 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
     if (sourceInfo.requiresApiKey && !diyanetApiKey) {
       setLoading(false);
       setVerses([]);
-      setError(
-        'Diyanet API anahtarı gerekli.\n\n' +
-        'Ayarlar → İbadet → Diyanet API Anahtarı bölümünden anahtarınızı ekleyin.',
-      );
+      setError(tL(
+        'Diyanet API anahtarı gerekli.\n\nAyarlar → İbadet → Diyanet API Anahtarı bölümünden anahtarınızı ekleyin.',
+        'Diyanet API key required.\n\nAdd your key in Settings → Worship → Diyanet API Key.',
+      ));
       return;
     }
 
@@ -2267,7 +2286,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
       addRecentSurah(surah).catch(() => {});
     } catch (e) {
       if (controller.signal.aborted) return;
-      setError(e?.message || 'Kur’an verisi yüklenemedi.');
+      setError(e?.message || tL('Kur’an verisi yüklenemedi.', 'Qur\'an data could not be loaded.'));
       setVerses([]);
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -2308,7 +2327,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
 
   useEffect(() => {
     const isSupported = availableModes.some((m) => m.id === displayMode);
-    if (!isSupported) setDisplayMode('arabic_meal');
+    if (!isSupported) setDisplayMode(availableModes[0]?.id || 'arabic');
   }, [availableModes, displayMode]);
 
   useEffect(() => {
@@ -2452,7 +2471,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
   const activeWordId = activeWord?.id ?? null;
 
   const renderVerse = useCallback(({ item, index }) => {
-    if (displayMode === 'meal_only') {
+    if (effectiveDisplayMode === 'meal_only') {
       return (
         <MealOnlyVerse
           verse={item}
@@ -2469,7 +2488,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
       <VerseCard
         verse={item}
         theme={theme}
-        displayMode={displayMode}
+        displayMode={effectiveDisplayMode}
         fontScale={activeScale}
         arabicSize={activeArabicSize}
         activeWordId={activeVerseId === item.id ? activeWordId : null}
@@ -2481,7 +2500,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
       />
     );
   }, [
-    theme, displayMode, activeScale, activeArabicSize,
+    theme, effectiveDisplayMode, activeScale, activeArabicSize,
     activeVerseId, activeWordId, handleWordPress, handleVersePress,
     displayedVerses.length, surahNumber, highContrast,
   ]);
@@ -2501,7 +2520,8 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
   const isSingleAyahMode = layoutMode === 'single_ayah';
 
   const currentLayoutIcon = LAYOUT_MODES.find((m) => m.id === layoutMode)?.icon || 'list-outline';
-  const currentLayoutLabel = LAYOUT_MODES.find((m) => m.id === layoutMode)?.label || 'Liste';
+  const currentLayoutMeta = LAYOUT_MODES.find((m) => m.id === layoutMode);
+  const currentLayoutLabel = tL(currentLayoutMeta?.label, currentLayoutMeta?.labelEn) || 'Liste';
 
   const statusBarStyle = highContrast || rawTheme.mode === 'dark' || rawTheme.mode === 'oled' ? 'light-content' : 'dark-content';
 
@@ -2519,7 +2539,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
             borderWidth: highContrast ? 2 : 1,
           }]}
           hitSlop={8}
-          accessibilityLabel="Geri"
+          accessibilityLabel={tL('Geri', 'Back')}
         >
           <Ionicons name="arrow-back" size={20} color={theme.text} />
         </TouchableOpacity>
@@ -2528,8 +2548,8 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           onPress={() => setPickerVisible(true)}
           h="medium"
           scaleTo={0.98}
-          accessibilityLabel={`${surahInfo?.name || 'Sure'} seç`}
-          accessibilityHint="Tüm sure listesini açar"
+          accessibilityLabel={tL(`${surahInfo?.name || 'Sure'} seç`, `Select ${surahName(surahInfo) || 'surah'}`)}
+          accessibilityHint={tL('Tüm sure listesini açar', 'Opens the full surah list')}
           style={styles.headerCenter}
         >
           <View style={styles.headerTitleRow}>
@@ -2539,7 +2559,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
               adjustsFontSizeToFit
               minimumFontScale={0.7}
             >
-              {surahInfo?.name || '—'}
+              {surahName(surahInfo) || '—'}
             </Text>
             <Ionicons name="chevron-down" size={14} color={theme.primary} />
           </View>
@@ -2548,7 +2568,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
               style={[styles.headerMeta, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : '600' }]}
               numberOfLines={1}
             >
-              {surahInfo?.ayahCount ?? 0} ayet · {surahInfo?.revelation ?? '—'}
+              {tL(`${surahInfo?.ayahCount ?? 0} ayet · ${surahInfo?.revelation ?? '—'}`, `${surahInfo?.ayahCount ?? 0} verses · ${revelationName(surahInfo?.revelation) || '—'}`)}
             </Text>
             <SourceMiniChip sourceInfo={sourceInfo} theme={theme} highContrast={highContrast} />
           </View>
@@ -2562,8 +2582,8 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
             borderWidth: highContrast ? 2 : 1,
           }]}
           hitSlop={8}
-          accessibilityLabel="Yazı boyutu"
-          accessibilityHint={`Şu an ${Math.round(fontConfig.scale * 100)}%`}
+          accessibilityLabel={tL('Yazı boyutu', 'Text size')}
+          accessibilityHint={tL(`Şu an ${Math.round(fontConfig.scale * 100)}%`, `Currently ${Math.round(fontConfig.scale * 100)}%`)}
         >
           <Text style={[styles.headerFontBtnLabel, { color: theme.primary, fontWeight: highContrast ? '900' : '900' }]}>
             {fontConfig.label}
@@ -2605,7 +2625,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           }]}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={`Görünüm modu: ${currentLayoutLabel}. Değiştirmek için dokunun`}
+          accessibilityLabel={tL(`Görünüm modu: ${currentLayoutLabel}. Değiştirmek için dokunun`, `View mode: ${currentLayoutLabel}. Tap to change`)}
         >
           <Ionicons
             name={currentLayoutIcon}
@@ -2636,7 +2656,20 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
         }]}>
           <Ionicons name="information-circle-outline" size={12} color={highContrast ? '#FFFF00' : '#CA8A04'} />
           <Text style={[styles.limitText, { color: theme.text, fontWeight: highContrast ? '700' : '600' }]} numberOfLines={2}>
-            {sourceInfo.disclaimer} ({verses.length}/{surahInfo.ayahCount})
+            {tL(sourceInfo.disclaimer, sourceInfo.disclaimerEn || sourceInfo.disclaimer)} ({verses.length}/{surahInfo.ayahCount})
+          </Text>
+        </View>
+      )}
+
+      {restrictedToArabic && (
+        <View style={[styles.limitBanner, {
+          backgroundColor: highContrast ? '#121212' : 'rgba(234,179,8,0.08)',
+          borderColor: highContrast ? '#FFFFFF' : 'rgba(234,179,8,0.35)',
+          borderWidth: highContrast ? 2 : 1,
+        }]}>
+          <Ionicons name="information-circle-outline" size={12} color={highContrast ? '#FFFF00' : '#CA8A04'} />
+          <Text style={[styles.limitText, { color: theme.text, fontWeight: highContrast ? '700' : '600' }]} numberOfLines={2}>
+            {tL('Bu kaynakta İngilizce meal yok; yalnızca Arapça gösteriliyor.', 'This source has no English translation; showing Arabic only.')}
           </Text>
         </View>
       )}
@@ -2648,7 +2681,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           contentContainerStyle={styles.modeBarContent}
         >
           {availableModes.map((m) => {
-            const selected = displayMode === m.id;
+            const selected = effectiveDisplayMode === m.id;
             return (
               <TouchableOpacity
                 key={m.id}
@@ -2663,7 +2696,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityLabel={m.fullLabel || m.label}
+                accessibilityLabel={tL(m.fullLabel, m.fullLabelEn) || m.label}
               >
                 <Ionicons
                   name={m.icon}
@@ -2674,7 +2707,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
                   color: selected ? (highContrast ? '#000000' : (theme.onPrimary || '#FFF')) : (highContrast ? '#E0E0E0' : theme.textDim),
                   fontWeight: highContrast ? '900' : '800',
                 }]}>
-                  {m.fullLabel || m.label}
+                  {tL(m.fullLabel, m.fullLabelEn) || m.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -2685,7 +2718,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
       {isPageMode && currentPage && pagesData.length > 1 && (
         <View style={styles.pageHeader}>
           <Text style={[styles.pageHeaderText, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '900' : '800' }]}>
-            SAYFA {currentPage.pageNumber}
+            {tL('SAYFA', 'PAGE')} {currentPage.pageNumber}
           </Text>
           <View style={[styles.pageHeaderDivider, { backgroundColor: highContrast ? '#FFFFFF' : theme.border, height: highContrast ? 2 : 1 }]} />
         </View>
@@ -2695,7 +2728,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.centerText, { color: highContrast ? '#E0E0E0' : theme.textDim, fontWeight: highContrast ? '700' : 'normal' }]}>
-            {surahInfo?.name} Suresi yükleniyor…
+            {tL(`${surahInfo?.name} Suresi yükleniyor…`, `Loading Surah ${surahName(surahInfo)}…`)}
           </Text>
         </View>
       ) : error ? (
@@ -2717,7 +2750,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
             <SingleAyahView
               verse={currentSingleVerse}
               theme={theme}
-              displayMode={displayMode}
+              displayMode={effectiveDisplayMode}
               fontScale={activeScale}
               arabicSize={activeArabicSize}
               activeWordId={activeWord?.id ?? null}
@@ -2728,7 +2761,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
             />
           </View>
         </GestureDetector>
-      ) : isPageMode && displayMode !== 'meal_only' && currentPage ? (
+      ) : isPageMode && effectiveDisplayMode !== 'meal_only' && currentPage ? (
         <GestureDetector gesture={combinedGesture}>
           <View style={{ flex: 1 }}>
             <PageMushafView
@@ -2736,10 +2769,10 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
               theme={theme}
               fontScale={activeScale}
               showMeal={
-                displayMode === 'arabic_meal' ||
-                displayMode === 'arabic_full'
+                effectiveDisplayMode === 'arabic_meal' ||
+                effectiveDisplayMode === 'arabic_full'
               }
-              showLatin={displayMode === 'arabic_full'}
+              showLatin={effectiveDisplayMode === 'arabic_full'}
               pageNumber={currentPage.pageNumber}
               highContrast={highContrast}
             />
@@ -2773,7 +2806,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
               ListFooterComponent={
                 verses.length > 0 && !isPageMode ? (
                   <Text style={[styles.attribution, { color: highContrast ? '#E0E0E0' : theme.textMuted, fontWeight: highContrast ? '700' : 'normal' }]}>
-                    {sourceInfo.attribution}
+                    {tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution)}
                   </Text>
                 ) : null
               }
@@ -2816,7 +2849,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
               ? insets.bottom + 82
               : insets.bottom + (activeWord ? 90 : 20) + 60,
           }]}
-          accessibilityLabel="Sure ve Ayet Bul"
+          accessibilityLabel={tL('Sure ve Ayet Bul', 'Find Surah / Verse')}
         >
           <Ionicons
             name="compass-outline"
@@ -2835,7 +2868,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           insets={insets}
           onPrev={handlePrevPage}
           onNext={handleNextPage}
-          isRTL={displayMode !== 'meal_only'}
+          isRTL={effectiveDisplayMode !== 'meal_only'}
           highContrast={highContrast}
         />
       )}
@@ -2848,7 +2881,7 @@ export default function QuranReaderScreen({ onBack, initialSurah = 1, initialAya
           insets={insets}
           onPrev={handlePrevSingleAyah}
           onNext={handleNextSingleAyah}
-          isRTL={displayMode !== 'meal_only'}
+          isRTL={effectiveDisplayMode !== 'meal_only'}
           highContrast={highContrast}
         />
       )}

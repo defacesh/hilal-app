@@ -32,8 +32,11 @@ import {
 import {
   TOPICS,
   EXPLANATIONS,
+  EXPLANATIONS_EN,
   FALLBACK_EXPLANATION,
+  FALLBACK_EXPLANATION_EN,
 } from '../data/ReligiousKnowledgeData';
+import { useTranslation, tL } from '../i18n/TranslationContext';
 
 /* ================================================================
    Haptics
@@ -121,7 +124,7 @@ const ChipNav = memo(function ChipNav({
             },
           ]}
         >
-          BÖLÜM
+          {tL('BÖLÜM', 'SECTIONS')}
         </Text>
         <ScrollView
           ref={scrollRef}
@@ -138,7 +141,7 @@ const ChipNav = memo(function ChipNav({
                 onPress={() => onPress(i)}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel={`Bölüm ${i + 1}: ${g.group?.title ?? ''}${isActive ? ', aktif' : ''}`}
+                accessibilityLabel={tL(`Bölüm ${i + 1}: ${g.title || g.group?.title || ''}${isActive ? ', aktif' : ''}`, `Section ${i + 1}: ${g.title || g.group?.title || ''}${isActive ? ', active' : ''}`)}
                 accessibilityState={{ selected: isActive }}
                 style={[
                   styles.chipNavChip,
@@ -655,7 +658,7 @@ function ItemReaderModal({
               ]}
               numberOfLines={1}
             >
-              {reduceMotion ? '‹ › ile gezin' : 'Kaydırarak gezin'}
+              {reduceMotion ? tL('‹ › ile gezin', 'Navigate with ‹ ›') : tL('Kaydırarak gezin', 'Swipe to browse')}
             </Text>
           </View>
 
@@ -705,7 +708,14 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
     [readingFontScale, isSimpleMode],
   );
 
+  const { language } = useTranslation();
+  const isEn = (language || 'tr') === 'en';
+  const L = (tr, en) => (isEn ? en : tr);
   const topic = TOPICS[topicId];
+  const topicTitle = topic ? L(topic.title, topic.titleEn || topic.title) : '';
+  const topicHeroTitle = topic ? L(topic.heroTitle || topic.title, topic.heroTitleEn || topic.titleEn || topic.heroTitle || topic.title) : '';
+  const topicIntro = topic ? L(topic.intro, topic.introEn || topic.intro) : '';
+  const topicNote = topic ? L(topic.note, topic.noteEn || topic.note) : '';
 
   const [query, setQuery] = useState('');
   const [readingIndex, setReadingIndex] = useState(null);
@@ -716,11 +726,16 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const [chipNavHeight, setChipNavHeight] = useState(0);
 
-  useEffect(() => {
+  const [prevTopicId, setPrevTopicId] = useState(topicId);
+  if (prevTopicId !== topicId) {
+    setPrevTopicId(topicId);
     setQuery('');
     setReadingIndex(null);
-    groupPositionsRef.current = {};
     setActiveGroupIndex(0);
+  }
+
+  useEffect(() => {
+    groupPositionsRef.current = {};
   }, [topicId]);
 
   const borderColor = highContrast ? '#FFFFFF' : theme.border;
@@ -728,21 +743,31 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
   const mutedTextColor = highContrast ? '#CCCCCC' : theme.textMuted;
 
   /* --- Tüm maddeler (arama filtresi ile) --- */
+  const groupTitleOf = useCallback(
+    (group) => (isEn ? (group.titleEn || group.title) : group.title),
+    [isEn],
+  );
+
   const displayItems = useMemo(() => {
     if (!topic) return [];
-    const q = query.trim().toLocaleLowerCase('tr-TR');
+    const locale = isEn ? 'en-US' : 'tr-TR';
+    const q = query.trim().toLocaleLowerCase(locale);
     const out = [];
     topic.groups.forEach((group, gi) => {
       group.items.forEach((rawItem, ii) => {
-        const explanation = EXPLANATIONS[rawItem] || FALLBACK_EXPLANATION;
+        const title = isEn ? (group.itemsEn?.[ii] || rawItem) : rawItem;
+        const explanation = isEn
+          ? (EXPLANATIONS_EN[rawItem] || FALLBACK_EXPLANATION_EN)
+          : (EXPLANATIONS[rawItem] || FALLBACK_EXPLANATION);
         if (q) {
-          const haystack = `${rawItem} ${explanation}`.toLocaleLowerCase('tr-TR');
+          const haystack = `${title} ${rawItem} ${explanation}`.toLocaleLowerCase(locale);
           if (!haystack.includes(q)) return;
         }
         out.push({
           key: `${topicId}-${gi}-${ii}`,
-          title: rawItem,
-          groupTitle: group.title,
+          title,
+          rawTitle: rawItem,
+          groupTitle: groupTitleOf(group),
           groupItemIndex: ii,
           groupItemCount: group.items.length,
           explanation,
@@ -750,7 +775,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
       });
     });
     return out;
-  }, [topic, topicId, query]);
+  }, [topic, topicId, query, isEn, groupTitleOf]);
 
   const totalItems = useMemo(() => {
     if (!topic) return 0;
@@ -764,16 +789,21 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
     if (!topic) return [];
     return topic.groups
       .map((group, gi) => {
-        const items = displayItems.filter((it) => it.groupTitle === group.title);
-        return { group, gi, items };
+        const title = groupTitleOf(group);
+        const items = displayItems.filter((it) => it.groupTitle === title);
+        return { group, gi, items, title };
       })
       .filter((g) => g.items.length > 0);
-  }, [topic, displayItems]);
+  }, [topic, displayItems, groupTitleOf]);
 
   /* Arama değişince pozisyonları sıfırla */
+  const [prevQuery, setPrevQuery] = useState(query);
+  if (prevQuery !== query) {
+    setPrevQuery(query);
+    setActiveGroupIndex(0);
+  }
   useEffect(() => {
     groupPositionsRef.current = {};
-    setActiveGroupIndex(0);
     try {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     } catch {}
@@ -839,6 +869,22 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
     setQuery('');
   }, []);
 
+  /* Grup başlığı, tek elemanlı grupta item başlığıyla aynıysa
+     redundant olduğundan gizle. Örn: namaz-vakitleri →
+     "Kerahat vakitleri" başlığı + aynı başlıklı tek item. */
+  const shouldShowGroupTitle = useCallback((group, items, title) => {
+    const groupTitle = title || group?.title;
+    if (!groupTitle) return false;
+    if (
+      items.length === 1 &&
+      items[0]?.title &&
+      items[0].title.trim() === groupTitle.trim()
+    ) {
+      return false;
+    }
+    return true;
+  }, []);
+
   /* ---------------- Bulunamadı ---------------- */
   if (!topic) {
     return (
@@ -854,7 +900,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
               { color: theme.text, fontSize: fs(21), fontWeight: '900' },
             ]}
           >
-            Konu bulunamadı
+            {L('Konu bulunamadı', 'Topic not found')}
           </Text>
           <Text
             style={[
@@ -866,7 +912,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
               },
             ]}
           >
-            Açmak istediğin dinî bilgi başlığı tanımlı değil.
+            {L('Açmak istediğin dinî bilgi başlığı tanımlı değil.', 'The Islamic knowledge topic you want to open is not defined.')}
           </Text>
           <TouchableOpacity
             onPress={onBack}
@@ -881,7 +927,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Geri dön"
+            accessibilityLabel={L('Geri dön', 'Go back')}
           >
             <Text
               style={[
@@ -893,7 +939,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                 },
               ]}
             >
-              Geri dön
+              {L('Geri dön', 'Go back')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -908,21 +954,6 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
 
   const backBtnSize = largeTouchTargets ? TOUCH.smallBig : 44;
   const showChipNav = !isFiltering && visibleGroups.length > 1;
-
-  /* Grup başlığı, tek elemanlı grupta item başlığıyla aynıysa
-     redundant olduğundan gizle. Örn: namaz-vakitleri →
-     "Kerahat vakitleri" başlığı + aynı başlıklı tek item. */
-  const shouldShowGroupTitle = useCallback((group, items) => {
-    if (!group?.title) return false;
-    if (
-      items.length === 1 &&
-      items[0]?.title &&
-      items[0].title.trim() === group.title.trim()
-    ) {
-      return false;
-    }
-    return true;
-  }, []);
 
   return (
     <SafeAreaView
@@ -958,7 +989,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
               { color: theme.primary, fontSize: fs(9), fontWeight: '900' },
             ]}
           >
-            NİDA · DİNÎ BİLGİLER
+            {L('HİLAL · DİNÎ BİLGİLER', 'HİLAL · ISLAMIC KNOWLEDGE')}
           </Text>
           <Text
             style={[
@@ -967,7 +998,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
             ]}
             numberOfLines={2}
           >
-            {topic.title}
+            {topicTitle}
           </Text>
         </View>
       </View>
@@ -1017,7 +1048,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                   ]}
                   numberOfLines={isSimpleMode ? 2 : undefined}
                 >
-                  {topic.heroTitle || topic.title}
+                  {topicHeroTitle}
                 </Text>
                 <Text
                   style={[
@@ -1029,7 +1060,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                     },
                   ]}
                 >
-                  {totalItems} madde · {topic.groups.length} bölüm
+                  {L(`${totalItems} madde · ${topic.groups.length} bölüm`, `${totalItems} entries · ${topic.groups.length} sections`)}
                 </Text>
               </View>
             </View>
@@ -1046,7 +1077,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                   },
                 ]}
               >
-                {topic.intro}
+                {topicIntro}
               </Text>
             ) : null}
           </View>
@@ -1193,8 +1224,8 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
           ) : null}
 
           {/* Gruplu liste */}
-          {visibleGroups.map(({ group, gi, items }, idx) => {
-            const showTitle = shouldShowGroupTitle(group, items);
+          {visibleGroups.map(({ group, gi, items, title: groupTitle }, idx) => {
+            const showTitle = shouldShowGroupTitle(group, items, groupTitle);
             return (
               <View
                 key={`${topicId}-${gi}`}
@@ -1215,7 +1246,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                       ]}
                       numberOfLines={2}
                     >
-                      {group.title}
+                      {groupTitle}
                     </Text>
                     <View
                       style={[
@@ -1228,7 +1259,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                           borderColor,
                         },
                       ]}
-                      accessibilityLabel={`${items.length} madde`}
+                      accessibilityLabel={L(`${items.length} madde`, `${items.length} entries`)}
                     >
                       <Text
                         style={[
@@ -1291,7 +1322,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                   },
                 ]}
               >
-                {topic.note}
+                {topicNote}
               </Text>
             </View>
           ) : null}
@@ -1309,10 +1340,10 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
                 },
               ]}
             >
-              Bu ekran genel bilgilendirme amaçlıdır. Fıkhî ayrıntılar
-              mezhebe ve kaynağa göre değişebilir. Özel durumlar için
-              güvenilir bir ilmihal veya yetkin bir din görevlisine
-              danışabilirsin.
+              {L(
+                'Bu ekran genel bilgilendirme amaçlıdır. Fıkhî ayrıntılar mezhebe ve kaynağa göre değişebilir. Özel durumlar için güvenilir bir ilmihal veya yetkin bir din görevlisine danışabilirsin.',
+                'This screen is for general information. Jurisprudential details may vary by school and source. For specific cases, consult a reliable fiqh manual or a qualified religious scholar.',
+              )}
             </Text>
           ) : null}
         </View>
@@ -1330,7 +1361,7 @@ export default function ReligiousKnowledgeScreen({ topicId, onBack }) {
           largeTouchTargets={largeTouchTargets}
           reduceMotion={reduceMotion}
           fs={fs}
-          topicTitle={topic.title}
+          topicTitle={topicTitle}
         />
       ) : null}
     </SafeAreaView>

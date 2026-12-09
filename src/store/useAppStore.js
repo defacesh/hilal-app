@@ -75,6 +75,7 @@ const DEFAULT_HOME_PREFS = {
   showDailyNames: true,
   showNotificationsCard: true,
   showManeviContent: true,
+  showDhikrCard: true,
 };
 
 const DEFAULT_ZEKAT_ASSET_DATA = {
@@ -92,6 +93,8 @@ const DEFAULT_ZEKAT_ASSET_DATA = {
   pension: '',
   otherAssets: '',
 };
+
+const DEFAULT_COMPLETED_PRAYERS = {};
 
 const DEFAULT_THEME_MODE = 'dynamic';
 const DEFAULT_ACCENT = DEFAULT_ACCENT_COLOR; // 'emerald' (Türbe Yeşili)
@@ -287,6 +290,7 @@ const PERSISTED_KEYS = [
   'favoriteZikirs',
   'zekatAssetData',
   'zekatPrices',
+  'regaipKandilNotifiedDateKey',
 ];
 
 /* ================================================================
@@ -342,6 +346,16 @@ export const useAppStore = create(
       /* ---------------- Zekât Hesaplayıcı ---------------- */
       zekatAssetData: DEFAULT_ZEKAT_ASSET_DATA,
       zekatPrices: DEFAULT_PRICES,
+
+      /* ================================================================
+         Namaz Takibi Takibi
+         ================================================================ */
+      completedPrayers: {},
+      prayerStreak: 0,
+      prayerHistory: [],
+
+      // Kandil tek seferlik bildirim işaretleri (YYYY-MM-DD)
+      regaipKandilNotifiedDateKey: null,
 
       /* ---------------- Ana ekran widget ayarları ---------------- */
       widgetsConfig: DEFAULT_WIDGETS_CONFIG,
@@ -711,6 +725,14 @@ export const useAppStore = create(
 
       resetWidgets: () => set({ widgetsConfig: DEFAULT_WIDGETS_CONFIG }),
 
+      setRegaipKandilNotifiedDateKey: (dateKey) => {
+        const safe = typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+          ? dateKey
+          : null;
+        if (get().regaipKandilNotifiedDateKey === safe) return;
+        set({ regaipKandilNotifiedDateKey: safe });
+      },
+
       setReminderBeforeMinutes: (minutes) => {
         const clamped = Math.min(120, Math.max(0, Number(minutes) || 0));
         set((state) => ({
@@ -842,6 +864,10 @@ export const useAppStore = create(
           favoriteZikirs: [],
           zekatAssetData: DEFAULT_ZEKAT_ASSET_DATA,
           zekatPrices: DEFAULT_PRICES,
+          completedPrayers: {},
+          prayerStreak: 0,
+          prayerHistory: [],
+          regaipKandilNotifiedDateKey: null,
         });
         try {
           await resetAppData();
@@ -986,6 +1012,15 @@ export const useAppStore = create(
           hasShownIntro: Boolean(persistedState.hasShownIntro),
 
           zikirCounts: normalizeNumberMap(persistedState.zikirCounts),
+
+          completedPrayers: { ...DEFAULT_COMPLETED_PRAYERS, ...(persistedState.completedPrayers || {}) },
+          prayerStreak: persistedState.prayerStreak ?? 0,
+          prayerHistory: Array.isArray(persistedState.prayerHistory) ? persistedState.prayerHistory : [],
+          regaipKandilNotifiedDateKey:
+            typeof persistedState.regaipKandilNotifiedDateKey === 'string'
+            && /^\d{4}-\d{2}-\d{2}$/.test(persistedState.regaipKandilNotifiedDateKey)
+              ? persistedState.regaipKandilNotifiedDateKey
+              : null,
           zikirTargets: normalizeNumberMap(persistedState.zikirTargets),
 
           selectedZikirId: safeSelectedZikirId,
@@ -1021,6 +1056,72 @@ export function useTheme() {
   void useAppStore((s) => s.highContrast);
 
   return getTheme(new Date());
+}
+
+export function useCompletedPrayers() {
+  return useAppStore((s) => s.completedPrayers) || {};
+}
+
+export function usePrayerStreak() {
+  return useAppStore((s) => s.prayerStreak) ?? 0;
+}
+
+export function usePrayerHistory() {
+  return useAppStore((s) => s.prayerHistory) || [];
+}
+
+const getDayKey = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+export function togglePrayerCompletion(prayerId, date = new Date()) {
+  const dayKey = getDayKey(date);
+  useAppStore.setState((state) => {
+    const dayMap = { ...(state.completedPrayers?.[dayKey] || {}) };
+    dayMap[prayerId] = !dayMap[prayerId];
+
+    const completedPrayers = {
+      ...(state.completedPrayers || {}),
+      [dayKey]: dayMap,
+    };
+
+    const anyCompletedToday = Object.values(dayMap).some(Boolean);
+    const prevStreak = Number(state.prayerStreak || 0);
+    const prayerHistory = Array.isArray(state.prayerHistory) ? [...state.prayerHistory] : [];
+    const last = prayerHistory[prayerHistory.length - 1];
+
+    // Keep a simple daily history record (one per day) without double-counting streak.
+    if (!last || last.date !== dayKey) {
+      prayerHistory.push({ date: dayKey, completed: anyCompletedToday });
+      return {
+        completedPrayers,
+        prayerHistory,
+        prayerStreak: anyCompletedToday ? prevStreak + 1 : 0,
+      };
+    }
+
+    const wasCompleted = Boolean(last.completed);
+    prayerHistory[prayerHistory.length - 1] = { date: dayKey, completed: anyCompletedToday };
+
+    let prayerStreak = prevStreak;
+    if (anyCompletedToday && !wasCompleted) prayerStreak = prevStreak + 1;
+    if (!anyCompletedToday && wasCompleted) prayerStreak = Math.max(0, prevStreak - 1);
+
+    return { completedPrayers, prayerHistory, prayerStreak };
+  });
+}
+
+export function setCompletedPrayer(dayKey, prayerId, value) {
+  const key = dayKey || getDayKey(new Date());
+  useAppStore.setState((state) => {
+    const dayMap = { ...(state.completedPrayers?.[key] || {}), [prayerId]: Boolean(value) };
+    return {
+      completedPrayers: { ...(state.completedPrayers || {}), [key]: dayMap },
+    };
+  });
 }
 
 export function useHomePrefs() {

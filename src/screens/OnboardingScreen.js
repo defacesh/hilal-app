@@ -23,6 +23,7 @@ import {
   Platform,
   Animated,
   Easing,
+  useColorScheme,
 } from "react-native";
 import {
   AppText as Text,
@@ -37,6 +38,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useAppStore } from "../store/useAppStore";
 import { detectIsTurkey, TURKEY_CITIES } from "../data/turkeyLocations";
+import * as Localization from "expo-localization";
+import { useTranslation, tL } from "../i18n/TranslationContext";
 
 let Notifications = null;
 try {
@@ -53,25 +56,36 @@ const DEBOUNCE_MS = 320;
 const SEARCH_TIMEOUT_MS = 8000;
 const TOTAL_STEPS = 3;
 
+const detectDeviceLanguage = () => {
+  try {
+    const locales = Localization.getLocales?.() || [];
+    const code = String(locales[0]?.languageCode || "").toLowerCase();
+    return code === "tr" ? "tr" : "en";
+  } catch {
+    return "en";
+  }
+};
+
 const APPEARANCE_OPTIONS = [
-  {
-    id: "auto",
-    label: "Otomatik",
-    desc: "Gündüz aydınlık, gece koyu",
-    icon: "contrast-outline",
-    themeId: "dynamic",
-  },
   {
     id: "light",
     label: "Fildişi",
+    labelEn: "Ivory",
     desc: "Göz yormayan sıcak aydınlık",
+    descEn: "Warm light that is easy on the eyes",
+    tagTr: "Gündüz",
+    tagEn: "Daylight",
     icon: "sunny-outline",
     themeId: "light",
   },
   {
     id: "dark",
     label: "Grafen",
+    labelEn: "Graphene",
     desc: "Derin ve sakin gece modu",
+    descEn: "A deep and calm night mode",
+    tagTr: "Gece",
+    tagEn: "Night",
     icon: "moon-outline",
     themeId: "obsidian",
   },
@@ -80,7 +94,6 @@ const APPEARANCE_OPTIONS = [
 const LIGHT_THEME_IDS = new Set(["modernLight", "light", "sepia", "sand"]);
 
 const getChoiceFromMode = (themeMode) => {
-  if (themeMode === "dynamic") return "auto";
   if (LIGHT_THEME_IDS.has(themeMode)) return "light";
   return "dark";
 };
@@ -129,15 +142,33 @@ const POPULAR_PLACES = [
 ];
 
 const FONT_SCALE_OPTIONS = [
-  { value: 1.0, label: "Normal", desc: "%100" },
-  { value: 1.15, label: "Büyük", desc: "%115" },
-  { value: 1.3, label: "Çok Büyük", desc: "%130" },
+  { value: 1.0, label: "Normal", labelEn: "Normal", desc: "%100" },
+  { value: 1.15, label: "Büyük", labelEn: "Large", desc: "%115" },
+  { value: 1.3, label: "Çok Büyük", labelEn: "Very Large", desc: "%130" },
 ];
 
 const PILLARS = [
-  { icon: "time-outline", label: "Çevrimdışı Vakit" },
-  { icon: "compass-outline", label: "Hassas Kıble" },
-  { icon: "book-outline", label: "Kur'an & Meal" },
+  {
+    icon: "time-outline",
+    label: "Çevrimdışı Vakit",
+    labelEn: "Offline Prayer Times",
+    sub: "Diyanet & hassas",
+    subEn: "Accurate & offline",
+  },
+  {
+    icon: "compass-outline",
+    label: "Hassas Kıble",
+    labelEn: "Accurate Qibla",
+    sub: "Kâbe yönü",
+    subEn: "Kaaba direction",
+  },
+  {
+    icon: "book-outline",
+    label: "Kur'an & Meal",
+    labelEn: "Qur'an & Translation",
+    sub: "Akıcı okuma",
+    subEn: "Smooth reading",
+  },
 ];
 
 /* ================================================================
@@ -215,7 +246,7 @@ const StepBar = memo(function StepBar({ step, total, theme }) {
               styles.stepBarSeg,
               {
                 backgroundColor: active || done ? theme.primary : theme.border,
-                opacity: active ? 1 : done ? 0.55 : 0.3,
+                opacity: active ? 1 : done ? 0.65 : 0.35,
               },
             ]}
           />
@@ -372,7 +403,7 @@ const CelestialLogoStage = memo(function CelestialLogoStage({
           source={APP_LOGO}
           style={styles.logoImg}
           resizeMode="cover"
-          accessibilityLabel="HİLAL logosu"
+          accessibilityLabel={tL("HİLAL logosu", "HİLAL logo")}
         />
       </Animated.View>
     </View>
@@ -390,7 +421,10 @@ const WelcomeStep = memo(function WelcomeStep({
   highContrast,
   largeTouchTargets,
   onOpenHelp,
+  language,
+  onSelectLanguage,
 }) {
+  const L = (tr, en) => ((language || "tr") === "en" ? en : tr);
   const anims = useRef([
     new Animated.Value(reduceMotion ? 1 : 0),
     new Animated.Value(reduceMotion ? 1 : 0),
@@ -430,13 +464,50 @@ const WelcomeStep = memo(function WelcomeStep({
       contentContainerStyle={styles.welcomeScroll}
     >
       <View style={styles.welcomeInner}>
+        <Animated.View style={[styles.langRow, stageStyle(0)]}>
+          {[
+            { id: "tr", label: "Türkçe", flag: "TR" },
+            { id: "en", label: "English", flag: "EN" },
+          ].map((opt) => {
+            const active = (language || "tr") === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => onSelectLanguage?.(opt.id)}
+                activeOpacity={0.8}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.langChip,
+                  {
+                    backgroundColor: active ? theme.primary : theme.surface,
+                    borderColor: active ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.langChipText,
+                    {
+                      color: active ? theme.onPrimary || "#FFFFFF" : theme.textDim,
+                      fontSize: 12.5 * uiScale,
+                    },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </Animated.View>
+
         <Animated.View style={[styles.bismillahHeader, stageStyle(0)]}>
           <View
             style={[
               styles.bismillahGlass,
               {
                 backgroundColor: theme.surface,
-                borderColor: `${theme.primary}35`,
+                borderColor: `${theme.primary}38`,
               },
             ]}
           >
@@ -477,8 +548,10 @@ const WelcomeStep = memo(function WelcomeStep({
               },
             ]}
           >
-            Vakit, kıble ve Kur’an yolculuğunuz için{"\n"}huzurlu ve reklamsız bir
-            başlangıç.
+            {L(
+              "Vakit, kıble ve Kur’an yolculuğunuz için\nhuzurlu ve reklamsız bir başlangıç.",
+              "A calm, ad-free start for your journey\nthrough prayer times, qibla and the Qur'an.",
+            )}
           </Text>
         </Animated.View>
 
@@ -494,7 +567,14 @@ const WelcomeStep = memo(function WelcomeStep({
                 },
               ]}
             >
-              <Ionicons name={p.icon} size={16} color={theme.primary} />
+              <View
+                style={[
+                  styles.pillarIconBadge,
+                  { backgroundColor: theme.primaryGlow },
+                ]}
+              >
+                <Ionicons name={p.icon} size={16} color={theme.primary} />
+              </View>
               <Text
                 style={[
                   styles.pillarLabel,
@@ -502,7 +582,16 @@ const WelcomeStep = memo(function WelcomeStep({
                 ]}
                 numberOfLines={1}
               >
-                {p.label}
+                {L(p.label, p.labelEn)}
+              </Text>
+              <Text
+                style={[
+                  styles.pillarSub,
+                  { color: theme.textDim, fontSize: 10 * uiScale },
+                ]}
+                numberOfLines={1}
+              >
+                {L(p.sub, p.subEn)}
               </Text>
             </View>
           ))}
@@ -519,11 +608,14 @@ const WelcomeStep = memo(function WelcomeStep({
                   ? theme.primaryGlow
                   : theme.surface,
                 borderColor: hasActiveA11y ? theme.primary : theme.border,
-                minHeight: largeTouchTargets ? 60 : 50,
+                minHeight: largeTouchTargets ? 60 : 52,
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Yardıma ihtiyacınız mı var? Yazı boyutu ve erişilebilirlik ayarlarını aç"
+            accessibilityLabel={L(
+              "Yardıma ihtiyacınız mı var? Yazı boyutu ve erişilebilirlik ayarlarını aç",
+              "Need help? Open font size and accessibility settings",
+            )}
           >
             <View
               style={[
@@ -544,8 +636,8 @@ const WelcomeStep = memo(function WelcomeStep({
               ]}
             >
               {hasActiveA11y
-                ? "Kolay kullanım aktif • Düzenle"
-                : "Yardıma ihtiyacınız mı var?"}
+                ? L("Kolay kullanım aktif • Düzenle", "Easy mode active • Edit")
+                : L("Yardıma ihtiyacınız mı var?", "Need help?")}
             </Text>
             <Ionicons name="chevron-up" size={16} color={theme.primary} />
           </TouchableOpacity>
@@ -654,6 +746,15 @@ const LocationStep = memo(function LocationStep({
             >
               {item.city}
             </Text>
+            <Text
+              style={{
+                color: theme.textMuted,
+                fontSize: 11.5 * uiScale,
+                marginRight: 4,
+              }}
+            >
+              {item.districts?.length ? `${item.districts.length}` : ""}
+            </Text>
             <Ionicons
               name="chevron-forward"
               size={16}
@@ -675,6 +776,9 @@ const LocationStep = memo(function LocationStep({
             {
               borderBottomColor: theme.border,
               paddingVertical: rowPadding,
+              backgroundColor: isSelected ? theme.primaryGlow : "transparent",
+              borderRadius: isSelected ? 12 : 0,
+              paddingHorizontal: isSelected ? 10 : 0,
             },
           ]}
           activeOpacity={0.7}
@@ -718,7 +822,7 @@ const LocationStep = memo(function LocationStep({
             { color: theme.primary, fontSize: 11 * uiScale },
           ]}
         >
-          KONUM AYARI
+          {tL("KONUM AYARI", "LOCATION SETUP")}
         </Text>
         <Text
           style={[
@@ -726,7 +830,7 @@ const LocationStep = memo(function LocationStep({
             { color: theme.text, fontSize: 23 * uiScale },
           ]}
         >
-          Nerede yaşıyorsunuz?
+          {tL("Nerede yaşıyorsunuz?", "Where do you live?")}
         </Text>
         <Text
           style={[
@@ -737,7 +841,10 @@ const LocationStep = memo(function LocationStep({
             },
           ]}
         >
-          Konumunuz otomatik bulunur; isterseniz listeden seçebilirsiniz
+          {tL(
+            "Konumunuz otomatik bulunur; isterseniz listeden seçebilirsiniz",
+            "Your location is found automatically; you can also pick it from the list",
+          )}
         </Text>
       </View>
 
@@ -757,10 +864,13 @@ const LocationStep = memo(function LocationStep({
                 fontSize: 14 * uiScale,
               }}
             >
-              Konumunuz otomatik algılanıyor…
+              {tL("Konumunuz otomatik algılanıyor…", "Detecting your location…")}
             </Text>
             <Text style={{ color: theme.textDim, fontSize: 12 * uiScale }}>
-              İzin penceresi açılırsa onaylayın
+              {tL(
+                "İzin penceresi açılırsa onaylayın",
+                "Approve the permission prompt if it appears",
+              )}
             </Text>
           </View>
         </View>
@@ -790,10 +900,32 @@ const LocationStep = memo(function LocationStep({
                 : ""}
             </Text>
             <Text style={{ color: theme.textDim, fontSize: 12 * uiScale }}>
-              {selectedLocation.country || "Konum doğrulandı"}
-              {selectedLocation.isAutoGPS ? " • GPS ile bulundu" : " • Seçildi"}
+              {selectedLocation.country || tL("Konum doğrulandı", "Location confirmed")}
+              {selectedLocation.isAutoGPS
+                ? tL(" • GPS ile bulundu", " • Found via GPS")
+                : tL(" • Seçildi", " • Selected")}
             </Text>
           </View>
+          {Number.isFinite(selectedLocation.latitude) &&
+          Number.isFinite(selectedLocation.longitude) ? (
+            <View
+              style={[
+                styles.coordPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Text
+                style={{
+                  color: theme.textDim,
+                  fontSize: 10.5 * uiScale,
+                  fontWeight: "700",
+                }}
+              >
+                {selectedLocation.latitude.toFixed(1)}°,{" "}
+                {selectedLocation.longitude.toFixed(1)}°
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -848,7 +980,7 @@ const LocationStep = memo(function LocationStep({
                 },
               ]}
             >
-              Türkiye
+              {tL("Türkiye", "Turkey")}
             </Text>
           </TouchableOpacity>
 
@@ -868,7 +1000,7 @@ const LocationStep = memo(function LocationStep({
                 },
               ]}
             >
-              Yurt Dışı
+              {tL("Yurt Dışı", "Abroad")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -897,7 +1029,7 @@ const LocationStep = memo(function LocationStep({
               fontWeight: "700",
             }}
           >
-            GPS Bul
+            {tL("GPS Bul", "Find Location")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -920,7 +1052,10 @@ const LocationStep = memo(function LocationStep({
                   fontSize: 13 * uiScale,
                 }}
               >
-                Tüm İller · {activeCity.city} İlçeleri
+                {tL(
+                  `Tüm İller · ${activeCity.city} İlçeleri`,
+                  `All Provinces · ${activeCity.city} Districts`,
+                )}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -941,8 +1076,14 @@ const LocationStep = memo(function LocationStep({
               onChangeText={setTrQuery}
               placeholder={
                 activeCity
-                  ? `${activeCity.city} içinde ilçe ara…`
-                  : "İl ara (örn. Kocaeli, İstanbul)…"
+                  ? tL(
+                      `${activeCity.city} içinde ilçe ara…`,
+                      `Search districts in ${activeCity.city}…`,
+                    )
+                  : tL(
+                      "İl ara (örn. Kocaeli, İstanbul)…",
+                      "Search province (e.g. Kocaeli, Istanbul)…",
+                    )
               }
               placeholderTextColor={theme.textMuted}
               style={[
@@ -984,21 +1125,24 @@ const LocationStep = memo(function LocationStep({
                     { color: theme.textMuted, fontSize: 13 * uiScale },
                   ]}
                 >
-                  “{trQuery.trim()}” için eşleşme bulunamadı.
+                  {tL(
+                    `“${trQuery.trim()}” için eşleşme bulunamadı.`,
+                    `No matches found for “${trQuery.trim()}”.`,
+                  )}
                 </Text>
               </View>
             }
           />
         </View>
       ) : (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 10 }}>
           <TouchableOpacity
             style={[
               styles.secondaryBtn,
               {
                 backgroundColor: theme.surface,
                 borderColor: theme.border,
-                height: largeTouchTargets ? 58 : 50,
+                height: largeTouchTargets ? 58 : 52,
               },
             ]}
             onPress={onOpenGlobalSearch}
@@ -1011,9 +1155,38 @@ const LocationStep = memo(function LocationStep({
                 { color: theme.text, fontSize: 14 * uiScale },
               ]}
             >
-              Dünya genelinde şehir veya ülke ara
+              {tL(
+                "Dünya genelinde şehir veya ülke ara",
+                "Search for a city or country worldwide",
+              )}
             </Text>
           </TouchableOpacity>
+
+          <View
+            style={[
+              styles.hintCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Ionicons
+              name="information-circle-outline"
+              size={18}
+              color={theme.primary}
+            />
+            <Text
+              style={{
+                flex: 1,
+                color: theme.textDim,
+                fontSize: 12.5 * uiScale,
+                lineHeight: 18 * uiScale,
+              }}
+            >
+              {tL(
+                "Arama ekranında Mekke, Medine veya Avrupa şehirleri gibi popüler konumlara tek dokunuşla ulaşabilirsiniz.",
+                "On the search screen, you can tap popular locations like Mecca, Medina, or European cities.",
+              )}
+            </Text>
+          </View>
         </View>
       )}
     </View>
@@ -1073,7 +1246,7 @@ const ThemeStep = memo(function ThemeStep({
             { color: theme.primary, fontSize: 11 * uiScale },
           ]}
         >
-          SON ADIM
+          {tL("SON ADIM", "LAST STEP")}
         </Text>
         <Text
           style={[
@@ -1081,7 +1254,7 @@ const ThemeStep = memo(function ThemeStep({
             { color: theme.text, fontSize: 23 * uiScale },
           ]}
         >
-          Görünümünüzü seçin
+          {tL("Görünümünüzü seçin", "Choose your appearance")}
         </Text>
         <Text
           style={[
@@ -1092,7 +1265,10 @@ const ThemeStep = memo(function ThemeStep({
             },
           ]}
         >
-          Günün saatine göre değişen veya sabit bir tema belirleyin
+          {tL(
+            "Aydınlık veya koyu bir tema seçin",
+            "Choose a light or dark theme",
+          )}
         </Text>
       </View>
 
@@ -1123,7 +1299,7 @@ const ThemeStep = memo(function ThemeStep({
                   { color: activePreview.dim, fontSize: 10 * uiScale },
                 ]}
               >
-                SONRAKİ VAKİT
+                {tL("SONRAKİ VAKİT", "NEXT PRAYER")}
               </Text>
               <Text
                 style={[
@@ -1131,7 +1307,7 @@ const ThemeStep = memo(function ThemeStep({
                   { color: activePreview.text, fontSize: 17 * uiScale },
                 ]}
               >
-                İkindi • 15:48
+                {tL("İkindi • 15:48", "Asr • 15:48")}
               </Text>
             </View>
             <View
@@ -1149,6 +1325,54 @@ const ThemeStep = memo(function ThemeStep({
                 01:24:10
               </Text>
             </View>
+          </View>
+
+          <View
+            style={[
+              styles.mockDivider,
+              { backgroundColor: activePreview.border },
+            ]}
+          />
+
+          <View style={styles.mockMiniRow}>
+            {[
+              { name: tL("Öğle", "Dhuhr"), time: "12:52" },
+              { name: tL("İkindi", "Asr"), time: "15:48", active: true },
+              { name: tL("Akşam", "Maghrib"), time: "18:16" },
+              { name: tL("Yatsı", "Isha"), time: "19:38" },
+            ].map((slot) => (
+              <View
+                key={slot.name}
+                style={[
+                  styles.mockMiniPill,
+                  slot.active && {
+                    backgroundColor: `${activePreview.primary}18`,
+                    borderColor: activePreview.primary,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: slot.active ? activePreview.primary : activePreview.dim,
+                    fontSize: 10.5 * uiScale,
+                    fontWeight: "700",
+                  }}
+                >
+                  {slot.name}
+                </Text>
+                <Text
+                  style={{
+                    color: slot.active ? activePreview.text : activePreview.dim,
+                    fontSize: 11 * uiScale,
+                    fontWeight: "800",
+                    marginTop: 1,
+                  }}
+                >
+                  {slot.time}
+                </Text>
+              </View>
+            ))}
           </View>
         </View>
       </Animated.View>
@@ -1190,14 +1414,36 @@ const ThemeStep = memo(function ThemeStep({
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text
-                  style={[
-                    styles.themeOptionTitle,
-                    { color: theme.text, fontSize: 15 * uiScale },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
+                <View style={styles.themeTitleRow}>
+                  <Text
+                    style={[
+                      styles.themeOptionTitle,
+                      { color: theme.text, fontSize: 15 * uiScale },
+                    ]}
+                  >
+                    {tL(opt.label, opt.labelEn)}
+                  </Text>
+                  <View
+                    style={[
+                      styles.themeToneBadge,
+                      {
+                        backgroundColor: selected
+                          ? `${theme.primary}22`
+                          : theme.surfaceElevated,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: selected ? theme.primary : theme.textDim,
+                        fontSize: 10.5 * uiScale,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {tL(opt.tagTr, opt.tagEn)}
+                    </Text>
+                  </View>
+                </View>
                 <Text
                   style={[
                     styles.themeOptionDesc,
@@ -1207,7 +1453,7 @@ const ThemeStep = memo(function ThemeStep({
                     },
                   ]}
                 >
-                  {opt.desc}
+                  {tL(opt.desc, opt.descEn)}
                 </Text>
               </View>
               <View
@@ -1279,50 +1525,50 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
   const items = [
     {
       icon: "accessibility-outline",
-      label: "Basit mod",
-      desc: "Az düğmeli, büyük ve sade arayüz",
+      label: tL("Basit mod", "Simple mode"),
+      desc: tL("Az düğmeli, büyük ve sade arayüz", "Large, clean interface with fewer buttons"),
       value: isSimpleMode,
       onToggle: onSimpleModeChange,
     },
     {
       icon: "hand-right-outline",
-      label: "Büyük dokunma alanları",
-      desc: "Butonlara dokunmayı kolaylaştırır",
+      label: tL("Büyük dokunma alanları", "Large touch targets"),
+      desc: tL("Butonlara dokunmayı kolaylaştırır", "Makes buttons easier to tap"),
       value: largeTouchTargets,
       onToggle: onLargeTouchTargetsChange,
     },
     {
       icon: "contrast-outline",
-      label: "Yüksek kontrast",
-      desc: "Metin ve arka plan belirginliğini artırır",
+      label: tL("Yüksek kontrast", "High contrast"),
+      desc: tL("Metin ve arka plan belirginliğini artırır", "Increases text and background clarity"),
       value: highContrast,
       onToggle: onHighContrastChange,
     },
     {
       icon: notificationsEnabled ? "notifications" : "notifications-off",
-      label: "Vakit hatırlatmaları",
-      desc: "Ezan vaktinden önce sesli bildirim",
+      label: tL("Vakit hatırlatmaları", "Prayer reminders"),
+      desc: tL("Ezan vaktinden önce sesli bildirim", "Sound notification before prayer time"),
       value: notificationsEnabled,
       onToggle: onToggleNotifications,
     },
     {
       icon: "text-outline",
-      label: "Okuma dostu yazı tipi",
-      desc: "Disleksi için OpenDyslexic fontu",
+      label: tL("Okuma dostu yazı tipi", "Dyslexia-friendly font"),
+      desc: tL("Disleksi için OpenDyslexic fontu", "OpenDyslexic font for dyslexia"),
       value: dyslexiaFont,
       onToggle: onDyslexiaFontChange,
     },
     {
       icon: "flash-off-outline",
-      label: "Animasyonları azalt",
-      desc: "Ekran geçiş efektlerini sınırlar",
+      label: tL("Animasyonları azalt", "Reduce motion"),
+      desc: tL("Ekran geçiş efektlerini sınırlar", "Limits screen transition effects"),
       value: reduceMotion,
       onToggle: onReduceMotionChange,
     },
     {
       icon: "hand-left-outline",
-      label: "Titreşimli geri bildirim",
-      desc: "Dokunuşlarda hafif titreşim",
+      label: tL("Titreşimli geri bildirim", "Haptic feedback"),
+      desc: tL("Dokunuşlarda hafif titreşim", "Light vibration on taps"),
       value: globalHaptic,
       onToggle: onGlobalHapticChange,
     },
@@ -1361,7 +1607,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                   { color: theme.text, fontSize: 18 * uiScale },
                 ]}
               >
-                Erişilebilirlik & Yardım
+                {tL("Erişilebilirlik & Yardım", "Accessibility & Help")}
               </Text>
               <Text
                 style={{
@@ -1370,7 +1616,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                   marginTop: 2,
                 }}
               >
-                Seçimleriniz ekrana anında uygulanır
+                {tL("Seçimleriniz ekrana anında uygulanır", "Your choices apply instantly")}
               </Text>
             </View>
             <TouchableOpacity
@@ -1380,7 +1626,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                 { backgroundColor: theme.surfaceElevated },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Kapat"
+              accessibilityLabel={tL("Kapat", "Close")}
             >
               <Ionicons name="close" size={18} color={theme.textDim} />
             </TouchableOpacity>
@@ -1444,7 +1690,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                     fontWeight: "900",
                   }}
                 >
-                  Tek Dokunuşla Kolay Kullanım
+                  {tL("Tek Dokunuşla Kolay Kullanım", "One-Tap Easy Mode")}
                 </Text>
                 <Text
                   style={{
@@ -1454,7 +1700,10 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                     lineHeight: 16 * uiScale,
                   }}
                 >
-                  Çok büyük yazı, basit mod ve yüksek kontrastı aynı anda açar
+                  {tL(
+                    "Çok büyük yazı, basit mod ve yüksek kontrastı aynı anda açar",
+                    "Turns on very large text, simple mode and high contrast at once",
+                  )}
                 </Text>
               </View>
               <View pointerEvents="none">
@@ -1462,7 +1711,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                   value={isEasyPresetActive}
                   onValueChange={() => {}}
                   haptic={false}
-                  accessibilityLabel="Tek dokunuşla kolay kullanım"
+                  accessibilityLabel={tL("Tek dokunuşla kolay kullanım", "One-tap easy mode")}
                 />
               </View>
             </Pressable>
@@ -1473,7 +1722,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                 { color: theme.textDim, fontSize: 11 * uiScale },
               ]}
             >
-              YAZI BOYUTU
+              {tL("YAZI BOYUTU", "FONT SIZE")}
             </Text>
             <View
               style={[
@@ -1502,7 +1751,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                         color: selected ? onPrimary : theme.text,
                       }}
                     >
-                      {opt.label}
+                      {tL(opt.label, opt.labelEn)}
                     </Text>
                     <Text
                       style={{
@@ -1523,7 +1772,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                 { color: theme.textDim, fontSize: 11 * uiScale },
               ]}
             >
-              DETAYLI AYARLAR
+              {tL("DETAYLI AYARLAR", "DETAILED SETTINGS")}
             </Text>
             <View
               style={[
@@ -1613,7 +1862,7 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
                 { color: onPrimary, fontSize: 15.5 * uiScale },
               ]}
             >
-              Tamam
+              {tL("Tamam", "Done")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1627,6 +1876,10 @@ const AccessibilitySheetModal = memo(function AccessibilitySheetModal({
    ================================================================ */
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme();
+  const { language, setLanguage } = useTranslation();
+  const L = (tr, en) => ((language || "tr") === "en" ? en : tr);
+  const deviceInitRef = useRef(false);
 
   const getTheme = useAppStore((s) => s.getTheme);
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
@@ -1657,6 +1910,14 @@ export default function OnboardingScreen() {
     if (readingFontScale <= 1.15) return 1.1;
     return 1.2;
   }, [readingFontScale]);
+
+  useEffect(() => {
+    if (deviceInitRef.current) return;
+    deviceInitRef.current = true;
+    setLanguage(detectDeviceLanguage());
+    setThemeMode(colorScheme === "dark" ? "obsidian" : "light");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [step, setStep] = useState(0);
   const [helpModalVisible, setHelpModalVisible] = useState(false);
@@ -1694,7 +1955,10 @@ export default function OnboardingScreen() {
     if (!granted) {
       setNotificationsEnabled(false);
       setNotifNotice(
-        "Bildirim izni verilmedi. Cihaz ayarlarından bildirimlere izin verebilirsiniz.",
+        tL(
+          "Bildirim izni verilmedi. Cihaz ayarlarından bildirimlere izin verebilirsiniz.",
+          "Notification permission not granted. You can allow notifications in your device settings.",
+        ),
       );
       return;
     }
@@ -1755,7 +2019,10 @@ export default function OnboardingScreen() {
       if (!servicesEnabled) {
         if (mounted.current) {
           setLocationError(
-            "Konum servisi kapalı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+            tL(
+              "Konum servisi kapalı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+              "Location services are off. Pick a province/district from the list or continue with the default location from the top right.",
+            ),
           );
         }
         return;
@@ -1768,7 +2035,10 @@ export default function OnboardingScreen() {
       if (permission.status !== "granted") {
         if (mounted.current) {
           setLocationError(
-            "Konum izni verilmedi. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+            tL(
+              "Konum izni verilmedi. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+              "Location permission not granted. Pick a province/district from the list or continue with the default location from the top right.",
+            ),
           );
         }
         return;
@@ -1796,7 +2066,11 @@ export default function OnboardingScreen() {
         place = null;
       }
 
-      const city = place?.region || place?.city || place?.subregion || "Konumum";
+      const city =
+        place?.region ||
+        place?.city ||
+        place?.subregion ||
+        tL("Konumum", "My Location");
       const districtCandidate =
         place?.subregion || place?.city || place?.district;
       const district =
@@ -1817,7 +2091,10 @@ export default function OnboardingScreen() {
     } catch {
       if (mounted.current) {
         setLocationError(
-          "Konum otomatik alınamadı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+          tL(
+            "Konum otomatik alınamadı. Listeden il/ilçe seçebilir veya sağ üstten Varsayılan konumla devam edebilirsiniz.",
+            "Couldn't get your location automatically. Pick a province/district from the list or continue with the default location from the top right.",
+          ),
         );
       }
     } finally {
@@ -1922,7 +2199,12 @@ export default function OnboardingScreen() {
       await completeOnboarding(location, isSimpleMode);
     } catch {
       if (mounted.current) {
-        setLocationError("Ayarlar kaydedilemedi. Lütfen tekrar deneyin.");
+        setLocationError(
+          tL(
+            "Ayarlar kaydedilemedi. Lütfen tekrar deneyin.",
+            "Settings couldn't be saved. Please try again.",
+          ),
+        );
       }
     } finally {
       completing.current = false;
@@ -1943,7 +2225,10 @@ export default function OnboardingScreen() {
   const goNext = useCallback(() => {
     if (step === 1 && !selectedLocation) {
       setLocationError(
-        "Devam etmek için GPS ile konum bulun, listeden seçin veya sağ üstten Varsayılan'a basın.",
+        tL(
+          "Devam etmek için GPS ile konum bulun, listeden seçin veya sağ üstten Varsayılan'a basın.",
+          "To continue, find your location via GPS, pick from the list, or tap Default in the top right.",
+        ),
       );
       return;
     }
@@ -1994,7 +2279,7 @@ export default function OnboardingScreen() {
       <StatusBar barStyle={statusBarStyle} />
 
       <View style={styles.topBar}>
-        <View style={{ width: 68 }}>
+        <View style={{ width: 72 }}>
           {step > 0 ? (
             <TouchableOpacity
               onPress={goBack}
@@ -2003,7 +2288,7 @@ export default function OnboardingScreen() {
                 { borderColor: theme.border, backgroundColor: theme.surface },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Geri"
+              accessibilityLabel={L("Geri", "Back")}
             >
               <Ionicons name="chevron-back" size={20} color={theme.text} />
             </TouchableOpacity>
@@ -2012,21 +2297,25 @@ export default function OnboardingScreen() {
 
         <StepBar step={step} total={TOTAL_STEPS} theme={theme} />
 
-        <View style={{ width: 68, alignItems: "flex-end" }}>
+        <View style={{ width: 72, alignItems: "flex-end" }}>
           {step === 1 ? (
             <TouchableOpacity
               onPress={handleSkip}
+              style={[
+                styles.skipPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
               accessibilityRole="button"
-              accessibilityLabel="Varsayılan"
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel={L("Varsayılan", "Default")}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Text
                 style={[
                   styles.skipText,
-                  { color: theme.textDim, fontSize: 13.5 * uiScale },
+                  { color: theme.textDim, fontSize: 12.5 * uiScale },
                 ]}
               >
-                Varsayılan
+                {L("Varsayılan", "Default")}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -2058,6 +2347,8 @@ export default function OnboardingScreen() {
             highContrast={highContrast}
             largeTouchTargets={largeTouchTargets}
             onOpenHelp={() => setHelpModalVisible(true)}
+            language={language}
+            onSelectLanguage={setLanguage}
           />
         ) : step === 1 ? (
           <LocationStep
@@ -2108,7 +2399,8 @@ export default function OnboardingScreen() {
             {
               backgroundColor: theme.primary,
               opacity: canGoNext ? 1 : 0.45,
-              height: largeTouchTargets ? 62 : 54,
+              height: largeTouchTargets ? 62 : 56,
+              shadowColor: theme.primary,
             },
           ]}
           accessibilityRole="button"
@@ -2120,10 +2412,10 @@ export default function OnboardingScreen() {
             ]}
           >
             {step === 0
-              ? "Başla"
+              ? L("Başla", "Start")
               : step === TOTAL_STEPS - 1
-                ? "Kurulumu Tamamla"
-                : "Devam Et"}
+                ? L("Kurulumu Tamamla", "Finish Setup")
+                : L("Devam Et", "Continue")}
           </Text>
           <Ionicons
             name={step === TOTAL_STEPS - 1 ? "checkmark-circle" : "arrow-forward"}
@@ -2197,7 +2489,7 @@ export default function OnboardingScreen() {
                   { color: theme.text, fontSize: 18 * uiScale },
                 ]}
               >
-                Şehir ara
+                {L("Şehir ara", "Search city")}
               </Text>
               <TouchableOpacity
                 onPress={() => setModalVisible(false)}
@@ -2223,7 +2515,10 @@ export default function OnboardingScreen() {
             >
               <Ionicons name="search" size={18} color={theme.textDim} />
               <TextInput
-                placeholder="Örn. Berlin, Londra, Mekke"
+                placeholder={L(
+                  "Örn. Berlin, Londra, Mekke",
+                  "e.g. Berlin, London, Mecca",
+                )}
                 placeholderTextColor={theme.textMuted}
                 style={[
                   styles.searchInput,
@@ -2309,7 +2604,7 @@ export default function OnboardingScreen() {
                       { color: theme.textDim, fontSize: 11 * uiScale },
                     ]}
                   >
-                    POPÜLER KONUMLAR
+                    {L("POPÜLER KONUMLAR", "POPULAR LOCATIONS")}
                   </Text>
                 ) : null
               }
@@ -2324,7 +2619,7 @@ export default function OnboardingScreen() {
                           { color: theme.textMuted, fontSize: 13 * uiScale },
                         ]}
                       >
-                        Aranıyor…
+                        {L("Aranıyor…", "Searching…")}
                       </Text>
                     </>
                   )}
@@ -2341,7 +2636,10 @@ export default function OnboardingScreen() {
                           { color: theme.textDim, fontSize: 13 * uiScale },
                         ]}
                       >
-                        Arama yapılamadı. İnternet bağlantınızı kontrol edin.
+                        {L(
+                          "Arama yapılamadı. İnternet bağlantınızı kontrol edin.",
+                          "Search failed. Check your internet connection.",
+                        )}
                       </Text>
                       <TouchableOpacity
                         onPress={() => setRetryKey((k) => k + 1)}
@@ -2354,7 +2652,7 @@ export default function OnboardingScreen() {
                             fontSize: 13 * uiScale,
                           }}
                         >
-                          Tekrar dene
+                          {L("Tekrar dene", "Try again")}
                         </Text>
                       </TouchableOpacity>
                     </>
@@ -2366,7 +2664,10 @@ export default function OnboardingScreen() {
                         { color: theme.textMuted, fontSize: 13 * uiScale },
                       ]}
                     >
-                      "{query.trim()}" için sonuç bulunamadı.
+                      {L(
+                        `"${query.trim()}" için sonuç bulunamadı.`,
+                        `No results found for "${query.trim()}".`,
+                      )}
                     </Text>
                   )}
                 </View>
@@ -2392,28 +2693,34 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 10,
-    minHeight: 50,
+    minHeight: 52,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  skipText: { fontSize: 13.5, fontWeight: "700" },
+  skipPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  skipText: { fontWeight: "700" },
 
   stepBarTrack: {
     flex: 1,
     flexDirection: "row",
     gap: 6,
-    maxWidth: 120,
+    maxWidth: 132,
   },
   stepBarSeg: {
     flex: 1,
-    height: 4,
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
   },
 
   stepContent: {
@@ -2428,17 +2735,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 6,
   },
+  langRow: {
+    flexDirection: "row",
+    alignSelf: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+  langChip: {
+    paddingHorizontal: 15,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  langChipText: { fontWeight: "800" },
   welcomeInner: {
     flex: 1,
     justifyContent: "space-between",
-    gap: 16,
+    gap: 14,
   },
   bismillahHeader: {
     alignItems: "center",
   },
   bismillahGlass: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 9,
     borderRadius: 24,
     borderWidth: 1,
   },
@@ -2495,13 +2815,13 @@ const styles = StyleSheet.create({
     marginBottom: -3,
   },
   logoCore: {
-    width: 94,
-    height: 94,
+    width: 96,
+    height: 96,
     borderRadius: 28,
     borderWidth: 1.5,
     overflow: "hidden",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.24,
     shadowRadius: 22,
     elevation: 8,
   },
@@ -2531,12 +2851,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 6,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    gap: 6,
+    gap: 5,
+  },
+  pillarIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   pillarLabel: {
-    fontWeight: "700",
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  pillarSub: {
+    fontWeight: "600",
     textAlign: "center",
   },
 
@@ -2584,7 +2915,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 13,
-    borderRadius: 15,
+    borderRadius: 16,
     borderWidth: 1.5,
     marginBottom: 12,
   },
@@ -2594,6 +2925,12 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
+  },
+  coordPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   locationToolbar: {
     flexDirection: "row",
@@ -2651,23 +2988,31 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     flexDirection: "row",
-    height: 50,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 16,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   secondaryBtnText: { fontSize: 14, fontWeight: "700" },
+  hintCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 13,
+    borderRadius: 15,
+    borderWidth: 1,
+  },
 
   themeStage: {
     padding: 14,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
   },
   mockCard: {
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
   },
   mockCardTop: {
@@ -2688,25 +3033,50 @@ const styles = StyleSheet.create({
   mockBadge: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   mockBadgeText: {
     fontSize: 12,
     fontWeight: "800",
   },
+  mockDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 12,
+  },
+  mockMiniRow: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  mockMiniPill: {
+    flex: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    alignItems: "center",
+  },
   themeOptionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 13,
-    borderRadius: 16,
+    paddingHorizontal: 14,
+    borderRadius: 18,
   },
   themeOptionIcon: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+  },
+  themeTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  themeToneBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   themeOptionTitle: {
     fontSize: 15,
@@ -2752,9 +3122,9 @@ const styles = StyleSheet.create({
   },
   modalTitle: { fontSize: 18, fontWeight: "900" },
   closeCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2819,7 +3189,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     height: 44,
-    borderRadius: 13,
+    borderRadius: 14,
     borderWidth: 1,
     marginBottom: 8,
     gap: 8,
@@ -2857,11 +3227,15 @@ const styles = StyleSheet.create({
   },
   ctaBtn: {
     flexDirection: "row",
-    height: 54,
-    borderRadius: 16,
+    height: 56,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
   ctaBtnText: {
     fontSize: 15.5,

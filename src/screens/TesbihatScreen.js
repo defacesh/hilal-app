@@ -41,12 +41,14 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppStore } from '../store/useAppStore';
 import { useReducedMotion } from '../hooks/useMotion';
-import {
-  TESBIHAT_TYPES,
-  getTesbihatTypeById,
-  getTotalZikirCount,
-  getRecommendedTypeId,
-} from '../data/tesbihat';
+import * as TesbihatDataTR from '../data/tesbihat';
+import * as TesbihatDataEN from '../data/tesbihatEn';
+import { getCurrentLanguage, tL } from '../i18n/TranslationContext';
+
+const getTesbihatData = () => (getCurrentLanguage() === 'en' ? TesbihatDataEN : TesbihatDataTR);
+const getTesbihatTypeById = (...args) => getTesbihatData().getTesbihatTypeById(...args);
+const getTotalZikirCount = (...args) => getTesbihatData().getTotalZikirCount(...args);
+const getRecommendedTypeId = (...args) => getTesbihatData().getRecommendedTypeId(...args);
 
 /* ---------- Opsiyonel modüller ---------- */
 let useKeepAwake = () => {};
@@ -69,6 +71,7 @@ const hapticSuccess = () => {
 const FONT_SCALES = [1, 1.25, 1.5];
 const FONT_LABELS = ['Aa', 'Aa+', 'Aa++'];
 const FONT_NAMES = ['Normal', 'Büyük', 'Çok Büyük'];
+const FONT_NAMES_EN = ['Normal', 'Large', 'Extra large'];
 const FONT_KEY = 'nida-tesbihat-font-idx-v2';
 const AUTO_ADVANCE_MS = 1400;
 const DONE = '#24A875';
@@ -76,18 +79,18 @@ const DANGER = '#D6453D';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const STEP_META = {
-  sure: { icon: 'book-outline', label: 'Sûre' },
-  info: { icon: 'heart-outline', label: 'Dua' },
-  counter: { icon: 'finger-print-outline', label: 'Zikir' },
+  sure: { icon: 'book-outline', label: 'Sûre', labelEn: 'Surah' },
+  info: { icon: 'heart-outline', label: 'Dua', labelEn: 'Dua' },
+  counter: { icon: 'finger-print-outline', label: 'Zikir', labelEn: 'Dhikr' },
 };
 
 const READING_MODE_OPTIONS = [
-  { id: 'full',           name: 'Tam Metin',        desc: 'Arapça + Okunuş + Meal',          icon: 'book-outline' },
-  { id: 'arabic-only',    name: 'Sadece Arapça',    desc: 'Yalnızca orijinal metin',         icon: 'language-outline' },
-  { id: 'latin-only',     name: 'Sadece Okunuş',    desc: 'Latin harfli okunuş',             icon: 'text-outline' },
-  { id: 'meaning-only',   name: 'Sadece Meal',      desc: 'Türkçe anlam',                    icon: 'document-text-outline' },
-  { id: 'latin-meaning',  name: 'Okunuş + Meal',    desc: 'Latin okunuş ve Türkçe anlam',    icon: 'reader-outline' },
-  { id: 'arabic-latin',   name: 'Arapça + Okunuş',  desc: 'Orijinal metin ve okunuş',        icon: 'copy-outline' },
+  { id: 'full',           name: 'Tam Metin',        nameEn: 'Full Text',         desc: 'Arapça + Okunuş + Meal',       descEn: 'Arabic + transliteration + meaning', icon: 'book-outline' },
+  { id: 'arabic-only',    name: 'Sadece Arapça',    nameEn: 'Arabic Only',       desc: 'Yalnızca orijinal metin',      descEn: 'Original text only',                 icon: 'language-outline' },
+  { id: 'latin-only',     name: 'Sadece Okunuş',    nameEn: 'Transliteration Only', desc: 'Latin harfli okunuş',       descEn: 'Latin-script transliteration',      icon: 'text-outline' },
+  { id: 'meaning-only',   name: 'Sadece Meal',      nameEn: 'Meaning Only',      desc: 'Türkçe anlam',                 descEn: 'Meaning of the text',                icon: 'document-text-outline' },
+  { id: 'latin-meaning',  name: 'Okunuş + Meal',    nameEn: 'Transliteration + Meaning', desc: 'Latin okunuş ve Türkçe anlam', descEn: 'Transliteration and meaning',    icon: 'reader-outline' },
+  { id: 'arabic-latin',   name: 'Arapça + Okunuş',  nameEn: 'Arabic + Transliteration',  desc: 'Orijinal metin ve okunuş',     descEn: 'Original text and transliteration',  icon: 'copy-outline' },
 ];
 
 const partsFromMode = (mode) => ({
@@ -200,7 +203,7 @@ const TypeSelector = memo(function TypeSelector({
             onPress={() => onSelect(t.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={`${t.name}${rec ? ', şu an için önerilen' : ''}${active ? ', aktif' : ''}${i === 0 ? ', ilk sırada' : ''}`}
+            accessibilityLabel={`${t.name}${rec ? tL(', şu an için önerilen', ', recommended for now') : ''}${active ? tL(', aktif', ', active') : ''}${i === 0 ? tL(', ilk sırada', ', first in order') : ''}`}
             style={[
               styles.typeChip,
               {
@@ -254,17 +257,17 @@ const ProgressHero = memo(function ProgressHero({
   let sub;
   if (counterSteps > 0) {
     sub = done > 0
-      ? `${doneSteps} / ${counterSteps} sayaç · ${done} zikir`
-      : `${doneSteps} / ${counterSteps} sayaç tamamlandı`;
+      ? tL(`${doneSteps} / ${counterSteps} sayaç · ${done} zikir`, `${doneSteps} / ${counterSteps} counters · ${done} dhikr`)
+      : tL(`${doneSteps} / ${counterSteps} sayaç tamamlandı`, `${doneSteps} / ${counterSteps} counters completed`);
   } else {
-    sub = `${total} adım`;
+    sub = tL(`${total} adım`, `${total} steps`);
   }
 
   return (
     <View style={styles.heroShadow}>
       <PressableScale
         onPress={onPress}
-        accessibilityLabel={`Adım ${idx + 1} / ${total}. ${sub}. Tüm adımları görmek için dokun.`}
+        accessibilityLabel={tL(`Adım ${idx + 1} / ${total}. ${sub}. Tüm adımları görmek için dokun.`, `Step ${idx + 1} / ${total}. ${sub}. Tap to see all steps.`)}
         style={[styles.heroCard, {
           backgroundColor: highContrast ? '#121212' : (isLight ? '#134E3A' : '#0B231E'),
           borderColor: theme.primary,
@@ -284,14 +287,14 @@ const ProgressHero = memo(function ProgressHero({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.heroTitle, { fontSize: fs(18), color: theme.text, fontWeight: highContrast ? '900' : '900' }]}>
-              Adım {idx + 1} / {total}
+              {tL('Adım', 'Step')} {idx + 1} / {total}
             </Text>
             <Text style={[styles.heroSub, { fontSize: fs(13.5), color: theme.textDim, fontWeight: highContrast ? '700' : '600' }]} numberOfLines={1}>
               {sub}
             </Text>
           </View>
           <View style={[styles.heroAction, { backgroundColor: highContrast ? '#1E1E1E' : 'rgba(255,255,255,0.1)', borderWidth: highContrast ? 2 : 0, borderColor: theme.border }]}>
-            <Text style={[styles.heroActionText, { fontSize: fs(12), color: theme.primary, fontWeight: highContrast ? '900' : '800' }]}>Adımlar</Text>
+            <Text style={[styles.heroActionText, { fontSize: fs(12), color: theme.primary, fontWeight: highContrast ? '900' : '800' }]}>{tL('Adımlar', 'Steps')}</Text>
             <Ionicons name="chevron-up" size={fs(16)} color={theme.primary} />
           </View>
         </View>
@@ -312,7 +315,7 @@ const ReadingModeBadge = memo(function ReadingModeBadge({ theme, fs, modeId, onP
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Okuma modu: ${mode.name}. Değiştirmek için dokun.`}
+      accessibilityLabel={`${tL('Okuma modu', 'Reading mode')}: ${tL(mode.name, mode.nameEn)}. ${tL('Değiştirmek için dokun.', 'Tap to change.')}`}
       style={[styles.readingModeBadge, {
         backgroundColor: highContrast ? '#121212' : `${theme.primary}0D`,
         borderColor: theme.primary,
@@ -324,7 +327,7 @@ const ReadingModeBadge = memo(function ReadingModeBadge({ theme, fs, modeId, onP
         style={[styles.readingModeBadgeText, { color: theme.primary, fontSize: fs(11.5), fontWeight: highContrast ? '900' : '800' }]}
         numberOfLines={1}
       >
-        {mode.name}
+        {tL(mode.name, mode.nameEn)}
       </Text>
       <Ionicons name="chevron-down" size={fs(12)} color={theme.primary} />
     </PressableScale>
@@ -338,7 +341,7 @@ function ReadingModeSheet({ visible, onClose, theme, fs, currentMode, onSelect, 
   return (
     <Modal visible={visible} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Kapat" />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel={tL('Kapat', 'Close')} />
         <View style={[styles.modalContent, {
           backgroundColor: theme.background, borderColor: theme.border, borderWidth: highContrast ? 2 : 1,
           paddingBottom: Math.max(24, bottomInset + 12),
@@ -347,15 +350,15 @@ function ReadingModeSheet({ visible, onClose, theme, fs, currentMode, onSelect, 
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.modalTitle, { color: theme.text, fontSize: fs(22), fontWeight: highContrast ? '900' : '900' }]}>
-                Okuma Modu
+                {tL('Okuma Modu', 'Reading Mode')}
               </Text>
               <Text style={[styles.modalSub, { color: theme.textDim, fontSize: fs(13.5), fontWeight: highContrast ? '700' : '500' }]}>
-                Sûrelerin nasıl gösterileceğini seç
+                {tL('Sûrelerin nasıl gösterileceğini seç', 'Choose how the surahs are displayed')}
               </Text>
             </View>
             <TouchableOpacity
               onPress={() => { hapticImpact(); onClose(); }}
-              accessibilityLabel="Kapat"
+              accessibilityLabel={tL('Kapat', 'Close')}
               style={[styles.modalClose, { backgroundColor: highContrast ? '#1E1E1E' : theme.surface, borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
             >
               <Ionicons name="close" size={22} color={theme.text} />
@@ -372,7 +375,7 @@ function ReadingModeSheet({ visible, onClose, theme, fs, currentMode, onSelect, 
                     onPress={() => onSelect(m.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={m.name}
+                    accessibilityLabel={tL(m.name, m.nameEn)}
                     style={[styles.row, i < READING_MODE_OPTIONS.length - 1 && { borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}
                   >
                     <View style={[styles.rowIcon, {
@@ -385,10 +388,10 @@ function ReadingModeSheet({ visible, onClose, theme, fs, currentMode, onSelect, 
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.rowTitle, { color: selected ? theme.primary : theme.text, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}>
-                        {m.name}
+                        {tL(m.name, m.nameEn)}
                       </Text>
                       <Text style={[styles.rowSub, { color: theme.textDim, fontSize: fs(12.5), marginTop: 3, fontWeight: highContrast ? '700' : '500' }]} numberOfLines={1}>
-                        {m.desc}
+                        {tL(m.desc, m.descEn)}
                       </Text>
                     </View>
                     {selected
@@ -400,7 +403,7 @@ function ReadingModeSheet({ visible, onClose, theme, fs, currentMode, onSelect, 
             </View>
 
             <Text style={[styles.footerHint, { color: theme.textDim, fontSize: fs(12), fontWeight: highContrast ? '700' : 'normal' }]}>
-              Bu ayar ayrıca <Text style={{ fontWeight: '900', color: theme.text }}>Ayarlar › Erişilebilirlik › Okuma Modu</Text> bölümünde de bulunur.
+              {tL('Bu ayar ayrıca', 'This setting is also available in')} <Text style={{ fontWeight: '900', color: theme.text }}>{tL('Ayarlar › Erişilebilirlik › Okuma Modu', 'Settings › Accessibility › Reading Mode')}</Text>{tL(' bölümünde de bulunur.', '.')}
             </Text>
           </ScrollView>
         </View>
@@ -438,7 +441,7 @@ const ReadingView = memo(function ReadingView({ step, theme, fs, readingMode, hi
 
       {parts.latin && step.latin ? (
         <View>
-          <SectionHeader title="Okunuşu" theme={theme} fs={fs} />
+          <SectionHeader title={tL('Okunuşu', 'Transliteration')} theme={theme} fs={fs} />
           <Text style={[styles.latin, { color: theme.text, fontSize: fs(16), lineHeight: fs(26), fontWeight: highContrast ? '700' : '500' }]}>
             {step.latin}
           </Text>
@@ -447,7 +450,7 @@ const ReadingView = memo(function ReadingView({ step, theme, fs, readingMode, hi
 
       {parts.meaning && step.meaning ? (
         <View>
-          <SectionHeader title="Anlamı" theme={theme} fs={fs} />
+          <SectionHeader title={tL('Anlamı', 'Meaning')} theme={theme} fs={fs} />
           <Text style={[styles.meaning, { color: theme.textDim, fontSize: fs(15), lineHeight: fs(25), fontWeight: highContrast ? '700' : '500' }]}>
             {step.meaning}
           </Text>
@@ -541,7 +544,7 @@ const BeadCounter = memo(function BeadCounter({
               {count}
             </Text>
             <Text style={[styles.counterTarget, { color: theme.textDim, fontSize: fs(15), fontWeight: highContrast ? '900' : '700' }]}>
-              {complete ? 'Tamamlandı' : `/ ${step.target}`}
+              {complete ? tL('Tamamlandı', 'Completed') : `/ ${step.target}`}
             </Text>
             {complete ? (
               <Ionicons name="checkmark-circle" size={fs(24)} color={DONE} style={{ marginTop: 6 }} />
@@ -551,7 +554,9 @@ const BeadCounter = memo(function BeadCounter({
       </Animated.View>
 
       <Text style={[styles.counterHint, { color: theme.textDim, fontSize: fs(13.5), fontWeight: highContrast ? '700' : '600' }]}>
-        {complete && nextTitle ? `Sıradaki: ${nextTitle}` : 'Saymak için halkaya dokun'}
+        {complete && nextTitle
+          ? tL(`Sıradaki: ${nextTitle}`, `Next: ${nextTitle}`)
+          : tL('Saymak için halkaya dokun', 'Tap the circle to count')}
       </Text>
 
       <View style={styles.counterActions}>
@@ -559,22 +564,22 @@ const BeadCounter = memo(function BeadCounter({
           onPress={onUndo}
           disabled={count <= 0}
           containerStyle={{ flex: 1, opacity: count <= 0 ? 0.4 : 1 }}
-          accessibilityLabel="Bir zikir geri al"
+          accessibilityLabel={tL('Bir zikir geri al', 'Undo one dhikr')}
           haptic="medium"
           style={[styles.actionBtn, { minHeight: fs(50), backgroundColor: highContrast ? '#121212' : (theme.surfaceElevated || theme.background), borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
         >
           <Ionicons name="arrow-undo-outline" size={fs(19)} color={theme.text} />
-          <Text style={[styles.actionBtnText, { color: theme.text, fontSize: fs(14), fontWeight: highContrast ? '900' : '800' }]}>Geri al</Text>
+          <Text style={[styles.actionBtnText, { color: theme.text, fontSize: fs(14), fontWeight: highContrast ? '900' : '800' }]}>{tL('Geri al', 'Undo')}</Text>
         </PressableScale>
         <PressableScale
           onPress={onReset}
           disabled={count <= 0}
           containerStyle={{ flex: 1, opacity: count <= 0 ? 0.4 : 1 }}
-          accessibilityLabel="Bu adımı sıfırla"
+          accessibilityLabel={tL('Bu adımı sıfırla', 'Reset this step')}
           style={[styles.actionBtn, { minHeight: fs(50), backgroundColor: highContrast ? '#121212' : (theme.surfaceElevated || theme.background), borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
         >
           <Ionicons name="refresh-outline" size={fs(19)} color={theme.text} />
-          <Text style={[styles.actionBtnText, { color: theme.text, fontSize: fs(14), fontWeight: highContrast ? '900' : '800' }]}>Sıfırla</Text>
+          <Text style={[styles.actionBtnText, { color: theme.text, fontSize: fs(14), fontWeight: highContrast ? '900' : '800' }]}>{tL('Sıfırla', 'Reset')}</Text>
         </PressableScale>
       </View>
     </View>
@@ -591,7 +596,7 @@ function StepsSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Kapat" />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel={tL('Kapat', 'Close')} />
         <View style={[styles.modalContent, {
           backgroundColor: theme.background, borderColor: theme.border, borderWidth: highContrast ? 2 : 1,
           paddingBottom: Math.max(24, bottomInset + 12),
@@ -599,12 +604,12 @@ function StepsSheet({
           <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.modalTitle, { color: theme.text, fontSize: fs(22), fontWeight: highContrast ? '900' : '900' }]}>Adımlar</Text>
+              <Text style={[styles.modalTitle, { color: theme.text, fontSize: fs(22), fontWeight: highContrast ? '900' : '900' }]}>{tL('Adımlar', 'Steps')}</Text>
               <Text style={[styles.modalSub, { color: theme.textDim, fontSize: fs(13.5), fontWeight: highContrast ? '700' : '500' }]} numberOfLines={1}>{typeName}</Text>
             </View>
             <TouchableOpacity
               onPress={() => { hapticImpact(); onClose(); }}
-              accessibilityLabel="Kapat"
+              accessibilityLabel={tL('Kapat', 'Close')}
               style={[styles.modalClose, { backgroundColor: highContrast ? '#1E1E1E' : theme.surface, borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
             >
               <Ionicons name="close" size={22} color={theme.text} />
@@ -623,7 +628,7 @@ function StepsSheet({
                   <PressableScale
                     key={st.id}
                     onPress={() => onJump(i)}
-                    accessibilityLabel={`Adım ${i + 1}: ${st.title}${locked ? ', önceki adımı tamamla' : ''}`}
+                    accessibilityLabel={tL(`Adım ${i + 1}: ${st.title}${locked ? ', önceki adımı tamamla' : ''}`, `Step ${i + 1}: ${st.title}${locked ? ', complete the previous step first' : ''}`)}
                     accessibilityState={{ selected: active }}
                     style={[styles.row, i < steps.length - 1 && { borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}
                   >
@@ -644,13 +649,13 @@ function StepsSheet({
                       <View style={styles.rowSubRow}>
                         <Ionicons name={meta.icon} size={fs(12)} color={theme.textDim} />
                         <Text style={[styles.rowSub, { color: theme.textDim, fontSize: fs(12.5), fontWeight: highContrast ? '700' : '500' }]} numberOfLines={1}>
-                          {st.type === 'counter' ? `${c} / ${st.target}` : st.type === 'sure' ? (st.source || 'Sûre') : 'Dua'}
+                          {st.type === 'counter' ? `${c} / ${st.target}` : st.type === 'sure' ? (st.source || tL('Sûre', 'Surah')) : tL('Dua', 'Dua')}
                         </Text>
                       </View>
                     </View>
                     {active ? (
                       <View style={[styles.nowPill, { backgroundColor: theme.primary, borderWidth: highContrast ? 2 : 0, borderColor: '#000000' }]}>
-                        <Text style={[styles.nowPillText, { fontSize: fs(11), color: highContrast ? '#000000' : '#FFF', fontWeight: highContrast ? '900' : '800' }]}>Şu an</Text>
+                        <Text style={[styles.nowPillText, { fontSize: fs(11), color: highContrast ? '#000000' : '#FFF', fontWeight: highContrast ? '900' : '800' }]}>{tL('Şu an', 'Now')}</Text>
                       </View>
                     ) : locked ? (
                       <Ionicons name="lock-closed" size={fs(18)} color={theme.textDim} />
@@ -662,22 +667,22 @@ function StepsSheet({
               })}
             </View>
 
-            <SectionHeader title="Ayarlar" theme={theme} fs={fs} />
+            <SectionHeader title={tL('Ayarlar', 'Settings')} theme={theme} fs={fs} />
             <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}>
               <View style={[styles.row, { borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowTitle, { color: theme.text, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}>Otomatik ilerle</Text>
+                  <Text style={[styles.rowTitle, { color: theme.text, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}>{tL('Otomatik ilerle', 'Auto advance')}</Text>
                   <Text style={[styles.rowSub, { color: theme.textDim, fontSize: fs(12.5), marginTop: 3, fontWeight: highContrast ? '700' : '500' }]}>
-                    Sayaç dolunca sonraki adıma geç
+                    {tL('Sayaç dolunca sonraki adıma geç', 'Move to the next step when the counter completes')}
                   </Text>
                 </View>
                 <ToggleSwitch
                   value={autoAdvance}
                   onValueChange={setAutoAdvance}
-                  accessibilityLabel="Otomatik ilerle"
+                  accessibilityLabel={tL('Otomatik ilerle', 'Auto advance')}
                 />
               </View>
-              <PressableScale onPress={onResetAll} accessibilityLabel="Tesbihatı sıfırla" style={styles.row}>
+              <PressableScale onPress={onResetAll} accessibilityLabel={tL('Tesbihatı sıfırla', 'Reset tasbihat')} style={styles.row}>
                 <View style={[styles.rowIcon, {
                   width: fs(44), height: fs(44), borderRadius: fs(14),
                   backgroundColor: `${DANGER}14`, borderColor: `${DANGER}33`,
@@ -686,9 +691,9 @@ function StepsSheet({
                   <Ionicons name="refresh-outline" size={fs(22)} color={DANGER} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowTitle, { color: DANGER, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}>Tesbihatı sıfırla</Text>
+                  <Text style={[styles.rowTitle, { color: DANGER, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}>{tL('Tesbihatı sıfırla', 'Reset tasbihat')}</Text>
                   <Text style={[styles.rowSub, { color: theme.textDim, fontSize: fs(12.5), marginTop: 3, fontWeight: highContrast ? '700' : '500' }]}>
-                    Tüm sayaçlar ve adım başa döner
+                    {tL('Tüm sayaçlar ve adım başa döner', 'All counters and the step return to the beginning')}
                   </Text>
                 </View>
               </PressableScale>
@@ -770,11 +775,11 @@ export default function TesbihatScreen({ onBack }) {
   const canGoNext = !isCounter || complete;
 
   const sortedTypes = useMemo(() => {
-    const active = TESBIHAT_TYPES.find((t) => t.id === typeId);
-    if (!active) return TESBIHAT_TYPES;
+    const active = getTesbihatData().TESBIHAT_TYPES.find((t) => t.id === typeId);
+    if (!active) return getTesbihatData().TESBIHAT_TYPES;
 
     const isSameAsRecommended = typeId === recommendedId;
-    const rest = TESBIHAT_TYPES.filter((t) => t.id !== typeId);
+    const rest = getTesbihatData().TESBIHAT_TYPES.filter((t) => t.id !== typeId);
 
     if (isSameAsRecommended) return [active, ...rest];
 
@@ -830,7 +835,7 @@ export default function TesbihatScreen({ onBack }) {
     setReadingMode(id);
     setReadingModeSheetOpen(false);
     const m = READING_MODE_OPTIONS.find((x) => x.id === id);
-    showToast(`Okuma modu: ${m?.name ?? ''}`);
+    showToast(`${tL('Okuma modu', 'Reading mode')}: ${tL(m?.name, m?.nameEn) ?? ''}`);
   }, [setReadingMode, showToast]);
 
   const selectType = useCallback((id) => {
@@ -851,7 +856,7 @@ export default function TesbihatScreen({ onBack }) {
 
     if (i > idx && isCounter && !complete) {
       hapticImpact('medium');
-      showToast(`Önce ${step?.title ?? 'zikri'} tamamla`, 'info');
+      showToast(tL(`Önce ${step?.title ?? 'zikri'} tamamla`, `Complete ${step?.title ?? 'the dhikr'} first`), 'info');
       return;
     }
 
@@ -880,7 +885,7 @@ export default function TesbihatScreen({ onBack }) {
     if (n >= step.target) {
       hapticSuccess();
       try { Vibration.vibrate([0, 80, 40, 80]); } catch {}
-      showToast(`${step.title} tamamlandı`);
+      showToast(tL(`${step.title} tamamlandı`, `${step.title} completed`));
     } else if (n % 11 === 0 || step.target - n <= 3) {
       hapticImpact('heavy');
     } else {
@@ -892,49 +897,57 @@ export default function TesbihatScreen({ onBack }) {
     if (!isCounter || count <= 0) return;
     clearTimeout(advanceTimer.current);
     setCount(step.id, count - 1);
-    showToast('1 zikir geri alındı', 'info');
+    showToast(tL('1 zikir geri alındı', '1 dhikr undone'), 'info');
   }, [isCounter, count, step, setCount, showToast]);
 
   const resetStep = useCallback(() => {
-    Alert.alert('Bu adımı sıfırla', `${step.title} sayacı 0'a dönecek.`, [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Sıfırla',
-        style: 'destructive',
-        onPress: () => { clearTimeout(advanceTimer.current); setCount(step.id, 0); showToast('Adım sıfırlandı'); },
-      },
-    ]);
+    Alert.alert(
+      tL('Bu adımı sıfırla', 'Reset this step'),
+      tL(`${step.title} sayacı 0'a dönecek.`, `The ${step.title} counter will return to 0.`),
+      [
+        { text: tL('Vazgeç', 'Cancel'), style: 'cancel' },
+        {
+          text: tL('Sıfırla', 'Reset'),
+          style: 'destructive',
+          onPress: () => { clearTimeout(advanceTimer.current); setCount(step.id, 0); showToast(tL('Adım sıfırlandı', 'Step reset')); },
+        },
+      ],
+    );
   }, [step, setCount, showToast]);
 
   const resetAll = useCallback(() => {
-    Alert.alert('Tesbihatı sıfırla', `${type.name} için tüm sayaçlar ve adım başa dönecek.`, [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Sıfırla',
-        style: 'destructive',
-        onPress: () => {
-          clearTimeout(advanceTimer.current);
-          setSheetOpen(false);
-          setData({ typeId, counts: {}, idx: 0 });
-          showToast('Tesbihat sıfırlandı');
+    Alert.alert(
+      tL('Tesbihatı sıfırla', 'Reset tasbihat'),
+      tL(`${type.name} için tüm sayaçlar ve adım başa dönecek.`, `All counters and the step for ${type.name} will return to the beginning.`),
+      [
+        { text: tL('Vazgeç', 'Cancel'), style: 'cancel' },
+        {
+          text: tL('Sıfırla', 'Reset'),
+          style: 'destructive',
+          onPress: () => {
+            clearTimeout(advanceTimer.current);
+            setSheetOpen(false);
+            setData({ typeId, counts: {}, idx: 0 });
+            showToast(tL('Tesbihat sıfırlandı', 'Tasbihat reset'));
+          },
         },
-      },
-    ]);
+      ],
+    );
   }, [type.name, typeId, showToast]);
 
   const finish = useCallback(() => {
     if (isCounter && !complete) {
       hapticImpact('medium');
-      showToast(`Önce ${step.title} tamamla`, 'info');
+      showToast(tL(`Önce ${step.title} tamamla`, `Complete ${step.title} first`), 'info');
       return;
     }
     if (!stats.allDone) {
       hapticImpact('medium');
-      showToast('Tüm zikirler tamamlanmadan bitirilemez', 'info');
+      showToast(tL('Tüm zikirler tamamlanmadan bitirilemez', 'Cannot finish before all dhikr are complete'), 'info');
       return;
     }
     hapticSuccess();
-    showToast('Allah kabul etsin');
+    showToast(tL('Allah kabul etsin', 'May Allah accept it'));
     setTimeout(() => onBack?.(), 800);
   }, [isCounter, complete, step, stats.allDone, showToast, onBack]);
 
@@ -969,7 +982,7 @@ export default function TesbihatScreen({ onBack }) {
         {onBack ? (
           <TouchableOpacity
             onPress={() => { hapticImpact(); onBack(); }}
-            accessibilityRole="button" accessibilityLabel="Geri dön"
+            accessibilityRole="button" accessibilityLabel={tL('Geri dön', 'Go back')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.headerButton, { backgroundColor: highContrast ? '#1E1E1E' : theme.surface, borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
           >
@@ -989,7 +1002,7 @@ export default function TesbihatScreen({ onBack }) {
             <View style={[styles.headerActivePill, { backgroundColor: highContrast ? '#000000' : `${theme.primary}1A`, borderColor: theme.primary, borderWidth: highContrast ? 2 : 1 }]}>
               <View style={[styles.headerActiveDot, { backgroundColor: theme.primary }]} />
               <Text style={[styles.headerActiveText, { color: theme.primary, fontSize: fs(10.5), fontWeight: highContrast ? '900' : '800' }]}>
-                AKTİF
+                {tL('AKTİF', 'ACTIVE')}
               </Text>
             </View>
           ) : null}
@@ -998,7 +1011,7 @@ export default function TesbihatScreen({ onBack }) {
         <TouchableOpacity
           onPress={cycleFont}
           accessibilityRole="button"
-          accessibilityLabel={`Yazı boyutu: ${FONT_NAMES[fontIdx]}. Değiştirmek için dokunun.`}
+          accessibilityLabel={`${tL('Yazı boyutu', 'Text size')}: ${tL(FONT_NAMES[fontIdx], FONT_NAMES_EN[fontIdx])}. ${tL('Değiştirmek için dokunun.', 'Tap to change.')}`}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={[styles.headerButton, {
             backgroundColor: fontIdx > 0 ? (highContrast ? '#1E1E1E' : (theme.primaryGlow || `${theme.primary}18`)) : (highContrast ? '#1E1E1E' : theme.surface),
@@ -1043,7 +1056,7 @@ export default function TesbihatScreen({ onBack }) {
               <View style={styles.cardHeader}>
                 <View style={[styles.badge, { backgroundColor: highContrast ? '#000000' : (theme.primaryGlow || theme.surfaceElevated || 'transparent'), borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}>
                   <Ionicons name={meta.icon} size={fs(14)} color={theme.primary} />
-                  <Text style={[styles.badgeText, { color: theme.primary, fontSize: fs(12), fontWeight: highContrast ? '900' : '800' }]}>{meta.label}</Text>
+                  <Text style={[styles.badgeText, { color: theme.primary, fontSize: fs(12), fontWeight: highContrast ? '900' : '800' }]}>{tL(meta.label, meta.labelEn)}</Text>
                 </View>
                 <Text style={[styles.cardSubtitle, { color: theme.textDim, fontSize: fs(13), fontWeight: highContrast ? '700' : '600' }]} numberOfLines={1}>
                   {step.subtitle}
@@ -1079,10 +1092,10 @@ export default function TesbihatScreen({ onBack }) {
                 <Ionicons name="checkmark-circle" size={fs(28)} color={DONE} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.doneTitle, { color: theme.text, fontSize: fs(16), fontWeight: highContrast ? '900' : '900' }]}>
-                    {type.name} tamamlandı
+                    {tL(`${type.name} tamamlandı`, `${type.name} completed`)}
                   </Text>
                   <Text style={[styles.doneDesc, { color: theme.textDim, fontSize: fs(13.5), fontWeight: highContrast ? '700' : '500' }]}>
-                    Allah kabul etsin. {totalZikir} zikir, {steps.length} adım tamamlandı.
+                    {tL(`Allah kabul etsin. ${totalZikir} zikir, ${steps.length} adım tamamlandı.`, `May Allah accept it. ${totalZikir} dhikr and ${steps.length} steps completed.`)}
                   </Text>
                 </View>
               </View>
@@ -1103,7 +1116,7 @@ export default function TesbihatScreen({ onBack }) {
           onPress={prev}
           disabled={idx === 0}
           haptic={null}
-          accessibilityLabel="Önceki adım"
+          accessibilityLabel={tL('Önceki adım', 'Previous step')}
           containerStyle={{ opacity: idx === 0 ? 0.35 : 1 }}
           style={[styles.prevBtn, { height: fs(56), width: fs(56), backgroundColor: highContrast ? '#1E1E1E' : theme.surface, borderColor: theme.border, borderWidth: highContrast ? 2 : 1 }]}
         >
@@ -1115,8 +1128,8 @@ export default function TesbihatScreen({ onBack }) {
           haptic={null}
           accessibilityLabel={
             isLast
-              ? (nextLocked ? 'Tüm zikirleri tamamla' : 'Tesbihatı bitir')
-              : (nextLocked ? `Önce ${step.title} zikrini tamamla` : `Sonraki adım: ${nextTitle}`)
+              ? (nextLocked ? tL('Tüm zikirleri tamamla', 'Complete all dhikr') : tL('Tesbihatı bitir', 'Finish tasbihat'))
+              : (nextLocked ? tL(`Önce ${step.title} zikrini tamamla`, `Complete the ${step.title} dhikr first`) : tL(`Sonraki adım: ${nextTitle}`, `Next step: ${nextTitle}`))
           }
           accessibilityState={{ disabled: nextLocked }}
           containerStyle={{ flex: 1, opacity: nextLocked ? 0.85 : 1 }}
@@ -1130,16 +1143,16 @@ export default function TesbihatScreen({ onBack }) {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.nextLabel, { color: primaryNext ? (highContrast ? '#000000' : 'rgba(255,255,255,0.8)') : theme.textDim, fontSize: fs(12), fontWeight: highContrast ? '900' : '700' }]}>
               {isLast
-                ? (nextLocked ? 'Önce tamamla' : 'Tesbihat')
-                : (nextLocked ? 'Kilitli' : 'Sonraki')}
+                ? (nextLocked ? tL('Önce tamamla', 'Complete first') : tL('Tesbihat', 'Tasbihat'))
+                : (nextLocked ? tL('Kilitli', 'Locked') : tL('Sonraki', 'Next'))}
             </Text>
             <Text style={[styles.nextTitle, { color: primaryNext ? (highContrast ? '#000000' : '#FFF') : theme.text, fontSize: fs(16), fontWeight: highContrast ? '900' : '900' }]} numberOfLines={1}>
               {isLast
                 ? (nextLocked
                     ? (stats.counterSteps > 0
-                        ? `${stats.doneSteps} / ${stats.counterSteps} sayaç`
-                        : 'Devam et')
-                    : 'Bitir')
+                        ? tL(`${stats.doneSteps} / ${stats.counterSteps} sayaç`, `${stats.doneSteps} / ${stats.counterSteps} counters`)
+                        : tL('Devam et', 'Continue'))
+                    : tL('Bitir', 'Finish'))
                 : (nextLocked ? `${count} / ${step.target}` : nextTitle)}
             </Text>
           </View>

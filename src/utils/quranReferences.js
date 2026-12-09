@@ -1,5 +1,8 @@
 // src/utils/quranReferences.js
 import { QURAN_SURAHS, getSurahByNumber } from '../data/quranSurahs';
+import { getCurrentLanguage } from '../i18n/TranslationContext';
+
+const isEnglish = () => getCurrentLanguage() === 'en';
 
 const trLower = (s) => String(s ?? '').toLocaleLowerCase('tr-TR');
 
@@ -59,6 +62,34 @@ export function getTurkishSurahName(englishName) {
 }
 
 /* ================================================================
+   İsim → İngilizce sure adı (TR veya EN girdiyi kabul eder)
+   ================================================================ */
+export function getEnglishSurahName(name) {
+  if (!name) return '';
+
+  const raw = String(name).trim();
+  if (!raw) return '';
+
+  let found = QURAN_SURAHS.find(
+    (s) => s.englishName && trLower(s.englishName) === trLower(raw)
+  );
+  if (!found) found = QURAN_SURAHS.find((s) => trLower(s.name) === trLower(raw));
+  if (!found) {
+    const normInput = normalizeSurahName(raw);
+    found = QURAN_SURAHS.find(
+      (s) => normalizeSurahName(s.englishName) === normInput || normalizeSurahName(s.name) === normInput
+    );
+  }
+  if (!found) {
+    const normInput = normalizeSurahName(raw);
+    found = QURAN_SURAHS.find(
+      (s) => s.englishName && normalizeSurahName(s.englishName).includes(normInput)
+    );
+  }
+  return found ? (found.englishName || found.name) : raw;
+}
+
+/* ================================================================
    Sure numarası → Türkçe isim
    ================================================================ */
 export function getSurahNameByNumber(n) {
@@ -90,13 +121,16 @@ export function formatVerseReference(reference) {
   // Format 1: "At-Talaaq 65:1" veya "At-Talaaq: 65:1"
   const m1 = s.match(/^([A-Za-zÂ-ÿ'’\-\s.]+?)\s*[:,]?\s*(\d+)\s*:\s*(\d+)$/);
   if (m1) {
-    const name = getTurkishSurahName(m1[1].trim());
+    const name = isEnglish()
+      ? getEnglishSurahName(m1[1].trim())
+      : getTurkishSurahName(m1[1].trim());
     return `${name} ${m1[2]}:${m1[3]}`;
   }
 
   // Format 2: "At-Talaaq 1" veya "At-Talaaq, 1"
   const m2 = s.match(/^([A-Za-zÂ-ÿ'’\-\s.]+?)\s*[,:]?\s*(\d+)$/);
   if (m2) {
+    if (isEnglish()) return `${getEnglishSurahName(m2[1].trim())} ${m2[2]}`;
     const name = getTurkishSurahName(m2[1].trim());
     return `${name} ${m2[2]}. Ayet`;
   }
@@ -105,7 +139,7 @@ export function formatVerseReference(reference) {
   if (/^\d+\s*:\s*\d+$/.test(s)) return s;
 
   // Format 4: Sadece isim
-  return getTurkishSurahName(s);
+  return isEnglish() ? getEnglishSurahName(s) : getTurkishSurahName(s);
 }
 
 /* ================================================================
@@ -118,19 +152,24 @@ export function buildVerseReference({
   englishName,
 }) {
   if (surahNumber && ayahNumber) {
-    const turkishName = getSurahNameByNumber(surahNumber);
-    if (turkishName) return `${turkishName} ${surahNumber}:${ayahNumber}`;
+    const name = isEnglish()
+      ? (englishName || getSurahByNumber(surahNumber)?.englishName || '')
+      : getSurahNameByNumber(surahNumber);
+    if (name) return `${name} ${surahNumber}:${ayahNumber}`;
     return `${surahNumber}:${ayahNumber}`;
   }
 
   if (englishName && ayahNumber) {
+    if (isEnglish()) return `${getEnglishSurahName(englishName)} ${ayahNumber}`;
     const turkishName = getTurkishSurahName(englishName);
     return `${turkishName} ${ayahNumber}. Ayet`;
   }
 
   if (surahName && ayahNumber) {
+    if (isEnglish()) return `${getEnglishSurahName(surahName)} ${ayahNumber}`;
     return `${surahName} ${ayahNumber}. Ayet`;
   }
 
+  if (isEnglish()) return englishName ? getEnglishSurahName(englishName) : (surahName || '');
   return surahName || (englishName ? getTurkishSurahName(englishName) : '');
 }

@@ -37,6 +37,7 @@ import {
 } from 'react-native-safe-area-context';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Font from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -45,7 +46,9 @@ import { BlurTargetView } from 'expo-blur';
 import { AppText as Text } from './src/components/AppText';
 import { BottomNav } from './src/components/BottomNav';
 import { useAppStore, useTheme } from './src/store/useAppStore';
-import { getNotifications } from './src/services/prayerNotifications';
+import { getNotifications, sendRegaipKandilGreetingOnce } from './src/services/prayerNotifications';
+import { isRegaipKandiliDay } from './src/utils/kandil';
+import { TranslationProvider, useTranslation } from './src/i18n/TranslationContext';
 
 // İlk açılış hızı için kritik ekranlar
 import OnboardingScreen from './src/screens/OnboardingScreen';
@@ -99,7 +102,7 @@ const SCREENS = Object.freeze({
   devNotifications: 'devNotifications',
   quranReader: 'quranReader',
   terimler: 'terimler',
-  ruyaTabirleri: 'ruya-tabirleri',
+  regaipKandili: 'regaip-kandili',
   vedaHutbesi: 'veda-hutbesi',
   siyer: 'siyer',
 });
@@ -119,9 +122,9 @@ const SCREEN_LOADERS = {
   [SCREENS.ramazan]: () => require('./src/screens/RamazanScreen').default,
   [SCREENS.terimler]: () => require('./src/screens/ReligiousTermsScreen').default,
   [SCREENS.namazRehberi]: () => require('./src/screens/NamazRehberiScreen').default,
+  [SCREENS.regaipKandili]: () => require('./src/screens/RegaipKandiliScreen').default,
   [SCREENS.tesbihat]: () => require('./src/screens/TesbihatScreen').default,
   [SCREENS.zekat]: () => require('./src/screens/ZekatScreen').default,
-  [SCREENS.ruyaTabirleri]: () => require('./src/screens/RuyaTabirleriScreen').default,
   [SCREENS.vedaHutbesi]: () => require('./src/screens/VedaHutbesiScreen').default,
   [SCREENS.siyer]: () => require('./src/screens/SiyerScreen').default,
 };
@@ -281,6 +284,21 @@ class ErrorBoundary extends React.Component {
 /* ================================================================
    HydrationScreen
    ================================================================ */
+// İngilizce seçildiğinde Kur'an kaynağını Quran.com'a sabitle (İngilizce meal yalnızca orada var).
+function LanguageQuranSync() {
+  const { language } = useTranslation();
+  const quranSource = useAppStore((s) => s.quranSource);
+  const setQuranSource = useAppStore((s) => s.setQuranSource);
+
+  useEffect(() => {
+    if ((language || 'tr') !== 'en') return;
+    if (quranSource === 'qurancom') return;
+    setQuranSource('qurancom');
+  }, [language, quranSource, setQuranSource]);
+
+  return null;
+}
+
 function HydrationScreen({ theme }) {
   const fadeRef = useRef(new Animated.Value(0));
   // eslint-disable-next-line react-hooks/refs
@@ -291,7 +309,7 @@ function HydrationScreen({ theme }) {
       toValue: 1,
       duration: 280,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();
     return () => animation.stop();
@@ -441,6 +459,16 @@ export default function App() {
     };
   }, [ready, isFirstLaunch]);
 
+  /* ---------------- Regaip Kandili tek seferlik tebrik bildirimi ---------------- */
+  useEffect(() => {
+    if (!ready || isFirstLaunch) return;
+    const now = new Date();
+    if (!isRegaipKandiliDay(now)) return;
+
+    const enabled = useAppStore.getState()?.widgetsConfig?.notificationsEnabled !== false;
+    sendRegaipKandilGreetingOnce({ date: now, enabled }).catch(() => {});
+  }, [ready, isFirstLaunch]);
+
 
 
   /* ---------------- Ek Fontlar & Arka Plan Ekran Isıtma ---------------- */
@@ -496,7 +524,18 @@ export default function App() {
 
   /* ---------------- Navigasyon ---------------- */
   const [stack, setStack] = useState(ROOT_STACK);
+  const [settingsCategory, setSettingsCategory] = useState(null);
   const currentScreen = stack[stack.length - 1];
+
+  // Onboarding bittiğinde her zaman ana sayfadan başla.
+  const wasFirstLaunchRef = useRef(true);
+  useEffect(() => {
+    if (!ready) return;
+    if (wasFirstLaunchRef.current && !isFirstLaunch) {
+      setStack(ROOT_STACK);
+    }
+    wasFirstLaunchRef.current = isFirstLaunch;
+  }, [ready, isFirstLaunch]);
 
   const navigate = useCallback((screen) => {
     if (!screen || typeof screen !== 'string') return;
@@ -537,7 +576,8 @@ export default function App() {
       onOpenCalendar: () => navigate(SCREENS.takvim),
       onOpenNotificationSettings: () => navigate(SCREENS.settings),
       onOpenQuran: () => navigate(SCREENS.quranReader),
-      onOpenLocation: () => navigate(SCREENS.settings),
+      onOpenLocation: () => { setSettingsCategory('prayer'); navigate(SCREENS.settings); },
+      onOpenRegaipKandili: () => navigate(SCREENS.regaipKandili),
     }),
     [navigate]
   );
@@ -561,7 +601,6 @@ export default function App() {
       onOpenReligiousTopic: (topicId) => navigate(topicId),
       onOpenSiyer: () => navigate(SCREENS.siyer),
       onOpenVedaHutbesi: () => navigate(SCREENS.vedaHutbesi),
-      onOpenRuyaTabirleri: () => navigate(SCREENS.ruyaTabirleri),
     }),
     [goHome, navigate]
   );
@@ -570,7 +609,7 @@ export default function App() {
     () => ({
       onHome: goHome,
       onTools: () => navigate(SCREENS.tools),
-      onSettings: () => navigate(SCREENS.settings),
+      onSettings: () => { setSettingsCategory(null); navigate(SCREENS.settings); },
     }),
     [goHome, navigate]
   );
@@ -647,7 +686,10 @@ export default function App() {
     return (
       <GestureHandlerRootView style={styles.rootView}>
         <SafeAreaProvider>
-          <HydrationScreen theme={theme} />
+          <TranslationProvider>
+            <LanguageQuranSync />
+            <HydrationScreen theme={theme} />
+          </TranslationProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
@@ -671,9 +713,21 @@ export default function App() {
       return (
         <ScreenComponent
           onBack={goBack}
+          initialCategory={settingsCategory}
+          onInitialCategoryConsumed={() => setSettingsCategory(null)}
           onOpenDevNotifications={
             __DEV__ ? () => navigate(SCREENS.devNotifications) : undefined
           }
+        />
+      );
+    }
+
+    if (currentScreen === SCREENS.regaipKandili) {
+      return (
+        <ScreenComponent
+          onBack={goBack}
+          onOpenZikir={() => navigate(SCREENS.zikir)}
+          onOpenDua={() => navigate(SCREENS.dualar)}
         />
       );
     }
@@ -697,11 +751,9 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.rootView}>
       <SafeAreaProvider>
-        <StatusBar
-          barStyle={statusBarStyle}
-          backgroundColor={theme.background}
-          translucent={false}
-        />
+        <TranslationProvider>
+        <LanguageQuranSync />
+        <StatusBar barStyle={statusBarStyle} />
 
         <View
           style={[
@@ -750,6 +802,7 @@ export default function App() {
             </View>
           ) : null}
         </View>
+        </TranslationProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

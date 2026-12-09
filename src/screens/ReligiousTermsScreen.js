@@ -21,7 +21,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
-import { RELIGIOUS_TERMS } from '../data/religiousTerms';
+import { RELIGIOUS_TERMS as RELIGIOUS_TERMS_TR } from '../data/religiousTerms';
+import { RELIGIOUS_TERMS as RELIGIOUS_TERMS_EN } from '../data/religiousTermsEn';
+import { useTranslation, tL } from '../i18n/TranslationContext';
 
 /* ================================================================
    Sabitler & Depolama Anahtarı
@@ -188,7 +190,7 @@ const TermDetailModal = memo(function TermDetailModal({
     if (!item) return;
     try {
       await Share.share({
-        message: `${item.term} (${item.category})\n\n${item.definition}\n\nNİDA — Dini Terimler Sözlüğü`,
+        message: `${item.term} (${item.category})\n\n${item.definition}\n\n${tL('HİLAL — Dini Terimler Sözlüğü', 'HILAL — Dictionary of Religious Terms')}`,
       });
     } catch {}
   }, [item]);
@@ -198,7 +200,7 @@ const TermDetailModal = memo(function TermDetailModal({
     try {
       await Clipboard.setStringAsync(`${item.term}: ${item.definition}`);
       hapticLight('medium');
-      Alert.alert('Kopyalandı', 'Terim panoya kopyalandı.', [{ text: 'Tamam' }]);
+      Alert.alert(tL('Kopyalandı', 'Copied'), tL('Terim panoya kopyalandı.', 'The term was copied to the clipboard.'), [{ text: tL('Tamam', 'OK') }]);
     } catch {}
   }, [item]);
 
@@ -249,7 +251,7 @@ const TermDetailModal = memo(function TermDetailModal({
                 onPress={() => onToggleFavorite(item.id)}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Favorilere ekle/çıkar"
+                accessibilityLabel={tL('Favorilere ekle/çıkar', 'Add/remove favorite')}
                 style={[styles.modalIconBtn, largeTouchTargets && { width: 40, height: 40 }, { backgroundColor: theme.surfaceElevated }]}
               >
                 <Ionicons
@@ -271,7 +273,7 @@ const TermDetailModal = memo(function TermDetailModal({
                 onPress={handleShare}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Terimi paylaş"
+                accessibilityLabel={tL('Terimi paylaş', 'Share the term')}
                 style={[styles.modalIconBtn, largeTouchTargets && { width: 40, height: 40 }, { backgroundColor: theme.surfaceElevated }]}
               >
                 <Ionicons name="share-social-outline" size={18 * globalFontScale} color={theme.text} />
@@ -324,14 +326,14 @@ const TermDetailModal = memo(function TermDetailModal({
           {/* Font kontrol çubuğu */}
           <View style={[styles.fontBar, { borderTopColor: borderColor }]}>
             <Text style={[styles.fontHint, { color: textMuted, fontSize: Math.round(11 * globalFontScale) }]}>
-              İki parmakla yakınlaştır
+              {tL('İki parmakla yakınlaştır', 'Pinch to zoom')}
             </Text>
             <View style={styles.fontControls}>
               <TouchableOpacity
                 onPress={() => bumpFont(-FONT_STEP)}
                 disabled={fontScale <= MIN_FONT_SCALE + 0.001}
                 accessibilityRole="button"
-                accessibilityLabel="Yazıyı küçült"
+                accessibilityLabel={tL('Yazıyı küçült', 'Decrease text size')}
                 style={[
                   styles.fontBtn,
                   largeTouchTargets && { width: 38, height: 38 },
@@ -351,7 +353,7 @@ const TermDetailModal = memo(function TermDetailModal({
                 onPress={() => bumpFont(FONT_STEP)}
                 disabled={fontScale >= MAX_FONT_SCALE - 0.001}
                 accessibilityRole="button"
-                accessibilityLabel="Yazıyı büyüt"
+                accessibilityLabel={tL('Yazıyı büyüt', 'Increase text size')}
                 style={[
                   styles.fontBtn,
                   largeTouchTargets && { width: 38, height: 38 },
@@ -373,7 +375,7 @@ const TermDetailModal = memo(function TermDetailModal({
               onPress={onPrev}
               disabled={!canPrev}
               accessibilityRole="button"
-              accessibilityLabel="Önceki terim"
+              accessibilityLabel={tL('Önceki terim', 'Previous term')}
               style={[
                 styles.navBtn,
                 largeTouchTargets && { height: 52 },
@@ -381,7 +383,7 @@ const TermDetailModal = memo(function TermDetailModal({
               ]}
             >
               <Ionicons name="chevron-back" size={20 * globalFontScale} color={theme.text} />
-              <Text style={[styles.navBtnText, { color: theme.text, fontSize: Math.round(13 * globalFontScale) }]}>Önceki</Text>
+              <Text style={[styles.navBtnText, { color: theme.text, fontSize: Math.round(13 * globalFontScale) }]}>{tL('Önceki', 'Previous')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -389,7 +391,7 @@ const TermDetailModal = memo(function TermDetailModal({
               accessibilityRole="button"
               style={[styles.closeBtn, largeTouchTargets && { height: 52 }, { backgroundColor: theme.primary }]}
             >
-              <Text style={[styles.closeBtnText, { fontSize: Math.round(15 * globalFontScale) }]}>Kapat</Text>
+              <Text style={[styles.closeBtnText, { fontSize: Math.round(15 * globalFontScale) }]}>{tL('Kapat', 'Close')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -426,7 +428,7 @@ const TermCard = memo(function TermCard({ item, theme, highContrast, fontScale =
     <PressableScale
       onPress={() => onPress?.(item)}
       accessibilityRole="button"
-      accessibilityLabel={`${item.term}. ${item.category}. Detayları aç`}
+      accessibilityLabel={tL(`${item.term}. ${item.category}. Detayları aç`, `${item.term}. ${item.category}. Open details`)}
     >
       <View
         style={[
@@ -447,7 +449,7 @@ const TermCard = memo(function TermCard({ item, theme, highContrast, fontScale =
               }}
               hitSlop={8}
               style={{ marginRight: 6, padding: 6 }}
-              accessibilityLabel={fav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+              accessibilityLabel={fav ? tL('Favorilerden çıkar', 'Remove from favorites') : tL('Favorilere ekle', 'Add to favorites')}
             >
               <Ionicons
                 name={fav ? 'heart' : 'heart-outline'}
@@ -495,6 +497,9 @@ const TermCard = memo(function TermCard({ item, theme, highContrast, fontScale =
    Ana Ekran
    ================================================================ */
 export default function ReligiousTermsScreen({ onBack }) {
+  const { language } = useTranslation();
+  const isEn = (language || 'tr') === 'en';
+  const RELIGIOUS_TERMS = isEn ? RELIGIOUS_TERMS_EN : RELIGIOUS_TERMS_TR;
   const getTheme = useAppStore((s) => s.getTheme);
   const readingFontScale = useAppStore((s) => s.readingFontScale) ?? 1.0;
   const highContrastStore = useAppStore((s) => s.highContrast) ?? false;
@@ -544,14 +549,14 @@ export default function ReligiousTermsScreen({ onBack }) {
       counts.set(t.category, (counts.get(t.category) || 0) + 1);
     });
     const list = Array.from(counts.keys()).sort((a, b) =>
-      a.localeCompare(b, 'tr-TR')
+      a.localeCompare(b, isEn ? 'en-US' : 'tr-TR')
     );
     return [
-      { id: 'Tümü', label: 'Tümü', count: RELIGIOUS_TERMS.length },
-      { id: 'Favoriler', label: 'Favoriler', count: favorites.length },
+      { id: 'Tümü', label: tL('Tümü', 'All'), count: RELIGIOUS_TERMS.length },
+      { id: 'Favoriler', label: tL('Favoriler', 'Favorites'), count: favorites.length },
       ...list.map((cat) => ({ id: cat, label: cat, count: counts.get(cat) })),
     ];
-  }, [favorites.length]);
+  }, [favorites.length, RELIGIOUS_TERMS, isEn]);
 
   /* Filtreleme */
   const filteredTerms = useMemo(() => {
@@ -571,7 +576,7 @@ export default function ReligiousTermsScreen({ onBack }) {
         normalizeForSearch(item.definition).includes(q)
       );
     });
-  }, [query, selectedCategory, favorites]);
+  }, [query, selectedCategory, favorites, RELIGIOUS_TERMS]);
 
   const currentIndex = useMemo(() => {
     if (!selectedItem) return -1;
@@ -640,7 +645,7 @@ export default function ReligiousTermsScreen({ onBack }) {
         >
           <Ionicons name="arrow-back" size={22 * readingFontScale} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(20 * readingFontScale) }, highContrast && { fontWeight: '900' }]}>Dini Terimler</Text>
+        <Text style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(20 * readingFontScale) }, highContrast && { fontWeight: '900' }]}>{tL('Dini Terimler', 'Religious Terms')}</Text>
         <View style={styles.headerCount}>
           <Text style={[styles.headerCountText, { color: theme.primary, fontSize: Math.round(12 * readingFontScale) }]}>
             {filteredTerms.length}
@@ -661,7 +666,7 @@ export default function ReligiousTermsScreen({ onBack }) {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Terim veya kelime ara..."
+            placeholder={tL('Terim veya kelime ara...', 'Search a term or word...')}
             placeholderTextColor={highContrast ? theme.text : (theme.textMuted || theme.textDim)}
             style={[styles.searchInput, { color: theme.text, fontSize: Math.round(15 * readingFontScale) }]}
             autoCorrect={false}
@@ -757,10 +762,10 @@ export default function ReligiousTermsScreen({ onBack }) {
             <Ionicons name={selectedCategory === 'Favoriler' ? 'heart-outline' : 'search-outline'} size={42 * readingFontScale} color={highContrast ? theme.text : theme.textDim} />
             <Text style={[styles.emptyText, { color: theme.text, fontSize: Math.round(14 * readingFontScale) }, highContrast && { fontWeight: '700' }]}>
               {selectedCategory === 'Favoriler'
-                ? 'Henüz favori terim eklemediniz.'
+                ? tL('Henüz favori terim eklemediniz.', 'You have not added any favorite terms yet.')
                 : query
-                ? `"${query}" ile eşleşen terim bulunamadı.`
-                : 'Bu kategoride terim bulunmuyor.'}
+                ? tL(`"${query}" ile eşleşen terim bulunamadı.`, `No term matching "${query}" was found.`)
+                : tL('Bu kategoride terim bulunmuyor.', 'No terms in this category.')}
             </Text>
           </View>
         }

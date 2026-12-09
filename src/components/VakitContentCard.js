@@ -18,6 +18,7 @@ import {
   getNextAyahRef,
 } from '../services/ummahContentApi';
 import { getVakitBaslik, DEFAULT_MEAL_EDITION } from '../data/vakitContent';
+import { getCurrentLanguage, tL } from '../i18n/TranslationContext';
 import { formatVerseReference, buildVerseReference } from '../utils/quranReferences';
 import { useAppStore, useTheme } from '../store/useAppStore';
 import { cardSurface, RADIUS, SPACING } from '../theme/ui';
@@ -268,7 +269,7 @@ const VakitContentCard = memo(function VakitContentCard({
     });
   }, [reduceMotion, contentFade]);
 
-  const baslik = getVakitBaslik(prayerId);
+  const baslik = getVakitBaslik(prayerId, getCurrentLanguage());
 
   const loadContent = useCallback(
     async (isRefresh = false) => {
@@ -384,7 +385,7 @@ const VakitContentCard = memo(function VakitContentCard({
 
   const kaynak = useMemo(() => {
     if (kind === 'ayet') return verseRefFormatted;
-    return rawKaynak ? formatVerseReference(rawKaynak) : null;
+    return rawKaynak || null;
   }, [kind, verseRefFormatted, rawKaynak]);
 
   const showArabicBlock = useMemo(() => {
@@ -444,13 +445,13 @@ const VakitContentCard = memo(function VakitContentCard({
     }
   }, [buildShareOrCopyParts]);
 
-  const baslikUpper = baslik.toLocaleUpperCase('tr-TR');
+  const baslikUpper = baslik.toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR');
   const headerLabel =
     kind === 'ayet'
-      ? `${baslikUpper} AYETİ`
+      ? tL(`${baslikUpper} AYETİ`, `${baslikUpper} VERSE`)
       : kind === 'dua'
-      ? `${baslikUpper} DUASI`
-      : 'ESMAÜL HÜSNA';
+      ? tL(`${baslikUpper} DUASI`, `${baslikUpper} DUA`)
+      : tL('ESMAÜL HÜSNA', 'ESMA-UL HUSNA');
 
   const noTurkishWarning =
     !loading &&
@@ -524,7 +525,7 @@ const VakitContentCard = memo(function VakitContentCard({
               flexShrink: 1,
             }}
           >
-            {copied ? 'KOPYALANDI' : headerLabel}
+            {copied ? tL('KOPYALANDI', 'COPIED') : headerLabel}
           </Text>
         </View>
 
@@ -533,8 +534,8 @@ const VakitContentCard = memo(function VakitContentCard({
             <>
               <ActionBtn
                 onPress={handleCopy}
-                label={copied ? 'Kopyalandı' : 'İçeriği kopyala'}
-                hint="Metni panoya kopyalar"
+                label={copied ? tL('Kopyalandı', 'Copied') : tL('İçeriği kopyala', 'Copy content')}
+                hint={tL('Metni panoya kopyalar', 'Copies the text to clipboard')}
                 size={btnSize}
                 theme={theme}
                 hc={highContrast}
@@ -549,8 +550,8 @@ const VakitContentCard = memo(function VakitContentCard({
 
               <ActionBtn
                 onPress={handleShare}
-                label="İçeriği paylaş"
-                hint="Paylaşma menüsünü açar"
+                label={tL('İçeriği paylaş', 'Share content')}
+                hint={tL('Paylaşma menüsünü açar', 'Opens the share menu')}
                 size={btnSize}
                 theme={theme}
                 hc={highContrast}
@@ -562,8 +563,8 @@ const VakitContentCard = memo(function VakitContentCard({
 
           <ActionBtn
             onPress={onRefresh}
-            label="Başka içerik göster"
-            hint="Yeni bir içerik yükler"
+            label={tL('Başka içerik göster', 'Show another content')}
+            hint={tL('Yeni bir içerik yükler', 'Loads new content')}
             size={btnSize}
             theme={theme}
             hc={highContrast}
@@ -598,7 +599,7 @@ const VakitContentCard = memo(function VakitContentCard({
               fontWeight: '500',
             }}
           >
-            İçerik yükleniyor…
+            {tL('İçerik yükleniyor…', 'Loading content…')}
           </Text>
         </View>
       )}
@@ -615,12 +616,12 @@ const VakitContentCard = memo(function VakitContentCard({
               textAlign: 'center',
             }}
           >
-            İçerik yüklenemedi.
+            {tL('İçerik yüklenemedi.', 'Content could not be loaded.')}
           </Text>
           <Pressable
             onPress={() => loadContent(true)}
             accessibilityRole="button"
-            accessibilityLabel="Tekrar dene"
+            accessibilityLabel={tL('Tekrar dene', 'Try again')}
             style={({ pressed }) => [
               styles.retryButton,
               {
@@ -654,7 +655,7 @@ const VakitContentCard = memo(function VakitContentCard({
             lineHeight: 17 * fontScale,
           }}
         >
-          ⓘ Bu içerik için Türkçe çeviri yok. Arapça metni görmek için ayarlardan “Arapça metni göster” seçeneğini açın.
+          {tL('ⓘ Bu içerik için Türkçe çeviri yok. Arapça metni görmek için ayarlardan “Arapça metni göster” seçeneğini açın.', 'ⓘ No Turkish translation for this content. To see the Arabic text, enable “Show Arabic text” in settings.')}
         </Text>
       )}
 

@@ -7,6 +7,7 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchDiyanetTimes } from './src/services/diyanetApi';
+import { isTurkeyLocation } from './src/utils/placeNames';
 import { getVakitCardContent } from './src/data/widgetContentData';
 import { formatRemainingFriendly } from './src/utils/widgetTimeUtils';
 
@@ -235,6 +236,11 @@ export async function renderCurrentWidget(renderWidget, widgetInfo = null) {
   }
 
   try {
+    // Diyanet API yalnızca Türkiye şehirlerini tanır.
+    if (!isTurkeyLocation(location)) {
+      renderFallback(renderWidget, size, themeMode);
+      return;
+    }
     const data = await fetchDiyanetTimes(location.city, location.district);
     if (!data?.times) {
       renderFallback(renderWidget, size, themeMode);

@@ -24,6 +24,7 @@ import { AppText as Text, AppTextInput as TextInput } from '../components/AppTex
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { useAppFont } from '../hooks/useAppFont';
+import { tL, getCurrentLanguage } from '../i18n/TranslationContext';
 import {
   PEYGAMBERIMIZI_ANMA,
   VEDA_HUTBESI_INFO,
@@ -69,9 +70,9 @@ const hapticMedium = () => {
    Sabitler
    ================================================================ */
 const SIZE_OPTIONS = [
-  { value: 1.0,  label: 'Normal',    preview: 14 },
-  { value: 1.15, label: 'Büyük',     preview: 17 },
-  { value: 1.3,  label: 'Çok büyük', preview: 21 },
+  { value: 1.0,  label: 'Normal',    labelEn: 'Normal',      preview: 14 },
+  { value: 1.15, label: 'Büyük',     labelEn: 'Large',       preview: 17 },
+  { value: 1.3,  label: 'Çok büyük', labelEn: 'Extra large', preview: 21 },
 ];
 
 const BESMELE = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
@@ -83,10 +84,12 @@ const PROGRESS_KEY = '@nida/veda_hutbesi_progress_v1';
 const TOTAL_SECTIONS = VEDA_HUTBESI_TEXT.length;
 
 const safeLower = (value) =>
-  String(value ?? '').toLocaleLowerCase('tr-TR');
+  String(value ?? '').toLocaleLowerCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR');
 
 const estimateReadMinutes = (section) => {
-  const len = (section?.content || '').length + (section?.keyMessage || '').length;
+  const content = tL(section?.content, section?.contentEn) || '';
+  const keyMessage = tL(section?.keyMessage, section?.keyMessageEn) || '';
+  const len = content.length + keyMessage.length;
   return Math.max(1, Math.ceil(len / 1200));
 };
 
@@ -112,18 +115,28 @@ const timeAgo = (timestamp) => {
   if (!timestamp) return null;
   const diff = Date.now() - timestamp;
   const m = Math.floor(diff / 60000);
-  if (m < 1) return 'Az önce';
-  if (m < 60) return `${m} dk önce`;
+  if (m < 1) return tL('Az önce', 'Just now');
+  if (m < 60) return tL(`${m} dk önce`, `${m} min ago`);
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} saat önce`;
+  if (h < 24) return tL(`${h} saat önce`, `${h} hr ago`);
   const d = Math.floor(h / 24);
-  if (d === 1) return 'Dün';
-  if (d < 7) return `${d} gün önce`;
-  return `${Math.floor(d / 7)} hafta önce`;
+  if (d === 1) return tL('Dün', 'Yesterday');
+  if (d < 7) return tL(`${d} gün önce`, `${d} days ago`);
+  return tL(`${Math.floor(d / 7)} hafta önce`, `${Math.floor(d / 7)} weeks ago`);
 };
 
-const sectionShareText = (section) =>
-  `${section.title}\n\n${section.content}\n\nHatırda Kalsın: ${section.keyMessage}\n\n— Veda Hutbesi (NİDA)`;
+const localizeSection = (section) => (section ? {
+  ...section,
+  title: tL(section.title, section.titleEn),
+  category: tL(section.category, section.categoryEn),
+  content: tL(section.content, section.contentEn),
+  keyMessage: tL(section.keyMessage, section.keyMessageEn),
+} : section);
+
+const sectionShareText = (section) => {
+  const sec = localizeSection(section);
+  return `${sec.title}\n\n${sec.content}\n\n${tL('Hatırda Kalsın', 'Keep in Mind')}: ${sec.keyMessage}\n\n— ${tL('Veda Hutbesi (HİLAL)', 'Farewell Sermon (HILAL)')}`;
+};
 
 /* ================================================================
    Stiller Context
@@ -206,14 +219,14 @@ const Ornament = memo(function Ornament({ pal, children, style }) {
   return (
     <View style={[styles.ornament, style]}>
       <View style={[styles.ornamentLine, { backgroundColor: pal.goldSoft }]} />
-      {children || <RubStar size={12} color={pal.gold} />}
+      {children || <RubStar size={11} color={pal.gold} />}
       <View style={[styles.ornamentLine, { backgroundColor: pal.goldSoft }]} />
     </View>
   );
 });
 
 const ProgressBar = memo(function ProgressBar({
-  ratio, height = 4, trackColor, fillColor, radius = 2,
+  ratio, height = 5, trackColor, fillColor, radius = 3,
 }) {
   const clamped = Math.max(0, Math.min(1, ratio));
   return (
@@ -237,14 +250,14 @@ const SizeBar = memo(function SizeBar({
             onPress={() => onChange(opt.value)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={`Yazı boyutu: ${opt.label}`}
+            accessibilityLabel={tL(`Yazı boyutu: ${opt.label}`, `Text size: ${opt.labelEn}`)}
             style={[
               styles.sizeOption,
               {
                 borderColor: selected ? pal.gold : theme.border,
                 borderWidth: selected || highContrast ? 2 : 1,
-                backgroundColor: selected ? pal.goldSoft : 'transparent',
-                minHeight: largeTouchTargets ? 72 : 56,
+                backgroundColor: selected ? pal.goldSoft : theme.background,
+                minHeight: largeTouchTargets ? 74 : 58,
               },
             ]}
           >
@@ -252,13 +265,13 @@ const SizeBar = memo(function SizeBar({
               style={{
                 fontSize: opt.preview * (largeTouchTargets ? 1.1 : 1),
                 color: selected ? pal.gold : theme.text,
-                fontWeight: selected ? '700' : '500',
+                fontWeight: selected ? '800' : '600',
               }}
             >
               Aa
             </Text>
             <Text style={[styles.sizeLabel, { color: selected ? pal.gold : theme.textDim }]}>
-              {opt.label}
+              {tL(opt.label, opt.labelEn)}
             </Text>
           </Pressable>
         );
@@ -268,10 +281,10 @@ const SizeBar = memo(function SizeBar({
 });
 
 /* ================================================================
-   KAPAK (CoverView)
+   AÇILIŞ / EDİTORYAL SAYFA (CoverView)
    ================================================================ */
 const CoverView = memo(function CoverView({
-  theme, pal, bookPal, highContrast, isSimpleMode, progress, bottomInset, largeTouchTargets,
+  theme, pal, highContrast, isSimpleMode, progress, bottomInset, largeTouchTargets,
   onStart, onContinue, onToc, onShareAll, onExit,
 }) {
   const styles = useStyler();
@@ -306,15 +319,19 @@ const CoverView = memo(function CoverView({
     },
   ];
 
+  const dateText = tL(VEDA_HUTBESI_INFO.date, VEDA_HUTBESI_INFO.dateEn);
+  const locationText = tL(VEDA_HUTBESI_INFO.location, VEDA_HUTBESI_INFO.locationEn);
+
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={[styles.coverScroll, { paddingBottom: Math.max(40, bottomInset + 24) }]}
+      contentContainerStyle={[styles.coverScroll, { paddingBottom: Math.max(44, bottomInset + 28) }]}
       showsVerticalScrollIndicator={false}
     >
+      {/* Üst Navigasyon */}
       <View style={styles.coverTopBar}>
         {onExit ? (
-          <Pressable onPress={onExit} accessibilityLabel="Geri dön" style={iconBtnStyle}>
+          <Pressable onPress={onExit} accessibilityLabel={tL('Geri dön', 'Go back')} style={iconBtnStyle}>
             <Ionicons name="arrow-back" size={22} color={theme.text} />
           </Pressable>
         ) : (
@@ -324,127 +341,147 @@ const CoverView = memo(function CoverView({
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
             onPress={onShareAll}
-            accessibilityLabel="Veda Hutbesi metninin tamamını paylaş"
+            accessibilityLabel={tL('Veda Hutbesi metninin tamamını paylaş', 'Share the full Farewell Sermon text')}
             style={iconBtnStyle}
           >
             <Ionicons name="share-outline" size={20} color={theme.text} />
           </Pressable>
-          <Pressable onPress={onToc} accessibilityLabel="İçindekiler ve ilkeler" style={iconBtnStyle}>
+          <Pressable onPress={onToc} accessibilityLabel={tL('İçindekiler ve ilkeler', 'Contents and principles')} style={iconBtnStyle}>
             <Ionicons name="list" size={22} color={theme.text} />
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.coverContent}>
+      {/* Editoryal Başlık Alanı */}
+      <View style={styles.coverHero}>
+        <View style={[styles.coverPill, { backgroundColor: pal.goldSoft, borderColor: pal.gold }]}>
+          <Text style={[styles.coverPillText, { color: pal.gold }]}>
+            {tL('VEDA HACCI · 10 HİCRİ', 'FAREWELL PILGRIMAGE · 10 AH')}
+          </Text>
+        </View>
+
+        <Text style={[styles.heroBesmele, { color: pal.gold }]}>{BESMELE}</Text>
+
+        <Text style={[styles.heroTitle, { color: theme.text }]}>
+          {tL(VEDA_HUTBESI_INFO.title, VEDA_HUTBESI_INFO.titleEn)}
+        </Text>
+
+        <Text style={[styles.heroSubtitle, { color: highContrast ? theme.text : theme.textDim }]}>
+          {tL('Son Nasihatler, Kalıcı İlkeler', 'Final Counsel, Lasting Principles')}
+        </Text>
+
+        {/* Tarih & Konum Satırları */}
         <View
           style={[
-            styles.bookCover,
+            styles.metaStrip,
             {
-              backgroundColor: bookPal.bg,
-              borderColor: bookPal.border,
-              ...Platform.select({
-                web: {
-                  boxShadow: `0 24px 48px ${bookPal.glow}, 0 8px 16px rgba(0,0,0,0.18)`,
-                },
-                default: {
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 14 },
-                  shadowOpacity: 0.32,
-                  shadowRadius: 24,
-                  elevation: 14,
-                },
-              }),
+              backgroundColor: theme.surface,
+              borderColor: highContrast ? theme.text : theme.border,
+              borderWidth: highContrast ? 2 : 1,
             },
           ]}
         >
-          <View style={[styles.bookSpine, { backgroundColor: bookPal.border }]} />
-          <View style={styles.bookFrame}>
-            <Text style={[styles.bookBesmele, { color: bookPal.text }]}>{BESMELE}</Text>
-            <Ornament pal={{ gold: bookPal.accent, goldSoft: bookPal.border }} style={{ marginVertical: 18 }} />
-            <Text style={[styles.bookTitle, { color: bookPal.accent }]}>
-              {VEDA_HUTBESI_INFO.title}
+          <View style={styles.metaRow}>
+            <Ionicons name="calendar-outline" size={15} color={pal.gold} />
+            <Text style={[styles.metaRowText, { color: theme.text }]} numberOfLines={2}>
+              {dateText}
             </Text>
-            <Text style={[styles.bookSubtitle, { color: bookPal.text }]}>
-              Son Nasihatler, Kalıcı İlkeler
-            </Text>
-            <Text style={[styles.bookAuthor, { color: bookPal.text }]}>
-              {VEDA_HUTBESI_INFO.date} · {VEDA_HUTBESI_INFO.location}
-            </Text>
-            <Ornament pal={{ gold: bookPal.accent, goldSoft: bookPal.border }} style={{ marginTop: 18 }} />
-            <Text style={[styles.bookMeta, { color: bookPal.text }]}>
-              {TOTAL_SECTIONS} Başlık · {VEDA_HUTBESI_THEMES.length} Temel İlke
+          </View>
+
+          {locationText ? (
+            <>
+              <View style={[styles.metaDivider, { backgroundColor: theme.border }]} />
+              <View style={styles.metaRow}>
+                <Ionicons name="location-outline" size={15} color={pal.gold} />
+                <Text style={[styles.metaRowText, { color: theme.text }]} numberOfLines={2}>
+                  {locationText}
+                </Text>
+              </View>
+            </>
+          ) : null}
+
+          <View style={[styles.metaDivider, { backgroundColor: theme.border }]} />
+          <View style={styles.metaRow}>
+            <Ionicons name="layers-outline" size={15} color={pal.gold} />
+            <Text style={[styles.metaRowText, { color: highContrast ? theme.text : theme.textDim }]}>
+              {tL(`${TOTAL_SECTIONS} Başlık · ${VEDA_HUTBESI_THEMES.length} Temel İlke`, `${TOTAL_SECTIONS} Sections · ${VEDA_HUTBESI_THEMES.length} Core Principles`)}
             </Text>
           </View>
         </View>
 
-        <View style={styles.coverDescription}>
-          <Text style={[styles.coverDescText, { color: highContrast ? theme.text : theme.textDim }]}>
-            {VEDA_HUTBESI_INFO.description}
-          </Text>
+        {/* Açıklama ve Editoryal Not */}
+        <Text style={[styles.coverDescText, { color: highContrast ? theme.text : theme.textDim }]}>
+          {tL(VEDA_HUTBESI_INFO.description, VEDA_HUTBESI_INFO.descriptionEn)}
+        </Text>
 
-          {!isSimpleMode && VEDA_HUTBESI_INFO.editorialNote ? (
-            <View
-              style={[
-                styles.editorialNoteCard,
-                {
-                  backgroundColor: pal.goldSoft,
-                  borderLeftColor: pal.gold,
-                },
-              ]}
-            >
-              <Ionicons name="information-circle-outline" size={16} color={pal.gold} />
-              <Text style={[styles.editorialNoteText, { color: theme.text }]}>
-                {VEDA_HUTBESI_INFO.editorialNote}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        {!isSimpleMode && VEDA_HUTBESI_INFO.editorialNote ? (
+          <View
+            style={[
+              styles.editorialNoteCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: highContrast ? theme.text : theme.border,
+                borderWidth: highContrast ? 2 : 1,
+                borderLeftColor: pal.gold,
+                borderLeftWidth: 3.5,
+              },
+            ]}
+          >
+            <Ionicons name="information-circle-outline" size={17} color={pal.gold} style={{ marginTop: 1 }} />
+            <Text style={[styles.editorialNoteText, { color: theme.text }]}>
+              {tL(VEDA_HUTBESI_INFO.editorialNote, VEDA_HUTBESI_INFO.editorialNoteEn)}
+            </Text>
+          </View>
+        ) : null}
 
+        {/* Aksiyonlar */}
         <View style={styles.coverActions}>
           {hasProgress && continueInfo ? (
             <Pressable
               onPress={onContinue}
               accessibilityRole="button"
-              accessibilityLabel={`Kaldığın yerden devam et. ${continueInfo.section.title}, ${continueInfo.index + 1}. başlık${lastReadText ? `. Son okuma ${lastReadText}` : ''}`}
+              accessibilityLabel={tL(`Kaldığın yerden devam et. ${localizeSection(continueInfo.section).title}, ${continueInfo.index + 1}. başlık${lastReadText ? `. Son okuma ${lastReadText}` : ''}`, `Continue where you left off. ${localizeSection(continueInfo.section).title}, section ${continueInfo.index + 1}${lastReadText ? `. Last read ${lastReadText}` : ''}`)}
               style={({ pressed }) => [
                 styles.ctaPrimary,
                 {
                   backgroundColor: theme.primary,
                   opacity: pressed ? 0.9 : 1,
-                  minHeight: largeTouchTargets ? 74 : 66,
-                  paddingVertical: 12,
+                  minHeight: largeTouchTargets ? 76 : 68,
+                  paddingVertical: 13,
                 },
               ]}
             >
-              <Ionicons name="bookmark" size={20} color={onPrimary} />
+              <View style={[styles.ctaIconBadge, { backgroundColor: highContrast ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.16)' }]}>
+                <Ionicons name="bookmark" size={18} color={onPrimary} />
+              </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
                   style={[styles.ctaPrimaryTitle, { color: onPrimary }]}
                   numberOfLines={1}
                 >
-                  Kaldığın yerden devam et
+                  {tL('Kaldığın yerden devam et', 'Continue where you left off')}
                 </Text>
                 <Text
-                  style={[styles.ctaPrimarySub, { color: highContrast ? '#000000' : (onPrimary + 'CC') }]}
+                  style={[styles.ctaPrimarySub, { color: highContrast ? '#000000' : (onPrimary + 'D4') }]}
                   numberOfLines={1}
                 >
-                  {continueInfo.section.title} · {continueInfo.index + 1}/{TOTAL_SECTIONS}
+                  {localizeSection(continueInfo.section).title} · {continueInfo.index + 1}/{TOTAL_SECTIONS}
                 </Text>
                 {lastReadText ? (
                   <View style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 5,
-                    marginTop: 4,
+                    gap: 4,
+                    marginTop: 3,
                     alignSelf: 'flex-start',
                   }}>
-                    <Ionicons name="time-outline" size={11} color={highContrast ? '#000000' : (onPrimary + 'AA')} />
+                    <Ionicons name="time-outline" size={11} color={highContrast ? '#000000' : (onPrimary + 'B8')} />
                     <Text style={{
-                      color: highContrast ? '#000000' : (onPrimary + 'AA'),
+                      color: highContrast ? '#000000' : (onPrimary + 'B8'),
                       fontSize: 10.5,
                       fontWeight: '600',
                     }}>
-                      Son: {lastReadText}
+                      {tL('Son', 'Last')}: {lastReadText}
                     </Text>
                   </View>
                 ) : null}
@@ -456,7 +493,7 @@ const CoverView = memo(function CoverView({
           <Pressable
             onPress={onStart}
             accessibilityRole="button"
-            accessibilityLabel={hasProgress ? 'Baştan başla' : 'Okumaya başla'}
+            accessibilityLabel={hasProgress ? tL('Baştan başla', 'Start over') : tL('Okumaya başla', 'Start reading')}
             style={({ pressed }) => [
               hasProgress ? styles.ctaSecondary : styles.ctaPrimary,
               hasProgress
@@ -476,7 +513,7 @@ const CoverView = memo(function CoverView({
           >
             <Ionicons
               name={hasProgress ? 'refresh' : 'book'}
-              size={20}
+              size={19}
               color={hasProgress ? theme.text : onPrimary}
             />
             <Text
@@ -488,7 +525,7 @@ const CoverView = memo(function CoverView({
                 },
               ]}
             >
-              {hasProgress ? 'Baştan başla' : 'Okumaya başla'}
+              {hasProgress ? tL('Baştan başla', 'Start over') : tL('Okumaya başla', 'Start reading')}
             </Text>
             <Ionicons
               name="arrow-forward"
@@ -498,31 +535,38 @@ const CoverView = memo(function CoverView({
           </Pressable>
 
           {hasProgress ? (
-            <View style={styles.coverOverallWrap}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <View style={[
+              styles.coverOverallWrap,
+              {
+                backgroundColor: theme.surface,
+                borderColor: highContrast ? theme.text : theme.border,
+                borderWidth: highContrast ? 2 : 1,
+              },
+            ]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
                 <Text style={[styles.coverOverallLabel, { color: highContrast ? theme.text : theme.textDim }]}>
-                  Genel okuma
+                  {tL('Genel okuma', 'Overall reading')}
                 </Text>
                 <Text style={[styles.coverOverallValue, { color: pal.gold }]}>
-                  {totalRead} / {TOTAL_SECTIONS} · %{Math.round(overallRatio * 100)}
+                  {totalRead} / {TOTAL_SECTIONS} · {tL(`%${Math.round(overallRatio * 100)}`, `${Math.round(overallRatio * 100)}%`)}
                 </Text>
               </View>
-              <ProgressBar ratio={overallRatio} height={4} trackColor={theme.border} fillColor={pal.gold} radius={2} />
+              <ProgressBar ratio={overallRatio} height={5} trackColor={theme.border} fillColor={pal.gold} radius={3} />
             </View>
           ) : null}
 
           <Pressable
             onPress={onToc}
             accessibilityRole="button"
-            accessibilityLabel="İçindekiler ve temel ilkeler"
+            accessibilityLabel={tL('İçindekiler ve temel ilkeler', 'Contents and core principles')}
             style={({ pressed }) => [
               styles.ctaTertiary,
-              { opacity: pressed ? 0.6 : 1, minHeight: largeTouchTargets ? 52 : 42 },
+              { opacity: pressed ? 0.65 : 1, minHeight: largeTouchTargets ? 52 : 42 },
             ]}
           >
-            <Ionicons name="list" size={16} color={highContrast ? theme.text : theme.textDim} />
+            <Ionicons name="list" size={16} color={pal.gold} />
             <Text style={[styles.ctaTertiaryText, { color: highContrast ? theme.text : theme.textDim }]}>
-              İçindekiler ve İlkeler
+              {tL('İçindekiler ve İlkeler', 'Contents and Principles')}
             </Text>
           </Pressable>
         </View>
@@ -550,9 +594,13 @@ const TocView = memo(function TocView({
     return VEDA_HUTBESI_TEXT.filter((section) => {
       const searchable = [
         section.title,
+        section.titleEn,
         section.category,
+        section.categoryEn,
         section.content,
+        section.contentEn,
         section.keyMessage,
+        section.keyMessageEn,
         ...(section.keywords || []),
       ]
         .map(safeLower)
@@ -561,12 +609,14 @@ const TocView = memo(function TocView({
     });
   }, [searchText]);
 
+  const isSearching = searchText.trim().length > 0;
+
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.tocTopBar}>
         <Pressable
           onPress={onBack}
-          accessibilityLabel="Geri dön"
+          accessibilityLabel={tL('Geri dön', 'Go back')}
           style={[
             styles.iconBtn,
             {
@@ -582,9 +632,9 @@ const TocView = memo(function TocView({
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
-          <Text style={[styles.tocTitle, { color: theme.text }]}>İçindekiler</Text>
+          <Text style={[styles.tocTitle, { color: theme.text }]}>{tL('İçindekiler', 'Contents')}</Text>
           <Text style={[styles.tocSubtitle, { color: highContrast ? theme.text : theme.textDim }]}>
-            {TOTAL_SECTIONS} başlık · {VEDA_HUTBESI_THEMES.length} ilke
+            {tL(`${TOTAL_SECTIONS} başlık · ${VEDA_HUTBESI_THEMES.length} ilke`, `${TOTAL_SECTIONS} sections · ${VEDA_HUTBESI_THEMES.length} principles`)}
           </Text>
         </View>
         <View style={{ width: largeTouchTargets ? 52 : 44 }} />
@@ -596,26 +646,26 @@ const TocView = memo(function TocView({
           {
             minHeight: largeTouchTargets ? 54 : 46,
             backgroundColor: theme.surface,
-            borderColor: highContrast ? theme.text : theme.border,
-            borderWidth: highContrast ? 2 : 1,
+            borderColor: isSearching ? pal.gold : (highContrast ? theme.text : theme.border),
+            borderWidth: isSearching || highContrast ? 2 : 1,
           },
         ]}
       >
-        <Ionicons name="search-outline" size={18} color={highContrast ? theme.text : theme.textDim} />
+        <Ionicons name="search-outline" size={18} color={isSearching ? pal.gold : (highContrast ? theme.text : theme.textDim)} />
         <TextInput
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="Hutbede ara: adalet, emanet, kardeşlik..."
+          placeholder={tL('Hutbede ara: adalet, emanet, kardeşlik...', 'Search the sermon: justice, trust, brotherhood...')}
           placeholderTextColor={theme.textDim}
           selectionColor={pal.gold}
           returnKeyType="search"
-          accessibilityLabel="Veda Hutbesi içinde ara"
+          accessibilityLabel={tL('Veda Hutbesi içinde ara', 'Search within the Farewell Sermon')}
           style={[styles.searchInput, { color: theme.text }]}
         />
         {searchText.length > 0 && (
           <Pressable
             onPress={() => setSearchText('')}
-            accessibilityLabel="Aramayı temizle"
+            accessibilityLabel={tL('Aramayı temizle', 'Clear search')}
             style={{ padding: 4 }}
           >
             <Ionicons name="close-circle" size={19} color={highContrast ? theme.text : theme.textDim} />
@@ -628,7 +678,7 @@ const TocView = memo(function TocView({
         contentContainerStyle={[styles.tocScroll, { paddingBottom: Math.max(32, bottomInset + 16) }]}
         showsVerticalScrollIndicator={false}
       >
-        {!searchText.trim() && (
+        {!isSearching && (
           <View
             style={[
               styles.tocProgressCard,
@@ -639,20 +689,20 @@ const TocView = memo(function TocView({
               },
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 11 }}>
               <View style={[styles.tocProgressIcon, { backgroundColor: pal.goldSoft }]}>
                 <Ionicons name="bookmarks" size={18} color={pal.gold} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.tocProgressLabel, { color: highContrast ? theme.text : theme.textDim }]}>
-                  GENEL İLERLEME
+                  {tL('GENEL İLERLEME', 'OVERALL PROGRESS')}
                 </Text>
                 <Text style={[styles.tocProgressValue, { color: theme.text }]} numberOfLines={1}>
-                  {totalRead} / {TOTAL_SECTIONS} başlık okundu
+                  {tL(`${totalRead} / ${TOTAL_SECTIONS} başlık okundu`, `${totalRead} / ${TOTAL_SECTIONS} sections read`)}
                 </Text>
               </View>
               <Text style={[styles.tocProgressPct, { color: pal.gold }]}>
-                %{Math.round(overallRatio * 100)}
+                {tL(`%${Math.round(overallRatio * 100)}`, `${Math.round(overallRatio * 100)}%`)}
               </Text>
             </View>
             <ProgressBar ratio={overallRatio} height={6} trackColor={theme.border} fillColor={pal.gold} radius={3} />
@@ -660,7 +710,9 @@ const TocView = memo(function TocView({
         )}
 
         <Text style={[styles.tocSectionLabel, { color: highContrast ? theme.text : theme.textDim }]}>
-          {searchText.trim() ? `ARAMA SONUÇLARI (${filteredSections.length})` : 'HUTBENİN MESAJLARI'}
+          {isSearching
+            ? tL(`ARAMA SONUÇLARI (${filteredSections.length})`, `SEARCH RESULTS (${filteredSections.length})`)
+            : tL('HUTBENİN MESAJLARI', 'MESSAGES OF THE SERMON')}
         </Text>
 
         {filteredSections.length === 0 ? (
@@ -676,10 +728,10 @@ const TocView = memo(function TocView({
           >
             <Ionicons name="search-outline" size={28} color={highContrast ? theme.text : theme.textDim} />
             <Text style={[styles.emptyTitle, { color: theme.text }]}>
-              Eşleşen başlık bulunamadı
+              {tL('Eşleşen başlık bulunamadı', 'No matching sections found')}
             </Text>
             <Text style={[styles.emptyDesc, { color: highContrast ? theme.text : theme.textDim }]}>
-              Farklı bir kelime deneyebilir veya aramayı temizleyebilirsin.
+              {tL('Farklı bir kelime deneyebilir veya aramayı temizleyebilirsin.', 'Try a different word or clear the search.')}
             </Text>
           </View>
         ) : (
@@ -688,13 +740,14 @@ const TocView = memo(function TocView({
             const isRead = Boolean(progress.readSections[section.id]);
             const isCurrent = progress.lastId === section.id;
             const mins = estimateReadMinutes(section);
+            const localized = localizeSection(section);
 
             return (
               <Pressable
                 key={section.id}
                 onPress={() => onSectionPress(originalIdx)}
                 accessibilityRole="button"
-                accessibilityLabel={`Başlık ${originalIdx + 1}: ${section.title}. Yaklaşık ${mins} dakika`}
+                accessibilityLabel={tL(`Başlık ${originalIdx + 1}: ${localized.title}. Yaklaşık ${mins} dakika`, `Section ${originalIdx + 1}: ${localized.title}. About ${mins} minutes`)}
                 style={({ pressed }) => [
                   styles.tocChapter,
                   {
@@ -722,12 +775,12 @@ const TocView = memo(function TocView({
                   </Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <Text
                       style={[styles.tocChapterTitle, { color: theme.text }]}
                       numberOfLines={1}
                     >
-                      {section.title}
+                      {localized.title}
                     </Text>
                     {isCurrent ? (
                       <View style={[styles.tocBadge, { backgroundColor: pal.gold }]}>
@@ -738,36 +791,36 @@ const TocView = memo(function TocView({
                             { color: highContrast ? '#000' : '#FFF' },
                           ]}
                         >
-                          Kaldığın yer
+                          {tL('Kaldığın yer', 'Last position')}
                         </Text>
                       </View>
                     ) : isRead ? (
                       <View style={[styles.tocBadge, { backgroundColor: pal.goldSoft }]}>
                         <Ionicons name="checkmark" size={10} color={pal.gold} />
-                        <Text style={[styles.tocBadgeText, { color: pal.gold }]}>Okundu</Text>
+                        <Text style={[styles.tocBadgeText, { color: pal.gold }]}>{tL('Okundu', 'Read')}</Text>
                       </View>
                     ) : null}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                     <Text style={[styles.tocChapterMeta, { color: pal.gold }]}>
-                      {section.category}
+                      {localized.category}
                     </Text>
                     <Text style={[styles.tocChapterMeta, { color: highContrast ? theme.text : theme.textMuted }]}>·</Text>
                     <Text style={[styles.tocChapterMeta, { color: highContrast ? theme.text : theme.textMuted }]}>
-                      ~{mins} dk
+                      ~{mins} {tL('dk', 'min')}
                     </Text>
                   </View>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={highContrast ? theme.text : theme.textDim} />
+                <Ionicons name="chevron-forward" size={19} color={highContrast ? theme.text : theme.textDim} />
               </Pressable>
             );
           })
         )}
 
-        {!isSimpleMode && !searchText.trim() && (
+        {!isSimpleMode && !isSearching && (
           <View style={{ marginTop: 18 }}>
             <Text style={[styles.tocSectionLabel, { color: highContrast ? theme.text : theme.textDim }]}>
-              HUTBENİN ANA İLKELERİ
+              {tL('HUTBENİN ANA İLKELERİ', 'CORE PRINCIPLES OF THE SERMON')}
             </Text>
             <View style={styles.themeGrid}>
               {VEDA_HUTBESI_THEMES.map((item) => (
@@ -786,10 +839,10 @@ const TocView = memo(function TocView({
                     <Ionicons name={item.icon} size={18} color={pal.gold} />
                   </View>
                   <Text style={[styles.themeTitle, { color: theme.text }]}>
-                    {item.title}
+                    {tL(item.title, item.titleEn)}
                   </Text>
                   <Text style={[styles.themeDescription, { color: highContrast ? theme.text : theme.textDim }]}>
-                    {item.description}
+                    {tL(item.description, item.descriptionEn)}
                   </Text>
                 </View>
               ))}
@@ -797,10 +850,10 @@ const TocView = memo(function TocView({
           </View>
         )}
 
-        {!searchText.trim() && (
+        {!isSearching && (
           <View style={{ marginTop: 22 }}>
             <Text style={[styles.tocSectionLabel, { color: highContrast ? theme.text : theme.textDim }]}>
-              KAYNAK VE OKUMA NOTU
+              {tL('KAYNAK VE OKUMA NOTU', 'SOURCES AND READING NOTE')}
             </Text>
             <View
               style={[
@@ -820,7 +873,7 @@ const TocView = memo(function TocView({
                     disabled={!canOpen}
                     onPress={() => onOpenReference(reference)}
                     accessibilityRole={canOpen ? 'link' : 'text'}
-                    accessibilityLabel={canOpen ? `${reference.title} kaynağını aç` : reference.title}
+                    accessibilityLabel={canOpen ? tL(`${reference.title} kaynağını aç`, `Open the source: ${reference.title}`) : reference.title}
                     style={({ pressed }) => [
                       styles.referenceRow,
                       index < VEDA_HUTBESI_REFERENCES.length - 1 && {
@@ -866,21 +919,23 @@ const ReaderView = memo(function ReaderView({
   const styles = useStyler();
   const scrollRef = useRef(null);
   const section = VEDA_HUTBESI_TEXT[index];
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+  }, [index]);
+
   if (!section) return null;
 
   const isLastSection = index === TOTAL_SECTIONS - 1;
   const overallProgress = (index + 1) / TOTAL_SECTIONS;
   const primaryColor = highContrast ? '#000000' : (theme.onPrimary || '#FFF');
   const readMins = estimateReadMinutes(section);
+  const localized = localizeSection(section);
 
   const bodySize = 17 * fontScale;
   const bodyLineHeight = Math.round(bodySize * (fontScale >= 1.3 ? 1.85 : 1.75));
   const titleSize = 26 * fontScale;
   const titleLineHeight = Math.round(titleSize * (fontScale >= 1.3 ? 1.45 : 1.35));
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo?.({ y: 0, animated: false });
-  }, [index]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -888,7 +943,7 @@ const ReaderView = memo(function ReaderView({
       <View style={styles.readerTopBar}>
         <Pressable
           onPress={onBack}
-          accessibilityLabel="Kapağa dön"
+          accessibilityLabel={tL('Kapağa dön', 'Back to cover')}
           style={[
             styles.iconBtn,
             {
@@ -905,15 +960,15 @@ const ReaderView = memo(function ReaderView({
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
           <Text style={[styles.readerChapterLabel, { color: pal.gold }]} numberOfLines={1}>
-            BAŞLIK {index + 1} / {TOTAL_SECTIONS}
+            {tL(`BAŞLIK ${index + 1} / ${TOTAL_SECTIONS}`, `SECTION ${index + 1} / ${TOTAL_SECTIONS}`)}
           </Text>
           <Text style={[styles.readerChapterTitle, { color: theme.text }]} numberOfLines={1}>
-            {section.category}
+            {localized.category}
           </Text>
         </View>
         <Pressable
           onPress={onToggleSizeBar}
-          accessibilityLabel="Yazı boyutunu ayarla"
+          accessibilityLabel={tL('Yazı boyutunu ayarla', 'Adjust text size')}
           accessibilityState={{ expanded: showSizeBar }}
           style={[
             styles.iconBtn,
@@ -968,20 +1023,21 @@ const ReaderView = memo(function ReaderView({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.readerContentInner}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            marginBottom: 12,
-          }}>
+          <View style={[
+            styles.readerMetaPill,
+            {
+              backgroundColor: theme.surface,
+              borderColor: highContrast ? theme.text : theme.border,
+              borderWidth: highContrast ? 1.5 : 1,
+            },
+          ]}>
             <Text style={[styles.readerDate, { color: pal.gold, marginBottom: 0 }]}>
-              {section.category.toUpperCase()}
+              {localized.category.toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR')}
             </Text>
             <Text style={{ color: highContrast ? theme.text : theme.textMuted, fontSize: 12, fontWeight: '600' }}>·</Text>
             <Ionicons name="time-outline" size={12} color={highContrast ? theme.text : theme.textMuted} />
             <Text style={{ color: highContrast ? theme.text : theme.textMuted, fontSize: 12, fontWeight: '600' }}>
-              ~{readMins} dk
+              ~{readMins} {tL('dk', 'min')}
             </Text>
           </View>
 
@@ -996,7 +1052,7 @@ const ReaderView = memo(function ReaderView({
               },
             ]}
           >
-            {section.title}
+            {localized.title}
           </Text>
 
           <Ornament pal={pal} style={{ marginVertical: 18 }} />
@@ -1012,7 +1068,7 @@ const ReaderView = memo(function ReaderView({
               },
             ]}
           >
-            {section.content}
+            {localized.content}
           </Text>
 
           {section.keyMessage ? (
@@ -1020,13 +1076,16 @@ const ReaderView = memo(function ReaderView({
               style={[
                 styles.keyMessageBox,
                 {
-                  backgroundColor: pal.goldSoft,
+                  backgroundColor: theme.surface,
+                  borderColor: highContrast ? theme.text : theme.border,
+                  borderWidth: highContrast ? 2 : 1,
                   borderLeftColor: pal.gold,
+                  borderLeftWidth: 3.5,
                 },
               ]}
             >
               <Text style={[styles.keyMessageLabel, { color: pal.gold }]}>
-                HATIRDA KALSIN
+                {tL('HATIRDA KALSIN', 'KEEP IN MIND')}
               </Text>
               <Text
                 style={[
@@ -1038,7 +1097,7 @@ const ReaderView = memo(function ReaderView({
                   },
                 ]}
               >
-                {section.keyMessage}
+                {localized.keyMessage}
               </Text>
             </View>
           ) : null}
@@ -1046,38 +1105,40 @@ const ReaderView = memo(function ReaderView({
           <View style={styles.readerActions}>
             <Pressable
               onPress={() => onCopy(sectionShareText(section))}
-              accessibilityLabel={`${section.title} bölümünü kopyala`}
+              accessibilityLabel={tL(`${localized.title} bölümünü kopyala`, `Copy the section ${localized.title}`)}
               style={({ pressed }) => [
                 styles.readerShareBtn,
                 {
+                  backgroundColor: theme.surface,
                   borderColor: highContrast ? theme.text : theme.border,
                   borderWidth: highContrast ? 2 : 1,
-                  opacity: pressed ? 0.6 : 1,
-                  minHeight: largeTouchTargets ? 48 : 36,
-                  paddingHorizontal: largeTouchTargets ? 16 : 12,
+                  opacity: pressed ? 0.65 : 1,
+                  minHeight: largeTouchTargets ? 48 : 38,
+                  paddingHorizontal: largeTouchTargets ? 16 : 13,
                 },
               ]}
             >
-              <Ionicons name="copy-outline" size={16} color={highContrast ? theme.text : theme.textDim} />
-              <Text style={[styles.readerShareText, { color: highContrast ? theme.text : theme.textDim }]}>Kopyala</Text>
+              <Ionicons name="copy-outline" size={15} color={highContrast ? theme.text : theme.textDim} />
+              <Text style={[styles.readerShareText, { color: highContrast ? theme.text : theme.textDim }]}>{tL('Kopyala', 'Copy')}</Text>
             </Pressable>
 
             <Pressable
               onPress={() => onShare(section)}
-              accessibilityLabel={`${section.title} bölümünü paylaş`}
+              accessibilityLabel={tL(`${localized.title} bölümünü paylaş`, `Share the section ${localized.title}`)}
               style={({ pressed }) => [
                 styles.readerShareBtn,
                 {
+                  backgroundColor: theme.surface,
                   borderColor: highContrast ? theme.text : theme.border,
                   borderWidth: highContrast ? 2 : 1,
-                  opacity: pressed ? 0.6 : 1,
-                  minHeight: largeTouchTargets ? 48 : 36,
-                  paddingHorizontal: largeTouchTargets ? 16 : 12,
+                  opacity: pressed ? 0.65 : 1,
+                  minHeight: largeTouchTargets ? 48 : 38,
+                  paddingHorizontal: largeTouchTargets ? 16 : 13,
                 },
               ]}
             >
-              <Ionicons name="share-outline" size={16} color={highContrast ? theme.text : theme.textDim} />
-              <Text style={[styles.readerShareText, { color: highContrast ? theme.text : theme.textDim }]}>Paylaş</Text>
+              <Ionicons name="share-outline" size={15} color={highContrast ? theme.text : theme.textDim} />
+              <Text style={[styles.readerShareText, { color: highContrast ? theme.text : theme.textDim }]}>{tL('Paylaş', 'Share')}</Text>
             </Pressable>
           </View>
 
@@ -1085,7 +1146,7 @@ const ReaderView = memo(function ReaderView({
           {isLastSection ? (
             <View style={styles.readerEndBlock}>
               <Ornament pal={pal} style={{ marginVertical: 26 }} />
-              <Text style={[styles.readerEndTitle, { color: pal.gold }]}>— SON —</Text>
+              <Text style={[styles.readerEndTitle, { color: pal.gold }]}>{tL('— SON —', '— THE END —')}</Text>
               <Text style={[styles.readerEndAr, { color: pal.gold }]}>{SALAVAT_AR}</Text>
               <Text
                 style={[
@@ -1109,7 +1170,7 @@ const ReaderView = memo(function ReaderView({
                   },
                 ]}
               >
-                {PEYGAMBERIMIZI_ANMA.salawatMeaning}
+                {tL(PEYGAMBERIMIZI_ANMA.salawatMeaning, PEYGAMBERIMIZI_ANMA.salawatMeaningEn)}
               </Text>
 
               <View
@@ -1123,7 +1184,7 @@ const ReaderView = memo(function ReaderView({
                 ]}
               >
                 <Text style={[styles.endCardHeading, { color: theme.text }]}>
-                  Onu anmayı davranışlarımızda yaşatalım
+                  {tL('Onu anmayı davranışlarımızda yaşatalım', 'Let us keep his memory alive in our actions')}
                 </Text>
                 {PEYGAMBERIMIZI_ANMA.practices.map((practice, pIdx) => (
                   <View
@@ -1141,17 +1202,17 @@ const ReaderView = memo(function ReaderView({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.practiceTitle, { color: theme.text }]}>
-                        {practice.title}
+                        {tL(practice.title, practice.titleEn)}
                       </Text>
                       <Text style={[styles.practiceDesc, { color: highContrast ? theme.text : theme.textDim }]}>
-                        {practice.description}
+                        {tL(practice.description, practice.descriptionEn)}
                       </Text>
                     </View>
                   </View>
                 ))}
 
                 <View style={[styles.duaSection, { borderTopColor: theme.border }]}>
-                  <Text style={[styles.duaLabel, { color: pal.gold }]}>BİR DUA</Text>
+                  <Text style={[styles.duaLabel, { color: pal.gold }]}>{tL('BİR DUA', 'A DUA')}</Text>
                   <Text
                     style={[
                       styles.duaText,
@@ -1162,19 +1223,20 @@ const ReaderView = memo(function ReaderView({
                       },
                     ]}
                   >
-                    {PEYGAMBERIMIZI_ANMA.dua}
+                    {tL(PEYGAMBERIMIZI_ANMA.dua, PEYGAMBERIMIZI_ANMA.duaEn)}
                   </Text>
                   <Pressable
-                    onPress={() => onCopy(PEYGAMBERIMIZI_ANMA.dua)}
-                    accessibilityLabel="Dua metnini kopyala"
+                    onPress={() => onCopy(tL(PEYGAMBERIMIZI_ANMA.dua, PEYGAMBERIMIZI_ANMA.duaEn))}
+                    accessibilityLabel={tL('Dua metnini kopyala', 'Copy the dua text')}
                     style={({ pressed }) => [
                       styles.readerShareBtn,
                       {
                         alignSelf: 'flex-start',
                         marginTop: 10,
+                        backgroundColor: theme.background,
                         borderColor: highContrast ? theme.text : theme.border,
                         borderWidth: highContrast ? 2 : 1,
-                        opacity: pressed ? 0.6 : 1,
+                        opacity: pressed ? 0.65 : 1,
                         minHeight: largeTouchTargets ? 44 : 34,
                         paddingHorizontal: 12,
                       },
@@ -1182,7 +1244,7 @@ const ReaderView = memo(function ReaderView({
                   >
                     <Ionicons name="copy-outline" size={14} color={highContrast ? theme.text : theme.textDim} />
                     <Text style={[styles.readerShareText, { color: highContrast ? theme.text : theme.textDim, fontSize: 12 }]}>
-                      Duayı kopyala
+                      {tL('Duayı kopyala', 'Copy dua')}
                     </Text>
                   </Pressable>
                 </View>
@@ -1194,7 +1256,7 @@ const ReaderView = memo(function ReaderView({
                   <Pressable
                     onPress={onExit}
                     accessibilityRole="button"
-                    accessibilityLabel="Okumayı tamamla ve sayfayı kapat"
+                    accessibilityLabel={tL('Okumayı tamamla ve sayfayı kapat', 'Finish reading and close the page')}
                     style={({ pressed }) => [
                       styles.readerRestartBtn,
                       {
@@ -1206,7 +1268,7 @@ const ReaderView = memo(function ReaderView({
                   >
                     <Ionicons name="checkmark-circle-outline" size={20} color={primaryColor} />
                     <Text style={[styles.readerRestartText, { color: primaryColor }]}>
-                      Sayfayı kapat
+                      {tL('Sayfayı kapat', 'Close the page')}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -1214,7 +1276,7 @@ const ReaderView = memo(function ReaderView({
                 <Pressable
                   onPress={onRestart}
                   accessibilityRole="button"
-                  accessibilityLabel="Baştan başla"
+                  accessibilityLabel={tL('Baştan başla', 'Start over')}
                   style={({ pressed }) => [
                     onExit ? styles.readerSecondaryRestartBtn : styles.readerRestartBtn,
                     onExit
@@ -1243,7 +1305,7 @@ const ReaderView = memo(function ReaderView({
                       { color: onExit ? theme.text : primaryColor },
                     ]}
                   >
-                    Baştan başla
+                    {tL('Baştan başla', 'Start over')}
                   </Text>
                 </Pressable>
               </View>
@@ -1267,7 +1329,7 @@ const ReaderView = memo(function ReaderView({
         <Pressable
           onPress={onPrev}
           disabled={index === 0}
-          accessibilityLabel="Önceki başlık"
+          accessibilityLabel={tL('Önceki başlık', 'Previous section')}
           style={({ pressed }) => [
             styles.readerNavBtn,
             {
@@ -1280,18 +1342,19 @@ const ReaderView = memo(function ReaderView({
           ]}
         >
           <Ionicons name="chevron-back" size={20} color={pal.gold} />
-          <Text style={[styles.readerNavText, { color: pal.gold }]}>Önceki</Text>
+          <Text style={[styles.readerNavText, { color: pal.gold }]}>{tL('Önceki', 'Previous')}</Text>
         </Pressable>
 
         <Pressable
           onPress={onToc}
-          accessibilityLabel="İçindekiler"
+          accessibilityLabel={tL('İçindekiler', 'Contents')}
           style={({ pressed }) => [
             styles.readerTocBtn,
             {
+              backgroundColor: theme.background,
               borderColor: highContrast ? theme.text : theme.border,
               borderWidth: highContrast ? 2 : 1,
-              opacity: pressed ? 0.6 : 1,
+              opacity: pressed ? 0.65 : 1,
               width: largeTouchTargets ? 56 : 46,
               height: largeTouchTargets ? 56 : 46,
             },
@@ -1304,7 +1367,7 @@ const ReaderView = memo(function ReaderView({
           <Pressable
             onPress={onExit}
             accessibilityRole="button"
-            accessibilityLabel="Bitir ve sayfayı kapat"
+            accessibilityLabel={tL('Bitir ve sayfayı kapat', 'Finish and close the page')}
             style={({ pressed }) => [
               styles.readerNavBtn,
               {
@@ -1314,14 +1377,14 @@ const ReaderView = memo(function ReaderView({
               },
             ]}
           >
-            <Text style={[styles.readerNavText, { color: primaryColor }]}>Bitir</Text>
+            <Text style={[styles.readerNavText, { color: primaryColor }]}>{tL('Bitir', 'Finish')}</Text>
             <Ionicons name="checkmark" size={20} color={primaryColor} />
           </Pressable>
         ) : (
           <Pressable
             onPress={onNext}
             disabled={isLastSection}
-            accessibilityLabel="Sonraki başlık"
+            accessibilityLabel={tL('Sonraki başlık', 'Next section')}
             style={({ pressed }) => [
               styles.readerNavBtn,
               {
@@ -1333,7 +1396,7 @@ const ReaderView = memo(function ReaderView({
               },
             ]}
           >
-            <Text style={[styles.readerNavText, { color: pal.gold }]}>Sonraki</Text>
+            <Text style={[styles.readerNavText, { color: pal.gold }]}>{tL('Sonraki', 'Next')}</Text>
             <Ionicons name="chevron-forward" size={20} color={pal.gold} />
           </Pressable>
         )}
@@ -1384,31 +1447,12 @@ export default function VedaHutbesiScreen({ onBack }) {
       dark,
       gold: highContrast ? '#FFD400' : dark ? '#D9B66F' : '#8A6726',
       goldSoft: highContrast
-        ? 'rgba(255,212,0,0.3)'
+        ? 'rgba(255,212,0,0.28)'
         : dark
-        ? 'rgba(217,182,111,0.25)'
-        : 'rgba(138,103,38,0.18)',
+        ? 'rgba(217,182,111,0.16)'
+        : 'rgba(138,103,38,0.12)',
     };
   }, [theme.background, highContrast]);
-
-  const bookPal = useMemo(
-    () => ({
-      bg: highContrast ? '#000000' : pal.dark ? '#1A1410' : '#F4EBD9',
-      border: highContrast
-        ? '#FFD400'
-        : pal.dark
-        ? 'rgba(217,182,111,0.4)'
-        : 'rgba(138,103,38,0.4)',
-      text: highContrast ? '#FFD400' : pal.dark ? '#E8D9B8' : '#3D2E1A',
-      accent: highContrast ? '#FFD400' : pal.dark ? '#D9B66F' : '#8A6726',
-      glow: highContrast
-        ? 'rgba(255,212,0,0.2)'
-        : pal.dark
-        ? 'rgba(217,182,111,0.15)'
-        : 'rgba(138,103,38,0.10)',
-    }),
-    [pal, highContrast]
-  );
 
   useEffect(() => {
     if (view !== 'reader') return;
@@ -1488,23 +1532,25 @@ export default function VedaHutbesiScreen({ onBack }) {
   const handleShareAll = useCallback(async () => {
     hapticLight();
     try {
-      const sections = VEDA_HUTBESI_TEXT.map(
-        (section, idx) => `${idx + 1}. ${section.title}\n${section.content}`
-      ).join('\n\n');
+      const sections = VEDA_HUTBESI_TEXT.map((raw, idx) => {
+        const section = localizeSection(raw);
+        return `${idx + 1}. ${section.title}\n${section.content}`;
+      }).join('\n\n');
 
+      const infoTitle = tL(VEDA_HUTBESI_INFO.title, VEDA_HUTBESI_INFO.titleEn);
       const message = [
-        VEDA_HUTBESI_INFO.title,
-        `${VEDA_HUTBESI_INFO.date} · ${VEDA_HUTBESI_INFO.location}`,
-        VEDA_HUTBESI_INFO.description,
+        infoTitle,
+        `${tL(VEDA_HUTBESI_INFO.date, VEDA_HUTBESI_INFO.dateEn)} · ${tL(VEDA_HUTBESI_INFO.location, VEDA_HUTBESI_INFO.locationEn)}`,
+        tL(VEDA_HUTBESI_INFO.description, VEDA_HUTBESI_INFO.descriptionEn),
         '',
         sections,
         '',
         PEYGAMBERIMIZI_ANMA.salawatLatin,
         '',
-        'NİDA – İslami Rehber',
+        tL('HİLAL – İslami Rehber', 'HILAL – Islamic Guide'),
       ].join('\n');
 
-      await Share.share({ message, title: VEDA_HUTBESI_INFO.title });
+      await Share.share({ message, title: infoTitle });
     } catch {}
   }, []);
 
@@ -1513,7 +1559,7 @@ export default function VedaHutbesiScreen({ onBack }) {
     try {
       await Share.share({
         message: sectionShareText(section),
-        title: section.title,
+        title: localizeSection(section).title,
       });
     } catch {}
   }, []);
@@ -1523,10 +1569,10 @@ export default function VedaHutbesiScreen({ onBack }) {
     try {
       if (Clipboard?.setStringAsync) {
         await Clipboard.setStringAsync(value);
-        Alert.alert('Kopyalandı', 'Metin panoya kopyalandı.');
+        Alert.alert(tL('Kopyalandı', 'Copied'), tL('Metin panoya kopyalandı.', 'Text copied to clipboard.'));
         return;
       }
-      await Share.share({ message: value, title: 'Metni paylaş' });
+      await Share.share({ message: value, title: tL('Metni paylaş', 'Share text') });
     } catch {}
   }, []);
 
@@ -1536,7 +1582,7 @@ export default function VedaHutbesiScreen({ onBack }) {
     try {
       await Linking.openURL(reference.url);
     } catch {
-      Alert.alert('Bağlantı açılamadı', 'Kaynağa şu anda ulaşılamıyor.');
+      Alert.alert(tL('Bağlantı açılamadı', 'Link could not be opened'), tL('Kaynağa şu anda ulaşılamıyor.', 'The source is currently unavailable.'));
     }
   }, []);
 
@@ -1564,7 +1610,6 @@ export default function VedaHutbesiScreen({ onBack }) {
           <CoverView
             theme={theme}
             pal={pal}
-            bookPal={bookPal}
             highContrast={highContrast}
             isSimpleMode={isSimpleMode}
             progress={progress}
@@ -1648,96 +1693,99 @@ function makeStyles(fonts, largeTouchTargets) {
     ornament: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' },
     ornamentLine: { flex: 1, height: 1 },
 
-    /* ===== KAPAK ===== */
+    /* ===== AÇILIŞ / EDİTORYAL SAYFA ===== */
     coverScroll: { paddingBottom: 40 },
     coverTopBar: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 12,
+      paddingTop: 6,
+      paddingBottom: 8,
       gap: 8,
     },
-    coverContent: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 12 },
-
-    bookCover: {
-      width: '100%',
-      maxWidth: 380,
-      aspectRatio: 0.72,
-      borderRadius: 10,
-      borderWidth: 2,
-      position: 'relative',
-      overflow: 'hidden',
-      marginTop: 8,
+    coverHero: {
+      alignItems: 'center',
+      paddingHorizontal: 22,
+      paddingTop: 6,
     },
-    bookSpine: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      left: 0,
-      width: 8,
-      opacity: 0.55,
-      borderRightWidth: StyleSheet.hairlineWidth,
+    coverPill: {
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      borderWidth: StyleSheet.hairlineWidth,
+      marginBottom: 16,
     },
-    bookFrame: { flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center' },
-
-    bookBesmele: {
-      fontSize: 18,
-      lineHeight: 32,
+    coverPillText: {
+      fontFamily: fonts.bold,
+      fontSize: 10.5,
+      fontWeight: '800',
+      letterSpacing: 1.3,
+    },
+    heroBesmele: {
+      fontSize: 21,
+      lineHeight: 36,
       textAlign: 'center',
       writingDirection: 'rtl',
+      marginBottom: 14,
     },
-
-    bookTitle: {
+    heroTitle: {
       fontFamily: fonts.bold,
       fontSize: 34,
       lineHeight: 42,
       fontWeight: '700',
       textAlign: 'center',
-      letterSpacing: 0.5,
+      letterSpacing: -0.4,
     },
-    bookSubtitle: {
+    heroSubtitle: {
       fontFamily: fonts.italic,
-      fontSize: 14.5,
+      fontSize: 15,
       fontStyle: 'italic',
       textAlign: 'center',
-      marginTop: 4,
-      opacity: 0.85,
-    },
-    bookAuthor: {
-      fontFamily: fonts.medium,
-      fontSize: 10.5,
-      fontWeight: '600',
-      textTransform: 'uppercase',
-      letterSpacing: 1.8,
-      textAlign: 'center',
-      marginTop: 20,
-      opacity: 0.75,
-    },
-    bookMeta: {
-      fontFamily: fonts.bold,
-      fontSize: 11,
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      textAlign: 'center',
-      marginTop: 16,
-      opacity: 0.75,
+      marginTop: 6,
+      marginBottom: 20,
     },
 
-    coverDescription: { marginTop: 24, maxWidth: 480, paddingHorizontal: 8, width: '100%' },
+    metaStrip: {
+      width: '100%',
+      maxWidth: 440,
+      borderRadius: 16,
+      paddingVertical: 4,
+      paddingHorizontal: 14,
+      marginBottom: 18,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 10,
+    },
+    metaRowText: {
+      flex: 1,
+      fontFamily: fonts.medium,
+      fontSize: 12.5,
+      fontWeight: '600',
+      lineHeight: 17,
+    },
+    metaDivider: {
+      height: StyleSheet.hairlineWidth,
+    },
+
     coverDescText: {
+      width: '100%',
+      maxWidth: 440,
       fontFamily: fonts.regular,
       fontSize: 14.5,
       lineHeight: 23,
       textAlign: 'center',
     },
     editorialNoteCard: {
+      width: '100%',
+      maxWidth: 440,
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: 8,
-      padding: 12,
-      borderRadius: 12,
-      borderLeftWidth: 3,
+      gap: 10,
+      padding: 14,
+      borderRadius: 14,
       marginTop: 14,
     },
     editorialNoteText: {
@@ -1747,13 +1795,20 @@ function makeStyles(fonts, largeTouchTargets) {
       lineHeight: 19,
     },
 
-    coverActions: { marginTop: 24, width: '100%', maxWidth: 420, gap: 10 },
+    coverActions: { marginTop: 22, width: '100%', maxWidth: 440, gap: 10 },
     ctaPrimary: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingHorizontal: 20,
+      paddingHorizontal: 18,
       borderRadius: 18,
+    },
+    ctaIconBadge: {
+      width: 36,
+      height: 36,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     ctaPrimaryTitle: {
       fontFamily: fonts.bold,
@@ -1770,7 +1825,7 @@ function makeStyles(fonts, largeTouchTargets) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingHorizontal: 20,
+      paddingHorizontal: 18,
       borderRadius: 16,
       borderWidth: 1,
     },
@@ -1787,18 +1842,19 @@ function makeStyles(fonts, largeTouchTargets) {
       fontWeight: '600',
     },
 
-    coverOverallWrap: { marginTop: 6, padding: 14, borderRadius: 14 },
+    coverOverallWrap: { marginTop: 4, padding: 14, borderRadius: 16 },
     coverOverallLabel: {
       fontFamily: fonts.medium,
       fontSize: 11,
-      fontWeight: '600',
-      letterSpacing: 0.3,
+      fontWeight: '700',
+      letterSpacing: 0.4,
       textTransform: 'uppercase',
     },
     coverOverallValue: {
       fontFamily: fonts.bold,
       fontSize: 12,
       fontWeight: '800',
+      fontVariant: ['tabular-nums'],
     },
 
     /* ===== İÇİNDEKİLER ===== */
@@ -1818,18 +1874,18 @@ function makeStyles(fonts, largeTouchTargets) {
     },
     tocSubtitle: {
       fontFamily: fonts.regular,
-      fontSize: 11,
+      fontSize: 11.5,
       marginTop: 2,
       textAlign: 'center',
     },
     searchBox: {
       marginHorizontal: 20,
       marginBottom: 12,
-      borderRadius: 14,
-      paddingHorizontal: 13,
+      borderRadius: 15,
+      paddingHorizontal: 14,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 9,
+      gap: 10,
     },
     searchInput: {
       flex: 1,
@@ -1838,11 +1894,11 @@ function makeStyles(fonts, largeTouchTargets) {
       paddingVertical: Platform.OS === 'ios' ? 9 : 6,
     },
     tocScroll: { paddingHorizontal: 20, paddingBottom: 40 },
-    tocProgressCard: { padding: 16, borderRadius: 16, marginBottom: 20, marginTop: 2 },
+    tocProgressCard: { padding: 16, borderRadius: 18, marginBottom: 20, marginTop: 2 },
     tocProgressIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 10,
+      width: 38,
+      height: 38,
+      borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -1850,14 +1906,14 @@ function makeStyles(fonts, largeTouchTargets) {
       fontFamily: fonts.medium,
       fontSize: 10.5,
       fontWeight: '700',
-      letterSpacing: 0.4,
+      letterSpacing: 0.5,
       textTransform: 'uppercase',
     },
     tocProgressValue: {
       fontFamily: fonts.bold,
       fontSize: 15,
       fontWeight: '700',
-      marginTop: 3,
+      marginTop: 2,
     },
     tocProgressPct: {
       fontFamily: fonts.bold,
@@ -1869,7 +1925,7 @@ function makeStyles(fonts, largeTouchTargets) {
       fontFamily: fonts.bold,
       fontSize: 10.5,
       fontWeight: '800',
-      letterSpacing: 1.5,
+      letterSpacing: 1.4,
       marginBottom: 10,
       marginLeft: 4,
     },
@@ -1889,13 +1945,13 @@ function makeStyles(fonts, largeTouchTargets) {
     },
     tocChapterNumText: {
       fontFamily: fonts.bold,
-      fontSize: 18,
+      fontSize: 17,
       fontWeight: '800',
       fontVariant: ['tabular-nums'],
     },
     tocChapterTitle: {
       fontFamily: fonts.bold,
-      fontSize: 16,
+      fontSize: 15.5,
       fontWeight: '700',
       flexShrink: 1,
     },
@@ -1908,19 +1964,19 @@ function makeStyles(fonts, largeTouchTargets) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 3,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 6,
+      paddingHorizontal: 7,
+      paddingVertical: 2.5,
+      borderRadius: 7,
     },
     tocBadgeText: {
       fontFamily: fonts.bold,
-      fontSize: 9,
+      fontSize: 9.5,
       fontWeight: '800',
       letterSpacing: 0.2,
     },
     emptyState: {
-      borderRadius: 16,
-      padding: 24,
+      borderRadius: 18,
+      padding: 26,
       alignItems: 'center',
       marginBottom: 12,
     },
@@ -2014,8 +2070,8 @@ function makeStyles(fonts, largeTouchTargets) {
       marginTop: 2,
       textAlign: 'center',
     },
-    readerProgressTrack: { height: 2, overflow: 'hidden' },
-    readerProgressBar: { height: 2 },
+    readerProgressTrack: { height: 3, overflow: 'hidden' },
+    readerProgressBar: { height: 3 },
 
     readerContent: {
       paddingHorizontal: 24,
@@ -2025,10 +2081,21 @@ function makeStyles(fonts, largeTouchTargets) {
     },
     readerContentInner: { width: '100%', maxWidth: 640 },
 
+    readerMetaPill: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      marginBottom: 14,
+    },
     readerDate: {
       fontFamily: fonts.bold,
-      fontSize: 12,
-      fontWeight: '700',
+      fontSize: 11,
+      fontWeight: '800',
       letterSpacing: 0.8,
       textAlign: 'center',
       marginBottom: 12,
@@ -2047,18 +2114,17 @@ function makeStyles(fonts, largeTouchTargets) {
     },
 
     keyMessageBox: {
-      borderLeftWidth: 3,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
       marginTop: 22,
     },
     keyMessageLabel: {
       fontFamily: fonts.bold,
       fontSize: 10,
       fontWeight: '800',
-      letterSpacing: 1,
-      marginBottom: 4,
+      letterSpacing: 1.1,
+      marginBottom: 5,
     },
     keyMessageText: {
       fontFamily: fonts.medium,
@@ -2070,14 +2136,14 @@ function makeStyles(fonts, largeTouchTargets) {
       alignItems: 'center',
       justifyContent: 'flex-end',
       gap: 8,
-      marginTop: 24,
+      marginTop: 22,
     },
     readerShareBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       paddingVertical: 8,
-      borderRadius: 10,
+      borderRadius: 11,
       borderWidth: 1,
     },
     readerShareText: {
@@ -2089,10 +2155,10 @@ function makeStyles(fonts, largeTouchTargets) {
     readerEndBlock: { marginTop: 24, alignItems: 'center' },
     readerEndTitle: {
       fontFamily: fonts.bold,
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: '700',
       letterSpacing: 4,
-      marginVertical: 16,
+      marginVertical: 14,
     },
     readerEndAr: {
       fontSize: 20,
@@ -2170,7 +2236,7 @@ function makeStyles(fonts, largeTouchTargets) {
       width: '100%',
       alignItems: 'center',
       gap: 10,
-      marginTop: 28,
+      marginTop: 26,
     },
     readerRestartBtn: {
       flexDirection: 'row',
@@ -2205,7 +2271,7 @@ function makeStyles(fonts, largeTouchTargets) {
     },
     sizeOption: {
       flex: 1,
-      borderRadius: 12,
+      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
@@ -2230,7 +2296,7 @@ function makeStyles(fonts, largeTouchTargets) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
-      borderRadius: 12,
+      borderRadius: 13,
       minHeight: navHeight,
     },
     readerNavText: {
@@ -2239,7 +2305,7 @@ function makeStyles(fonts, largeTouchTargets) {
       fontWeight: '700',
     },
     readerTocBtn: {
-      borderRadius: 12,
+      borderRadius: 13,
       borderWidth: 1,
       alignItems: 'center',
       justifyContent: 'center',

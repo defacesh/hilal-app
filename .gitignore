@@ -50,3 +50,9 @@ build-*.apk
 # generated native folders
 /ios
 /android
+
+# Android release imzalama
+android/keystore.properties
+
+# Yerel build çıktıları
+builds/

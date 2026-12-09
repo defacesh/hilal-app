@@ -9,6 +9,7 @@ import {
   fetchTodayHijri,
   fetchIslamicNames,
 } from './ummahContentApi';
+import { tL } from '../i18n/TranslationContext';
 
 const DAILY_NOTIFICATION_TYPE = 'daily_widget'; // geriye dönük uyumluluk
 const DAILY_NOTIFICATION_HOUR = 8;
@@ -36,14 +37,14 @@ const HIJRI_MONTHS = {
    Özel günler (hicri ay-gün)
    ================================================================ */
 const SPECIAL_DAYS = {
-  '1-10':   { icon: '🌾', title: 'Aşure Günü',       msg: 'Bugün Aşure Günü. Oruç tutmak sünnettir.' },
-  '3-12':   { icon: '🌙', title: 'Mevlid Kandili',   msg: 'Peygamber Efendimizin doğduğu gece. Salavat ile ihya edin.' },
-  '7-27':   { icon: '✨', title: 'Mirac Kandili',    msg: 'Mirac gecesi. Teheccüd namazı ve dua ile geçirin.' },
-  '8-15':   { icon: '🕯️', title: 'Berat Kandili',    msg: 'Berat gecesi. Af ve mağfiret için dua edin.' },
-  '9-1':    { icon: '🌘', title: 'Ramazan Başladı',  msg: 'Ramazan ayı başladı. Allah orucunuzu kabul etsin.' },
-  '9-27':   { icon: '🌟', title: 'Kadir Gecesi',     msg: 'Bin aydan hayırlı gece. İbadetle geçirin.' },
-  '10-1':   { icon: '🎉', title: 'Ramazan Bayramı',  msg: 'Bayramınız mübarek olsun. Sevgi ve huzur dolu günler.' },
-  '12-10':  { icon: '🐑', title: 'Kurban Bayramı',   msg: 'Bayramınız mübarek olsun. Kardeşlik ve paylaşım günleri.' },
+  '1-10':   { icon: '🌾', title: 'Aşure Günü', titleEn: 'Day of Ashura', msg: 'Bugün Aşure Günü. Oruç tutmak sünnettir.', msgEn: 'Today is Ashura. Fasting is a sunnah.' },
+  '3-12':   { icon: '🌙', title: 'Mevlid Kandili', titleEn: 'Mawlid Night', msg: 'Peygamber Efendimizin doğduğu gece. Salavat ile ihya edin.', msgEn: 'The night the Prophet was born. Enliven it with salawat.' },
+  '7-27':   { icon: '✨', title: 'Mirac Kandili', titleEn: "Mi'raj Night", msg: 'Mirac gecesi. Teheccüd namazı ve dua ile geçirin.', msgEn: "The night of Mi'raj. Spend it in tahajjud prayer and dua." },
+  '8-15':   { icon: '🕯️', title: 'Berat Kandili', titleEn: 'Baraat Night', msg: 'Berat gecesi. Af ve mağfiret için dua edin.', msgEn: 'The night of Baraat. Pray for pardon and forgiveness.' },
+  '9-1':    { icon: '🌘', title: 'Ramazan Başladı', titleEn: 'Ramadan Began', msg: 'Ramazan ayı başladı. Allah orucunuzu kabul etsin.', msgEn: 'The month of Ramadan has begun. May Allah accept your fast.' },
+  '9-27':   { icon: '🌟', title: 'Kadir Gecesi', titleEn: 'Night of Power', msg: 'Bin aydan hayırlı gece. İbadetle geçirin.', msgEn: 'Better than a thousand months. Spend it in worship.' },
+  '10-1':   { icon: '🎉', title: 'Ramazan Bayramı', titleEn: 'Eid al-Fitr', msg: 'Bayramınız mübarek olsun. Sevgi ve huzur dolu günler.', msgEn: 'Blessed Eid. May your days be full of love and peace.' },
+  '12-10':  { icon: '🐑', title: 'Kurban Bayramı', titleEn: 'Eid al-Adha', msg: 'Bayramınız mübarek olsun. Kardeşlik ve paylaşım günleri.', msgEn: 'Blessed Eid. Days of brotherhood and sharing.' },
 };
 
 let notificationHandlerConfigured = false;
@@ -183,23 +184,23 @@ async function getDailyContent() {
     console.warn('[Daily] Hicri tarih alınamadı:', hijriResult.reason);
   }
 
-  const hijriText = hijri?.formatted || '';
+  const hijriText = tL(hijri?.formatted, hijri?.formattedEn) || '';
 
   // 1. Özel gün kontrolü
   const special = detectSpecialDay(hijri);
   if (special) {
     return {
-      title: `${special.icon} ${special.title}`,
-      body: `${special.msg}${hijriText ? `\n\n${hijriText}` : ''}`,
+      title: `${special.icon} ${tL(special.title, special.titleEn)}`,
+      body: `${tL(special.msg, special.msgEn)}${hijriText ? `\n\n${hijriText}` : ''}`,
     };
   }
 
   // 2. Cuma kontrolü
   if (isFriday()) {
     return {
-      title: '🕌 Cumanız mübarek olsun',
+      title: tL('🕌 Cumanız mübarek olsun', '🕌 Blessed Friday'),
       body:
-        'Bugün Cuma. Salavat getirmeyi ve Kehf Suresi okumayı unutmayın.' +
+        tL('Bugün Cuma. Salavat getirmeyi ve Kehf Suresi okumayı unutmayın.', 'Today is Friday. Remember to send salawat and recite Surah al-Kahf.') +
         (hijriText ? `\n\n${hijriText}` : ''),
     };
   }
@@ -212,14 +213,14 @@ async function getDailyContent() {
         : null;
 
     return {
-      title: '🌘 Ramazan ayındasınız',
+      title: tL('🌘 Ramazan ayındasınız', '🌘 You are in Ramadan'),
       body:
         (islamicName
-          ? `Günün İsmi: ${islamicName.name || ''}${
+          ? `${tL('Günün İsmi', 'Name of the Day')}: ${islamicName.name || ''}${
               islamicName.arabic ? ` (${islamicName.arabic})` : ''
-            }\n${islamicName.meaning || ''}\n\n`
+            }\n${tL(islamicName.meaning, islamicName.meaningEn) || ''}\n\n`
           : '') +
-        'İftar ve sahur vakitlerini takip etmek için uygulamayı açın.' +
+        tL('İftar ve sahur vakitlerini takip etmek için uygulamayı açın.', 'Open the app to follow iftar and sahur times.') +
         (hijriText ? `\n\n${hijriText}` : ''),
     };
   }
@@ -231,18 +232,19 @@ async function getDailyContent() {
       : null;
 
   if (islamicName) {
+    const nameMeaning = tL(islamicName.meaning, islamicName.meaningEn);
     return {
-      title: `📖 Hilal · ${hijriText || 'Hayırlı Günler'}`,
+      title: `📖 Hilal · ${hijriText || tL('Hayırlı Günler', 'Good day')}`,
       body:
-        `Günün İsmi: ${islamicName.name || ''}${
+        `${tL('Günün İsmi', 'Name of the Day')}: ${islamicName.name || ''}${
           islamicName.arabic ? ` (${islamicName.arabic})` : ''
-        }` + (islamicName.meaning ? `\n${islamicName.meaning}` : ''),
+        }` + (nameMeaning ? `\n${nameMeaning}` : ''),
     };
   }
 
   return {
-    title: `📖 Hilal · ${hijriText || 'Hayırlı Günler'}`,
-    body: 'Bugün Allah’ı zikretmek ve ibadetleri tazelemek için güzel bir gün. Detaylar için dokun.',
+    title: `📖 Hilal · ${hijriText || tL('Hayırlı Günler', 'Good day')}`,
+    body: tL('Bugün Allah’ı zikretmek ve ibadetleri tazelemek için güzel bir gün. Detaylar için dokun.', 'A good day to remember Allah and renew your worship. Tap for details.'),
   };
 }
 

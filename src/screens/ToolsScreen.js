@@ -25,9 +25,12 @@ import { useReducedMotion } from '../hooks/useMotion';
 import { TOPICS } from '../data/ReligiousKnowledgeData';
 import { EASE, MOTION } from '../theme/motion';
 import { useBottomNavReserve } from '../hooks/useBottomNavReserve';
+import { useTranslation, tL, getCurrentLanguage } from '../i18n/TranslationContext';
+import SpotlightTour from '../components/SpotlightTour';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /* ================================================================
-   Haptics
+   Haptics & Yardımcılar
    ================================================================ */
 let Haptics = null;
 try { Haptics = require('expo-haptics'); } catch {}
@@ -41,6 +44,16 @@ const hapticImpact = (style = 'light') => {
     const arg = style === 'medium' ? map.Medium : style === 'heavy' ? map.Heavy : map.Light;
     Haptics.impactAsync(arg);
   } catch {}
+};
+
+const withAlpha = (color, alpha) => {
+  const hex = String(color || '').replace('#', '').trim();
+  const full = hex.length === 3
+    ? hex.split('').map((c) => c + c).join('')
+    : hex;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return `rgba(128, 128, 128, ${alpha})`;
+  const value = parseInt(full, 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 };
 
 /* ================================================================
@@ -61,15 +74,15 @@ const NAV_STATE = {
    Shadow Tokens
    ================================================================ */
 const SHADOW_SM = {
-  shadowOffset: { width: 0, height: 2 },
+  shadowOffset: { width: 0, height: 3 },
   shadowOpacity: 0.05,
-  shadowRadius: 6,
+  shadowRadius: 10,
   elevation: 2,
 };
 const SHADOW_LG = {
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.11,
-  shadowRadius: 20,
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.12,
+  shadowRadius: 22,
   elevation: 8,
 };
 
@@ -77,30 +90,35 @@ const SHADOW_LG = {
    Sabitler
    ================================================================ */
 const FEATURED_TOOLS = [
-  { id: 'quran-reader', title: 'Kur’an', subtitle: 'Kelime kelime', icon: 'book-open-page-variant-outline', iconType: 'mci', route: 'quran-reader', accent: '#B8860B', hcAccent: '#FFD700' },
-  { id: 'kible', title: 'Kıble', subtitle: 'Kâbe yönü', icon: 'compass-outline', route: 'qibla', accent: '#4788D9', hcAccent: '#00FFFF' },
-  { id: 'zikirmatik', title: 'Zikirmatik', subtitle: 'Esma ve zikir', icon: 'finger-print-outline', route: 'zikir', accent: '#24A875', hcAccent: '#00FF7F' },
+  { id: 'quran-reader', title: 'Kur’an', titleEn: "Qur'an", subtitle: 'Kelime kelime', subtitleEn: 'Word by word', icon: 'book-open-page-variant-outline', iconType: 'mci', route: 'quran-reader', accent: '#C59B27', hcAccent: '#FFD700' },
+  { id: 'kible', title: 'Kıble', titleEn: 'Qibla', subtitle: 'Kâbe yönü', subtitleEn: 'Direction of the Kaaba', icon: 'compass-outline', route: 'qibla', accent: '#3B82F6', hcAccent: '#00FFFF' },
+  { id: 'zikirmatik', title: 'Zikirmatik', titleEn: 'Dhikr counter', subtitle: 'Esma ve zikir', subtitleEn: 'Names and dhikr', icon: 'finger-print-outline', route: 'zikir', accent: '#10B981', hcAccent: '#00FF7F' },
 ];
 
 const WORSHIP_TOOLS = [
-  { id: 'dualar', title: 'Dualar', subtitle: 'Dualar ve sureler', icon: 'heart-outline', route: 'dualar' },
-  { id: 'takvim', title: 'Dini Takvim', subtitle: 'Hicri tarih ve özel günler', icon: 'calendar-outline', route: 'takvim' },
-  { id: 'esma', title: 'Esmaül Hüsna', subtitle: 'Allah’ın 99 ismi ve anlamları', icon: 'star-crescent', iconType: 'mci', route: 'esma' },
-  { id: 'terimler', title: 'Dini Sözlük', subtitle: 'İlmihal ve temel kavramlar', icon: 'library-outline', route: 'terimler' },
-  { id: 'namaz-rehberi', title: 'Namaz Rehberi', subtitle: 'Kılınış, rekâtlar ve dualar', icon: 'book-open-page-variant-outline', iconType: 'mci', route: 'namaz-rehberi' },
-  { id: 'tesbihat', title: 'Namaz Tesbihatı', subtitle: 'Adım adım tespih ve zikirler', icon: 'radio-button-on-outline', route: 'tesbihat' },
+  { id: 'dualar', title: 'Dualar', titleEn: 'Duas', subtitle: 'Dualar ve sureler', subtitleEn: 'Duas and surahs', icon: 'heart-outline', route: 'dualar' },
+  { id: 'takvim', title: 'Dini Takvim', titleEn: 'Islamic Calendar', subtitle: 'Hicri tarih ve özel günler', subtitleEn: 'Hijri date and special days', icon: 'calendar-outline', route: 'takvim' },
+  { id: 'esma', title: 'Esmaül Hüsna', titleEn: 'Esma-ul Husna', subtitle: 'Allah’ın 99 ismi ve anlamları', subtitleEn: 'The 99 names of Allah and their meanings', icon: 'star-crescent', iconType: 'mci', route: 'esma' },
+  { id: 'terimler', title: 'Dini Sözlük', titleEn: 'Religious Glossary', subtitle: 'İlmihal ve temel kavramlar', subtitleEn: 'Basic fiqh and core concepts', icon: 'library-outline', route: 'terimler' },
+  { id: 'namaz-rehberi', title: 'Namaz Rehberi', titleEn: 'Prayer Guide', subtitle: 'Kılınış, rekâtlar ve dualar', subtitleEn: 'How to pray, rakats and duas', icon: 'book-open-page-variant-outline', iconType: 'mci', route: 'namaz-rehberi' },
+  { id: 'tesbihat', title: 'Namaz Tesbihatı', titleEn: 'Prayer Tasbihat', subtitle: 'Adım adım tespih ve zikirler', subtitleEn: 'Step-by-step tasbih and dhikr', icon: 'radio-button-on-outline', route: 'tesbihat' },
 ];
 
 const GUIDE_TOOLS = [
-  { id: 'ramazan', title: 'Ramazan İmsakiyesi', subtitle: 'Sahur ve iftar vakitleri', icon: 'weather-night', iconType: 'mci', route: 'ramazan' },
-  { id: 'zekat', title: 'Zekât Hesaplayıcı', subtitle: 'Nakit, altın ve ticaret zekâtı', icon: 'calculator-outline', route: 'zekat' },
+  { id: 'ramazan', title: 'Ramazan İmsakiyesi', titleEn: 'Ramadan Imsakiyya', subtitle: 'Sahur ve iftar vakitleri', subtitleEn: 'Sahur and iftar times', icon: 'weather-night', iconType: 'mci', route: 'ramazan' },
+  { id: 'zekat', title: 'Zekât Hesaplayıcı', titleEn: 'Zakat Calculator', subtitle: 'Nakit, altın ve ticaret zekâtı', subtitleEn: 'Zakat on cash, gold and trade', icon: 'calculator-outline', route: 'zekat' },
 ];
 
 const LIBRARY_TOOLS = [
-  { id: 'siyer', title: 'Siyer-i Nebi', subtitle: 'Peygamber Efendimizin Hayatı', icon: 'book-outline', route: 'siyer' },
-  { id: 'veda-hutbesi', title: 'Veda Hutbesi', subtitle: 'Peygamberimizin son hutbesi', icon: 'document-text-outline', route: 'veda-hutbesi' },
-  { id: 'ruya-tabirleri', title: 'Rüya Tabirleri', subtitle: 'İslami rüya yorumları', icon: 'cloudy-night-outline', route: 'ruya-tabirleri' },
+  { id: 'siyer', title: 'Siyer-i Nebi', titleEn: 'Life of the Prophet', subtitle: 'Peygamber Efendimizin Hayatı', subtitleEn: 'The life of Prophet Muhammad', icon: 'book-outline', route: 'siyer' },
+  { id: 'veda-hutbesi', title: 'Veda Hutbesi', titleEn: 'Farewell Sermon', subtitle: 'Peygamberimizin son hutbesi', subtitleEn: 'The final sermon of the Prophet', icon: 'document-text-outline', route: 'veda-hutbesi' },
 ];
+
+const localizedTool = (tool) => ({
+  ...tool,
+  title: tL(tool.title, tool.titleEn),
+  subtitle: tL(tool.subtitle, tool.subtitleEn),
+});
 
 /* ================================================================
    TOPIC_META — dini bilgi konularının görsel metadata haritası
@@ -153,16 +171,35 @@ const RELIGIOUS_TOPICS = Object.entries(TOPICS).map(([id, topic]) => {
     topic.heroTitle || null,
     itemCount > 0 ? `${itemCount} madde` : null,
   ].filter(Boolean);
+  const subtitleEnParts = [
+    topic.heroTitleEn || topic.heroTitle || null,
+    itemCount > 0 ? `${itemCount} entries` : null,
+  ].filter(Boolean);
 
   return {
     id,
     title: topic.title,
+    titleEn: topic.titleEn || topic.title,
     subtitle: subtitleParts.join(' · '),
+    subtitleEn: subtitleEnParts.join(' · '),
     icon: meta.icon,
     iconType: meta.iconType,
     category: meta.category,
   };
 });
+
+const CATEGORY_EN = {
+  'Farzlar': 'Obligatory',
+  'İman & İslam': 'Faith & Islam',
+  'Namaz': 'Prayer',
+  'Taharet': 'Purification',
+  'Oruç': 'Fasting',
+  'Zekât': 'Zakat',
+  'İnanç': 'Belief',
+  'Hac': 'Hajj',
+  'Ahlak': 'Morals',
+  'Diğer': 'Other',
+};
 
 const RELIGIOUS_TOPIC_COUNT = RELIGIOUS_TOPICS.length;
 const RELIGIOUS_CATEGORY_COUNT = new Set(RELIGIOUS_TOPICS.map((t) => t.category)).size;
@@ -171,7 +208,7 @@ const RELIGIOUS_CATEGORY_COUNT = new Set(RELIGIOUS_TOPICS.map((t) => t.category)
    İslami Dekor
    ================================================================ */
 const IslamicDecor = memo(function IslamicDecor({ color, reduceMotion }) {
-  const floatAnim = useRef(new Animated.Value(0)).current;
+  const [floatAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reduceMotion) return undefined;
@@ -179,13 +216,13 @@ const IslamicDecor = memo(function IslamicDecor({ color, reduceMotion }) {
       Animated.sequence([
         Animated.timing(floatAnim, {
           toValue: 1,
-          duration: 3600,
+          duration: 3800,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
         Animated.timing(floatAnim, {
           toValue: 0,
-          duration: 3600,
+          duration: 3800,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
@@ -196,34 +233,40 @@ const IslamicDecor = memo(function IslamicDecor({ color, reduceMotion }) {
   }, [floatAnim, reduceMotion]);
 
   const animatedTransform = reduceMotion
-    ? [{ rotate: '22.5deg' }]
+    ? [{ rotate: '-14deg' }]
     : [
         {
           rotate: floatAnim.interpolate({
             inputRange: [0, 1],
-            outputRange: ['20deg', '25deg'],
+            outputRange: ['-16deg', '-12deg'],
           }),
         },
         {
           translateY: floatAnim.interpolate({
             inputRange: [0, 1],
-            outputRange: [-3, 3],
+            outputRange: [-2, 2],
           }),
         },
       ];
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <MaterialCommunityIcons
+        name="star-four-points"
+        size={9}
+        color={color}
+        style={{ position: 'absolute', right: 76, top: 18, opacity: 0.22 }}
+      />
       <Animated.View
         style={{
           position: 'absolute',
-          right: -60,
-          top: -40,
-          opacity: 0.045,
+          right: -28,
+          bottom: -32,
+          opacity: 0.08,
           transform: animatedTransform,
         }}
       >
-        <MaterialCommunityIcons name="star-crescent" size={220} color={color} />
+        <MaterialCommunityIcons name="star-crescent" size={148} color={color} />
       </Animated.View>
     </View>
   );
@@ -243,20 +286,31 @@ const ToolIcon = memo(function ToolIcon({ tool, size = 24, color }) {
 /* ================================================================
    Section Header
    ================================================================ */
-const SectionHeader = memo(function SectionHeader({ title, icon, iconType, theme, fs, highContrast }) {
+const SectionHeader = memo(function SectionHeader({ title, count, icon, iconType, theme, fs, highContrast }) {
   return (
     <View style={styles.sectionHeaderRow}>
-      {icon && (
-        iconType === 'mci' ? (
-          <MaterialCommunityIcons name={icon} size={fs(18)} color={theme.primary} />
-        ) : (
-          <Ionicons name={icon} size={fs(18)} color={theme.primary} />
-        )
-      )}
-      <Text style={[styles.sectionLabel, { color: theme.text, fontSize: fs(15), fontWeight: '900' }]}>
-        {title.toLocaleUpperCase('tr-TR')}
+      <View style={[styles.sectionIconPill, {
+        backgroundColor: highContrast ? '#000000' : withAlpha(theme.primary, 0.11),
+        borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.24),
+        borderWidth: highContrast ? 1.5 : 1,
+      }]}>
+        {icon && (
+          iconType === 'mci' ? (
+            <MaterialCommunityIcons name={icon} size={fs(15)} color={theme.primary} />
+          ) : (
+            <Ionicons name={icon} size={fs(15)} color={theme.primary} />
+          )
+        )}
+      </View>
+      <Text style={[styles.sectionLabel, { color: theme.text, fontSize: fs(13.5), fontWeight: '900' }]}>
+        {title.toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR')}
       </Text>
-      <View style={[styles.sectionHeaderLine, { backgroundColor: theme.border, height: highContrast ? 2 : 1 }]} />
+      {typeof count === 'number' ? (
+        <Text style={[styles.sectionCountLabel, { color: theme.textDim, fontSize: fs(11.5) }]}>
+          {count}
+        </Text>
+      ) : null}
+      <View style={[styles.sectionHeaderLine, { backgroundColor: withAlpha(theme.border, 0.85), height: highContrast ? 2 : 1 }]} />
     </View>
   );
 });
@@ -301,29 +355,47 @@ const FeaturedTile = memo(function FeaturedTile({
           styles.featuredTile,
           {
             backgroundColor: theme.surface,
-            borderColor: theme.border,
+            borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.border, 0.92),
             borderWidth: highContrast ? 2 : 1,
-            paddingVertical: fs(22),
+            paddingVertical: fs(16),
             shadowColor: theme.text,
           },
         ]}
       >
+        <View
+          style={[
+            styles.featuredTopBar,
+            { backgroundColor: highContrast ? accentColor : withAlpha(accentColor, 0.55) },
+          ]}
+        />
+
         <View style={[styles.featuredIcon, {
-          backgroundColor: highContrast ? '#000000' : `${accentColor}1A`,
-          width: fs(54), height: fs(54), borderRadius: fs(27),
-          borderWidth: highContrast ? 2 : 1, borderColor: highContrast ? '#FFFF00' : `${accentColor}33`,
+          backgroundColor: highContrast ? '#000000' : withAlpha(accentColor, 0.13),
+          width: fs(50), height: fs(50), borderRadius: fs(17),
+          borderWidth: highContrast ? 2 : 1,
+          borderColor: highContrast ? '#FFFF00' : withAlpha(accentColor, 0.28),
         }]}>
-          <ToolIcon tool={tool} size={fs(26)} color={accentColor} />
+          <ToolIcon tool={tool} size={fs(24)} color={accentColor} />
         </View>
 
         <Text
-          style={[styles.featuredTitle, { color: theme.text, fontSize: fs(15), fontWeight: highContrast ? '900' : '800' }]}
-          numberOfLines={2}
+          style={[styles.featuredTitle, {
+            color: theme.text,
+            fontSize: fs(14.5),
+            lineHeight: fs(18.5),
+            fontWeight: highContrast ? '900' : '800',
+          }]}
+          numberOfLines={1}
         >
           {tool.title}
         </Text>
         <Text
-          style={[styles.featuredSubtitle, { color: theme.textDim, fontSize: fs(12), fontWeight: highContrast ? '700' : '500' }]}
+          style={[styles.featuredSubtitle, {
+            color: theme.textDim,
+            fontSize: fs(11.5),
+            lineHeight: fs(15.5),
+            fontWeight: highContrast ? '700' : '500',
+          }]}
           numberOfLines={2}
         >
           {tool.subtitle}
@@ -348,24 +420,28 @@ const ToolRow = memo(function ToolRow({ tool, theme, onPress, showBadge = true, 
       containerStyle={disabled && { opacity: 0.6 }}
       style={[
         styles.listRow,
-        !isLast && { borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+        !isLast && {
+          borderBottomWidth: highContrast ? 2 : StyleSheet.hairlineWidth,
+          borderBottomColor: withAlpha(theme.border, 0.9),
+        },
       ]}
     >
       <View style={[
         styles.listIcon,
         {
-          backgroundColor: highContrast ? '#000000' : (theme.primaryGlow || theme.surfaceElevated || 'transparent'),
-          width: fs(46), height: fs(46), borderRadius: fs(14),
-          borderWidth: highContrast ? 2 : 1, borderColor: theme.border,
+          backgroundColor: highContrast ? '#000000' : withAlpha(theme.primary, 0.1),
+          width: fs(44), height: fs(44), borderRadius: fs(13),
+          borderWidth: highContrast ? 2 : 1,
+          borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.2),
         },
       ]}>
-        <ToolIcon tool={tool} color={disabled ? theme.textMuted : theme.primary} size={fs(24)} />
+        <ToolIcon tool={tool} color={disabled ? theme.textMuted : theme.primary} size={fs(22)} />
       </View>
 
       <View style={styles.listTextContainer}>
         <View style={styles.listTitleRow}>
           <Text
-            style={[styles.listTitle, { color: theme.text, fontSize: fs(16), fontWeight: highContrast ? '900' : '800' }]}
+            style={[styles.listTitle, { color: theme.text, fontSize: fs(15.5), fontWeight: highContrast ? '900' : '800' }]}
             numberOfLines={1}
           >
             {tool.title}
@@ -379,19 +455,22 @@ const ToolRow = memo(function ToolRow({ tool, theme, onPress, showBadge = true, 
           )}
         </View>
         <Text
-          style={[styles.listSubtitle, { color: theme.textDim, fontSize: fs(13.5), fontWeight: highContrast ? '700' : '500' }]}
+          style={[styles.listSubtitle, { color: theme.textDim, fontSize: fs(13), fontWeight: highContrast ? '700' : '500' }]}
           numberOfLines={2}
         >
           {tool.subtitle}
         </Text>
       </View>
 
-      <Ionicons
-        name={disabled ? 'time-outline' : 'chevron-forward'}
-        size={fs(20)}
-        color={theme.textDim}
-        style={styles.listChevron}
-      />
+      <View style={[styles.listChevronWrap, {
+        backgroundColor: highContrast ? '#000000' : withAlpha(theme.text, 0.04),
+      }]}>
+        <Ionicons
+          name={disabled ? 'time-outline' : 'chevron-forward'}
+          size={fs(16)}
+          color={theme.textDim}
+        />
+      </View>
     </PressableScale>
   );
 });
@@ -400,9 +479,9 @@ const GroupContainer = memo(function GroupContainer({ children, theme, highContr
   return (
     <View style={[styles.groupContainer, {
       backgroundColor: theme.surface,
-      borderColor: theme.border,
+      borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.border, 0.92),
       borderWidth: highContrast ? 2 : 1,
-      shadowColor: highContrast ? '#FFFFFF' : '#000000',
+      shadowColor: highContrast ? '#FFFFFF' : theme.text,
     }]}>
       {children}
     </View>
@@ -423,7 +502,7 @@ const CategoryHeader = memo(function CategoryHeader({
   return (
     <View style={[
       styles.categoryHeader,
-      isFirst && { marginTop: 0 },
+      isFirst && { marginTop: 4 },
     ]}>
       <View style={styles.categoryHeaderRow}>
         <View style={[
@@ -436,20 +515,20 @@ const CategoryHeader = memo(function CategoryHeader({
             styles.categoryLabel,
             {
               color: theme.text,
-              fontSize: fs(13),
+              fontSize: fs(12.5),
               fontWeight: highContrast ? '900' : '800',
             },
           ]}
         >
-          {label.toLocaleUpperCase('tr-TR')}
+          {tL(label, CATEGORY_EN[label] || label).toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR')}
         </Text>
         <View style={[
           styles.categoryCountBadge,
           {
             backgroundColor: highContrast
               ? '#000000'
-              : (theme.primaryGlow || theme.surfaceElevated),
-            borderColor: highContrast ? '#FFFFFF' : theme.border,
+              : withAlpha(theme.primary, 0.12),
+            borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.25),
             borderWidth: highContrast ? 2 : 1,
           },
         ]}>
@@ -485,18 +564,18 @@ const TopicCard = memo(function TopicCard({
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityLabel={`${item.title}. ${item.subtitle}`}
-      accessibilityHint="Konuyu açar"
+      accessibilityLabel={`${tL(item.title, item.titleEn)}. ${tL(item.subtitle, item.subtitleEn)}`}
+      accessibilityHint={tL('Konuyu açar', 'Opens the topic')}
       haptic="light"
       reduceMotion={reduceMotion}
       style={[
         styles.topicCard,
         {
           backgroundColor: highContrast ? '#121212' : theme.surface,
-          borderColor: highContrast ? '#FFFFFF' : theme.border,
+          borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.border, 0.9),
           borderWidth: highContrast ? 2 : 1,
           minHeight: largeTouchTargets ? 76 : 68,
-          paddingVertical: largeTouchTargets ? 18 : 14,
+          paddingVertical: largeTouchTargets ? 16 : 13,
         },
       ]}
     >
@@ -506,14 +585,14 @@ const TopicCard = memo(function TopicCard({
           {
             backgroundColor: highContrast
               ? '#000000'
-              : (theme.primaryGlow || theme.surfaceElevated),
-            width: fs(42), height: fs(42), borderRadius: fs(14),
+              : withAlpha(theme.primary, 0.11),
+            width: fs(42), height: fs(42), borderRadius: fs(13),
             borderWidth: highContrast ? 2 : 1,
-            borderColor: theme.border,
+            borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.22),
           },
         ]}
       >
-        <ToolIcon tool={item} size={fs(22)} color={theme.primary} />
+        <ToolIcon tool={item} size={fs(21)} color={theme.primary} />
       </View>
 
       <View style={styles.topicTextCol}>
@@ -522,13 +601,13 @@ const TopicCard = memo(function TopicCard({
             styles.topicTitle,
             {
               color: theme.text,
-              fontSize: fs(16),
+              fontSize: fs(15.5),
               fontWeight: highContrast ? '900' : '800',
             },
           ]}
           numberOfLines={2}
         >
-          {item.title}
+          {tL(item.title, item.titleEn)}
         </Text>
         {!!item.subtitle && (
           <Text
@@ -536,20 +615,20 @@ const TopicCard = memo(function TopicCard({
               styles.topicSubtitle,
               {
                 color: theme.textDim,
-                fontSize: fs(13),
+                fontSize: fs(12.5),
                 fontWeight: highContrast ? '700' : '500',
               },
             ]}
             numberOfLines={2}
           >
-            {item.subtitle}
+            {tL(item.subtitle, item.subtitleEn)}
           </Text>
         )}
       </View>
 
       <Ionicons
         name="chevron-forward"
-        size={fs(20)}
+        size={fs(18)}
         color={highContrast ? '#FFFFFF' : theme.textDim}
       />
     </PressableScale>
@@ -571,12 +650,16 @@ function ReligiousModal({
   reduceMotion = false,
 }) {
   const insets = useSafeAreaInsets();
+  const { language } = useTranslation();
+  const L = (tr, en) => ((language || 'tr') === 'en' ? en : tr);
   const listRef = useRef(null);
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
-    if (!visible) setQuery('');
-  }, [visible]);
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible && query) setQuery('');
+  }
 
   useEffect(() => {
     if (!visible) return;
@@ -603,15 +686,17 @@ function ReligiousModal({
   }, [topics]);
 
   const flatData = useMemo(() => {
-    const q = String(query).toLocaleLowerCase('tr-TR').trim();
+    const locale = (language || 'tr') === 'en' ? 'en-US' : 'tr-TR';
+    const q = String(query).toLocaleLowerCase(locale).trim();
     const arr = [];
     grouped.forEach((g, groupIdx) => {
       const matching = !q
         ? g.data
         : g.data.filter(
             (item) =>
-              item.title.toLocaleLowerCase('tr-TR').includes(q) ||
-              item.subtitle.toLocaleLowerCase('tr-TR').includes(q),
+              item.title.toLocaleLowerCase(locale).includes(q) ||
+              String(item.titleEn || '').toLocaleLowerCase(locale).includes(q) ||
+              tL(item.subtitle, item.subtitleEn).toLocaleLowerCase(locale).includes(q),
           );
       if (matching.length) {
         arr.push({
@@ -631,7 +716,7 @@ function ReligiousModal({
       }
     });
     return arr;
-  }, [grouped, query]);
+  }, [grouped, query, language]);
 
   const resultCount = useMemo(
     () => flatData.filter((it) => it.type === 'topic').length,
@@ -653,7 +738,7 @@ function ReligiousModal({
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={onClose}
-          accessibilityLabel="Kapat"
+          accessibilityLabel={L('Kapat', 'Close')}
         />
 
         <View
@@ -674,23 +759,23 @@ function ReligiousModal({
             <View style={{ flex: 1 }}>
               <Text
                 accessibilityRole="header"
-                style={[styles.modalTitle, { color: theme.text, fontSize: fs(22), fontWeight: '900' }]}
+                style={[styles.modalTitle, { color: theme.text, fontSize: fs(21), fontWeight: '900' }]}
                 numberOfLines={1}
               >
-                Temel Dinî Bilgiler
+                {L('Temel Dinî Bilgiler', 'Basic Islamic Knowledge')}
               </Text>
               <Text
                 style={{
                   color: theme.textDim,
-                  fontSize: fs(13),
-                  marginTop: 4,
+                  fontSize: fs(12.5),
+                  marginTop: 3,
                   fontWeight: highContrast ? '700' : '600',
                 }}
                 numberOfLines={1}
               >
                 {isSearching
-                  ? `${resultCount} sonuç`
-                  : `${topics.length} konu · ${grouped.length} kategori`}
+                  ? L(`${resultCount} sonuç`, `${resultCount} results`)
+                  : L(`${topics.length} konu · ${grouped.length} kategori`, `${topics.length} topics · ${grouped.length} categories`)}
               </Text>
             </View>
             <TouchableOpacity
@@ -709,7 +794,7 @@ function ReligiousModal({
               accessibilityLabel="Kapat"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name="close" size={fs(22)} color={theme.text} />
+              <Ionicons name="close" size={fs(21)} color={theme.text} />
             </TouchableOpacity>
           </View>
 
@@ -719,28 +804,28 @@ function ReligiousModal({
               styles.modalSearch,
               {
                 backgroundColor: theme.surface,
-                borderColor: theme.border,
+                borderColor: isSearching ? theme.primary : theme.border,
                 borderWidth: highContrast ? 2 : 1,
-                height: largeTouchTargets ? 54 : 50,
+                height: largeTouchTargets ? 54 : 48,
               },
             ]}
           >
-            <Ionicons name="search" size={fs(20)} color={theme.primary} />
+            <Ionicons name="search" size={fs(19)} color={theme.primary} />
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Konu ara…"
+              placeholder={L('Konu ara…', 'Search topics…')}
               placeholderTextColor={theme.textMuted || theme.textDim}
-              style={[styles.modalSearchInput, { color: theme.text, fontSize: fs(16) }]}
+              style={[styles.modalSearchInput, { color: theme.text, fontSize: fs(15.5) }]}
               returnKeyType="search"
-              accessibilityLabel="Konu ara"
+              accessibilityLabel={L('Konu ara', 'Search topics')}
             />
             {!!query && (
               <TouchableOpacity
                 onPress={() => setQuery('')}
                 hitSlop={12}
                 accessibilityRole="button"
-                accessibilityLabel="Aramayı temizle"
+                accessibilityLabel={L('Aramayı temizle', 'Clear search')}
               >
                 <Ionicons name="close-circle" size={fs(20)} color={theme.textDim} />
               </TouchableOpacity>
@@ -793,14 +878,14 @@ function ReligiousModal({
                   {
                     backgroundColor: highContrast
                       ? '#000000'
-                      : (theme.primaryGlow || theme.surfaceElevated),
-                    borderColor: theme.border,
+                      : withAlpha(theme.primary, 0.1),
+                    borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.25),
                     borderWidth: highContrast ? 2 : 1,
                   },
                 ]}>
                   <Ionicons
                     name="search-outline"
-                    size={fs(32)}
+                    size={fs(30)}
                     color={theme.primary}
                   />
                 </View>
@@ -814,26 +899,27 @@ function ReligiousModal({
                     },
                   ]}
                 >
-                  Sonuç bulunamadı
+                  {L('Sonuç bulunamadı', 'No results found')}
                 </Text>
                 <Text
                   style={[
                     styles.modalEmptyText,
                     {
                       color: theme.textDim,
-                      fontSize: fs(14),
+                      fontSize: fs(13.5),
                       fontWeight: highContrast ? '700' : '500',
                     },
                   ]}
                   numberOfLines={2}
                 >
-                  “{query.trim()}” için uygun konu bulunamadı.
+                  {L(`“${query.trim()}” için uygun konu bulunamadı.`, `No matching topic found for “${query.trim()}”.`)}
                 </Text>
                 <TouchableOpacity
                   onPress={() => { hapticImpact(); setQuery(''); }}
                   style={[
                     styles.modalEmptyBtn,
                     {
+                      backgroundColor: withAlpha(theme.primary, 0.1),
                       borderColor: theme.primary,
                       borderWidth: highContrast ? 2 : 1,
                       minHeight: largeTouchTargets ? 46 : 40,
@@ -841,16 +927,16 @@ function ReligiousModal({
                     },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Aramayı temizle"
+                  accessibilityLabel={L('Aramayı temizle', 'Clear search')}
                 >
                   <Text
                     style={{
                       color: theme.primary,
-                      fontSize: fs(14),
+                      fontSize: fs(13.5),
                       fontWeight: '800',
                     }}
                   >
-                    Aramayı temizle
+                    {L('Aramayı temizle', 'Clear search')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -870,8 +956,10 @@ export default function ToolsScreen({
   onOpenEsma, onOpenRamazan,
   onOpenZekat, onOpenNamazRehberi, onOpenTesbihat, onOpenQuranReader,
   onOpenReligiousTopic, onBack, onOpenReligiousTerms,
-  onOpenSiyer, onOpenVedaHutbesi, onOpenRuyaTabirleri
+  onOpenSiyer, onOpenVedaHutbesi
 }) {
+  const { language } = useTranslation();
+  const L = (tr, en) => ((language || 'tr') === 'en' ? en : tr);
   const getTheme = useAppStore((state) => state.getTheme);
   const isSimpleMode = useAppStore((state) => state.isSimpleMode);
   const setReadingFontScale = useAppStore((state) => state.setReadingFontScale);
@@ -881,7 +969,6 @@ export default function ToolsScreen({
   const largeTouchTargets = useAppStore((s) => s.largeTouchTargets) ?? false;
 
   const rawTheme = getTheme();
-
   const theme = rawTheme;
 
   const insets = useSafeAreaInsets();
@@ -892,8 +979,83 @@ export default function ToolsScreen({
   const [hasOpenedModal, setHasOpenedModal] = useState(false);
   const reduceMotion = useReducedMotion();
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [showTour, setShowTour] = useState(false);
+  const TOUR_KEY = '@hilal/tools_tour_seen_v1';
+  const tourFeaturedRef = useRef(null);
+  const tourWorshipRef = useRef(null);
+  const tourReligiousRef = useRef(null);
+  const tourGuideRef = useRef(null);
+  const tourLibraryRef = useRef(null);
 
-  const scrollTopAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(TOUR_KEY)
+      .then((seen) => { if (alive && !seen) setShowTour(true); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const dismissTour = useCallback(() => {
+    setShowTour(false);
+    AsyncStorage.setItem(TOUR_KEY, '1').catch(() => {});
+  }, []);
+
+  /* eslint-disable react-hooks/refs */
+  const tourSteps = useMemo(() => {
+    const refs = {
+      featured: tourFeaturedRef,
+      worship: tourWorshipRef,
+      religious: tourReligiousRef,
+      guide: tourGuideRef,
+      library: tourLibraryRef,
+    };
+    const icons = {
+      featured: 'star-outline',
+      worship: 'heart-outline',
+      religious: 'book-outline',
+      guide: 'compass-outline',
+      library: 'library-outline',
+      nav: 'menu-outline',
+    };
+    const steps = [];
+    const push = (key, title, desc) => steps.push({ key, ref: refs[key], icon: icons[key], title, desc });
+    push(
+      'featured',
+      tL('Öne çıkanlar', 'Featured'),
+      tL('En çok kullanılan araçlar: Kur’an, kıble ve zikirmatik. Karta dokunarak açın.', 'The most used tools: the Qur’an, qibla and the dhikr counter. Tap a card to open it.'),
+    );
+    push(
+      'worship',
+      tL('İbadet araçları', 'Worship tools'),
+      tL('Dualar, takvim, Esmaül Hüsna, sözlük, namaz rehberi ve tesbihat burada.', 'Duas, calendar, Esma-ul Husna, glossary, prayer guide and tasbihat are here.'),
+    );
+    push(
+      'religious',
+      tL('Dinî bilgiler', 'Religious knowledge'),
+      tL('Temel dinî konuları kategorilere ayrılmış şekilde okuyabilirsiniz.', 'Read essential religious topics organized by category.'),
+    );
+    push(
+      'guide',
+      tL('Rehber', 'Guide'),
+      tL('Ramazan imsakiyesi ve zekât hesaplayıcı gibi dönemsel araçlar.', 'Seasonal tools such as the Ramadan imsakiyya and the zakat calculator.'),
+    );
+    push(
+      'library',
+      tL('Kütüphane', 'Library'),
+      tL('Siyer-i Nebi ve Veda Hutbesi gibi uzun okumalar bu bölümde.', 'Long reads such as the Life of the Prophet and the Farewell Sermon are in this section.'),
+    );
+    steps.push({
+      key: 'nav',
+      ref: null,
+      icon: icons.nav,
+      title: tL('Alt menü', 'Bottom menu'),
+      desc: tL('Ana Sayfa, Araçlar ve Ayarlar arasında alt menüden geçiş yapabilirsiniz.', 'Switch between Home, Tools and Settings from the bottom menu.'),
+    });
+    return steps;
+  }, []);
+  /* eslint-enable react-hooks/refs */
+
+  const [scrollTopAnim] = useState(() => new Animated.Value(0));
   const showScrollTopRef = useRef(false);
 
   const openReligiousModal = useCallback(() => {
@@ -956,9 +1118,7 @@ export default function ToolsScreen({
   }, [reduceMotion]);
 
   /* ---------------- Tek dalga açılış animasyonu ---------------- */
-  // Ekran 12 ayrı değerle kademeli açılıyordu. Artık tek bir değer tüm
-  // yüzeyleri aynı anda, kısa ve sakin bir fade + yükselişle getiriyor.
-  const entranceAnim = useRef(new Animated.Value(0)).current;
+  const [entranceAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reduceMotion) {
@@ -1030,12 +1190,11 @@ export default function ToolsScreen({
     terimler: onOpenReligiousTerms,
     siyer: onOpenSiyer,
     'veda-hutbesi': onOpenVedaHutbesi,
-    'ruya-tabirleri': onOpenRuyaTabirleri,
   }), [
     onOpenZikir, onOpenDua, onOpenCalendar, onOpenQibla,
     onOpenEsma, onOpenRamazan, onOpenZekat, onOpenNamazRehberi,
     onOpenTesbihat, onOpenQuranReader, onOpenReligiousTerms,
-    onOpenSiyer, onOpenVedaHutbesi, onOpenRuyaTabirleri
+    onOpenSiyer, onOpenVedaHutbesi
   ]);
 
   const handlePress = useCallback((tool) => {
@@ -1060,8 +1219,8 @@ export default function ToolsScreen({
   }, [onOpenReligiousTopic]);
 
   const isLight = theme.mode === 'light' && !highContrast;
-  const heroBg = highContrast ? '#121212' : (isLight ? '#134E3A' : '#0B231E');
-  const heroBorder = highContrast ? '#FFFF00' : (isLight ? '#216E53' : '#1B3D34');
+  const heroBg = highContrast ? '#121212' : (isLight ? '#134E3A' : '#0E2420');
+  const heroBorder = highContrast ? '#FFFF00' : (isLight ? '#216E53' : withAlpha(theme.primary, 0.35));
   const shadowColor = highContrast ? '#FFFFFF' : (isLight ? '#134E3A' : '#000000');
 
   const scrollTopBtnSize = largeTouchTargets ? 54 : 48;
@@ -1073,7 +1232,6 @@ export default function ToolsScreen({
     >
       <StatusBar
         barStyle={highContrast || theme.mode === 'dark' ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.background}
       />
 
       {/* HEADER */}
@@ -1082,17 +1240,17 @@ export default function ToolsScreen({
           <TouchableOpacity
             onPress={() => { hapticImpact(); onBack(); }}
             accessibilityRole="button"
-            accessibilityLabel="Geri dön"
+            accessibilityLabel={L('Geri dön', 'Go back')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.headerButton, {
-              width: largeTouchTargets ? 52 : 48,
-              height: largeTouchTargets ? 52 : 48,
+              width: largeTouchTargets ? 52 : 46,
+              height: largeTouchTargets ? 52 : 46,
               backgroundColor: theme.surface,
               borderColor: theme.border,
               borderWidth: highContrast ? 2 : 1,
             }]}
           >
-            <Ionicons name="arrow-back" size={fs(22)} color={theme.text} />
+            <Ionicons name="arrow-back" size={fs(21)} color={theme.text} />
           </TouchableOpacity>
         ) : (
           <View style={styles.headerButtonPlaceholder} />
@@ -1100,23 +1258,30 @@ export default function ToolsScreen({
 
         <View style={styles.headerTitleContainer}>
           <Text
-            accessibilityRole="header"
-            style={[styles.headerTitle, { color: theme.text, fontSize: fs(22), fontWeight: '900' }]}
+            style={[styles.headerEyebrow, { color: theme.primary, fontSize: fs(10) }]}
+            numberOfLines={1}
           >
-            İslami Araçlar
+            {L('HİLAL', 'HILAL')}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            style={[styles.headerTitle, { color: theme.text, fontSize: fs(21), fontWeight: '900' }]}
+            numberOfLines={1}
+          >
+            {L('İslami Araçlar', 'Islamic Tools')}
           </Text>
         </View>
 
         <TouchableOpacity
           onPress={cycleFontScale}
           accessibilityRole="button"
-          accessibilityLabel={`Yazı boyutu: ${FONT_NAMES[fontIdx]}. Değiştirmek için dokunun.`}
+          accessibilityLabel={L(`Yazı boyutu: ${FONT_NAMES[fontIdx]}. Değiştirmek için dokunun.`, `Text size: ${['Normal', 'Large', 'Extra large'][fontIdx] || FONT_NAMES[fontIdx]}. Tap to change.`)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={[styles.fontButton, {
-            width: largeTouchTargets ? 52 : 48,
-            height: largeTouchTargets ? 52 : 48,
+            width: largeTouchTargets ? 52 : 46,
+            height: largeTouchTargets ? 52 : 46,
             backgroundColor: fontIdx > 0
-              ? (theme.primaryGlow || `${theme.primary}18`)
+              ? withAlpha(theme.primary, 0.12)
               : theme.surface,
             borderColor: fontIdx > 0 ? theme.primary : theme.border,
             borderWidth: highContrast ? 2 : 1,
@@ -1124,7 +1289,7 @@ export default function ToolsScreen({
         >
           <Text style={[styles.fontButtonText, {
             color: fontIdx > 0 ? theme.primary : theme.text,
-            fontSize: fs(13) + fontIdx * 1,
+            fontSize: fs(12.5) + fontIdx * 1,
             fontWeight: '900',
           }]}>
             {FONT_LABELS[fontIdx]}
@@ -1145,31 +1310,35 @@ export default function ToolsScreen({
         {/* HERO */}
         {!isSimpleMode ? (
           <Animated.View style={heroAnimStyle}>
-            <View style={styles.heroShadowContainer}>
+            <View style={[styles.heroShadowContainer, { shadowColor }]}>
               <View style={[styles.heroCard, {
                 backgroundColor: heroBg,
                 borderColor: heroBorder,
                 borderWidth: highContrast ? 2 : 1,
-                shadowColor: shadowColor,
               }]}>
                 <IslamicDecor
                   color={highContrast ? '#FFFF00' : theme.primary}
                   reduceMotion={reduceMotion}
                 />
                 <View style={[styles.heroIconGlass, {
-                  backgroundColor: highContrast ? '#000000' : 'rgba(255,255,255,0.08)',
-                  borderColor: highContrast ? '#FFFF00' : 'rgba(255,255,255,0.15)',
+                  backgroundColor: highContrast ? '#000000' : 'rgba(255,255,255,0.09)',
+                  borderColor: highContrast ? '#FFFF00' : 'rgba(255,255,255,0.16)',
                   borderWidth: highContrast ? 2 : 1,
-                  width: fs(54), height: fs(54), borderRadius: fs(18),
+                  width: fs(52), height: fs(52), borderRadius: fs(17),
                 }]}>
-                  <MaterialCommunityIcons name="compass-rose" size={fs(28)} color={highContrast ? '#FFFF00' : '#F9F1D8'} />
+                  <MaterialCommunityIcons name="compass-rose" size={fs(26)} color={highContrast ? '#FFFF00' : '#F9F1D8'} />
                 </View>
-                <View style={styles.heroText}>
-                  <Text style={[styles.heroTitle, { color: highContrast ? '#FFFF00' : '#FFFFFF', fontSize: fs(19), fontWeight: '900' }]}>
-                    İbadet Rehberiniz
+                <View style={[styles.heroText, {
+                  borderLeftColor: highContrast ? '#FFFF00' : 'rgba(249,241,216,0.35)',
+                }]}>
+                  <Text style={[styles.heroEyebrow, { color: highContrast ? '#FFFF00' : '#A7F3D0', fontSize: fs(10) }]}>
+                    {L('GÜNLÜK İBADET ASİSTANI', 'DAILY WORSHIP COMPANION')}
                   </Text>
-                  <Text style={[styles.heroSubtitle, { color: highContrast ? '#FFFFFF' : '#C5D5CC', fontSize: fs(14), fontWeight: highContrast ? '700' : '600' }]}>
-                    İhtiyacınız olan araçlar elinizin altında.
+                  <Text style={[styles.heroTitle, { color: highContrast ? '#FFFF00' : '#FFFFFF', fontSize: fs(18.5), fontWeight: '900' }]}>
+                    {L('İbadet Rehberiniz', 'Your Worship Guide')}
+                  </Text>
+                  <Text style={[styles.heroSubtitle, { color: highContrast ? '#FFFFFF' : '#D1E5DC', fontSize: fs(13.5), fontWeight: highContrast ? '700' : '500' }]}>
+                    {L('Kur’an, kıble, zikir ve ilmihal kaynakları tek yerde.', "Qur'an, qibla, dhikr and reference guides in one place.")}
                   </Text>
                 </View>
               </View>
@@ -1178,13 +1347,20 @@ export default function ToolsScreen({
         ) : null}
 
         {/* ÖNE ÇIKANLAR */}
-        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
-          <SectionHeader title="Öne Çıkanlar" icon="star" theme={theme} fs={fs} highContrast={highContrast} />
+        <Animated.View ref={tourFeaturedRef} style={[styles.section, makeSlideStyle(10)]}>
+          <SectionHeader
+            title={L('Öne Çıkanlar', 'Featured')}
+            count={FEATURED_TOOLS.length}
+            icon="star"
+            theme={theme}
+            fs={fs}
+            highContrast={highContrast}
+          />
           <View style={styles.featuredGrid}>
-            {FEATURED_TOOLS.map((tool, index) => (
+            {FEATURED_TOOLS.map((tool) => (
               <FeaturedTile
                 key={tool.id}
-                tool={tool}
+                tool={localizedTool(tool)}
                 theme={theme}
                 fs={fs}
                 highContrast={highContrast}
@@ -1197,13 +1373,20 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* İBADET */}
-        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
-          <SectionHeader title="İbadet" icon="heart" theme={theme} fs={fs} highContrast={highContrast} />
+        <Animated.View ref={tourWorshipRef} style={[styles.section, makeSlideStyle(10)]}>
+          <SectionHeader
+            title={L('İbadet', 'Worship')}
+            count={WORSHIP_TOOLS.length}
+            icon="heart"
+            theme={theme}
+            fs={fs}
+            highContrast={highContrast}
+          />
           <GroupContainer theme={theme} highContrast={highContrast}>
             {WORSHIP_TOOLS.map((tool, index) => (
               <ToolRow
                 key={tool.id}
-                tool={tool}
+                tool={localizedTool(tool)}
                 theme={theme}
                 fs={fs}
                 highContrast={highContrast}
@@ -1216,14 +1399,21 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* DİNÎ BİLGİLER */}
-        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
-          <SectionHeader title="Dinî Bilgiler" icon="information-circle" theme={theme} fs={fs} highContrast={highContrast} />
+        <Animated.View ref={tourReligiousRef} style={[styles.section, makeSlideStyle(10)]}>
+          <SectionHeader
+            title={L('Dinî Bilgiler', 'Religious Knowledge')}
+            count={RELIGIOUS_TOPIC_COUNT}
+            icon="information-circle"
+            theme={theme}
+            fs={fs}
+            highContrast={highContrast}
+          />
           <GroupContainer theme={theme} highContrast={highContrast}>
             <ToolRow
               tool={{
                 id: 'religious-hub',
-                title: 'Temel Dinî Bilgiler',
-                subtitle: `${RELIGIOUS_TOPIC_COUNT} konu · ${RELIGIOUS_CATEGORY_COUNT} kategori`,
+                title: L('Temel Dinî Bilgiler', 'Basic Islamic Knowledge'),
+                subtitle: L(`${RELIGIOUS_TOPIC_COUNT} konu · ${RELIGIOUS_CATEGORY_COUNT} kategori`, `${RELIGIOUS_TOPIC_COUNT} topics · ${RELIGIOUS_CATEGORY_COUNT} categories`),
                 icon: 'book-open-variant',
                 iconType: 'mci',
               }}
@@ -1239,13 +1429,20 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* REHBER */}
-        <Animated.View style={[styles.section, makeSlideStyle(10)]}>
-          <SectionHeader title="Rehber" icon="compass" theme={theme} fs={fs} highContrast={highContrast} />
+        <Animated.View ref={tourGuideRef} style={[styles.section, makeSlideStyle(10)]}>
+          <SectionHeader
+            title={L('Rehber', 'Guide')}
+            count={GUIDE_TOOLS.length}
+            icon="compass"
+            theme={theme}
+            fs={fs}
+            highContrast={highContrast}
+          />
           <GroupContainer theme={theme} highContrast={highContrast}>
             {GUIDE_TOOLS.map((tool, index) => (
               <ToolRow
                 key={tool.id}
-                tool={tool}
+                tool={localizedTool(tool)}
                 theme={theme}
                 fs={fs}
                 highContrast={highContrast}
@@ -1258,14 +1455,21 @@ export default function ToolsScreen({
         </Animated.View>
 
         {/* KÜTÜPHANE & FOOTER */}
-        <Animated.View style={makeSlideStyle(10)}>
+        <Animated.View ref={tourLibraryRef} style={makeSlideStyle(10)}>
           <View style={styles.section}>
-            <SectionHeader title="Kütüphane" icon="library" theme={theme} fs={fs} highContrast={highContrast} />
+            <SectionHeader
+              title={L('Kütüphane', 'Library')}
+              count={LIBRARY_TOOLS.length}
+              icon="library"
+              theme={theme}
+              fs={fs}
+              highContrast={highContrast}
+            />
             <GroupContainer theme={theme} highContrast={highContrast}>
               {LIBRARY_TOOLS.map((tool, index) => (
                 <ToolRow
                   key={tool.id}
-                  tool={tool}
+                  tool={localizedTool(tool)}
                   theme={theme}
                   fs={fs}
                   highContrast={highContrast}
@@ -1280,24 +1484,24 @@ export default function ToolsScreen({
           {!isSimpleMode ? (
             <View style={[styles.infoFooter, {
               backgroundColor: theme.surface,
-              borderColor: theme.border,
+              borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.border, 0.92),
               borderWidth: highContrast ? 2 : 1,
               ...SHADOW_SM,
-              shadowColor: highContrast ? '#FFFFFF' : '#000000',
+              shadowColor: highContrast ? '#FFFFFF' : theme.text,
             }]}>
               <View style={[styles.infoFooterIconWrap, {
-                backgroundColor: highContrast ? '#000000' : (theme.primaryGlow || theme.surfaceElevated),
-                borderWidth: highContrast ? 2 : 0,
-                borderColor: theme.border,
+                backgroundColor: highContrast ? '#000000' : withAlpha(theme.primary, 0.11),
+                borderWidth: highContrast ? 2 : 1,
+                borderColor: highContrast ? '#FFFFFF' : withAlpha(theme.primary, 0.24),
               }]}>
-                <Ionicons name="shield-checkmark" size={fs(24)} color={theme.primary} />
+                <Ionicons name="shield-checkmark" size={fs(22)} color={theme.primary} />
               </View>
               <View style={styles.infoTextContainer}>
-                <Text style={[styles.infoTitle, { color: theme.text, fontSize: fs(15), fontWeight: '900' }]}>
-                  Sade ve Anlaşılır
+                <Text style={[styles.infoTitle, { color: theme.text, fontSize: fs(14.5), fontWeight: '900' }]}>
+                  {L('Sade ve Anlaşılır', 'Simple and Clear')}
                 </Text>
-                <Text style={[styles.infoDescription, { color: theme.textDim, fontSize: fs(13), fontWeight: highContrast ? '700' : '500' }]}>
-                  İhtiyacınıza göre yazı boyutunu sağ üstten ayarlayabilirsiniz.
+                <Text style={[styles.infoDescription, { color: theme.textDim, fontSize: fs(12.5), fontWeight: highContrast ? '700' : '500' }]}>
+                  {L('Okuma konforunuza göre yazı boyutunu sağ üstteki Aa düğmesinden değiştirebilirsiniz.', 'Adjust text size anytime from the Aa button in the top-right corner.')}
                 </Text>
               </View>
             </View>
@@ -1319,7 +1523,7 @@ export default function ToolsScreen({
           haptic={false}
           reduceMotion={reduceMotion}
           accessibilityRole="button"
-          accessibilityLabel="Sayfanın en üstüne çık"
+          accessibilityLabel={L('Sayfanın en üstüne çık', 'Scroll to top')}
           style={[
             styles.scrollTopBtn,
             {
@@ -1335,7 +1539,7 @@ export default function ToolsScreen({
         >
           <Ionicons
             name="arrow-up"
-            size={fs(22)}
+            size={fs(21)}
             color={highContrast ? '#FFFF00' : theme.primary}
           />
         </PressableScale>
@@ -1355,6 +1559,15 @@ export default function ToolsScreen({
         />
       ) : null}
 
+      <SpotlightTour
+        key={showTour ? 'tools-tour-open' : 'tools-tour-closed'}
+        visible={showTour}
+        steps={tourSteps}
+        onFinish={dismissTour}
+        theme={theme}
+        fontScale={fontScale}
+        highContrast={highContrast}
+      />
     </SafeAreaView>
   );
 }
@@ -1367,18 +1580,21 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16,
+    paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14,
   },
   headerButton: {
-    width: 48, height: 48, borderRadius: 16, borderWidth: 1,
+    width: 46, height: 46, borderRadius: 15, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerButtonPlaceholder: { width: 48, height: 48 },
+  headerButtonPlaceholder: { width: 46, height: 46 },
   headerTitleContainer: { flex: 1, alignItems: 'center' },
-  headerTitle: { fontWeight: '900', letterSpacing: 0.2 },
+  headerEyebrow: {
+    fontWeight: '800', letterSpacing: 1.1, marginBottom: 2,
+  },
+  headerTitle: { fontWeight: '900', letterSpacing: -0.3 },
 
   fontButton: {
-    width: 48, height: 48, borderRadius: 16, borderWidth: 1,
+    width: 46, height: 46, borderRadius: 15, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
   },
   fontButtonText: { fontWeight: '900' },
@@ -1387,74 +1603,103 @@ const styles = StyleSheet.create({
 
   heroShadowContainer: {
     ...SHADOW_LG,
-    marginBottom: 26,
+    borderRadius: 26,
+    marginBottom: 24,
   },
   heroCard: {
     flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderRadius: 28, paddingHorizontal: 22, paddingVertical: 26, gap: 18,
+    borderWidth: 1, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 22, gap: 16,
     overflow: 'hidden', position: 'relative',
   },
   heroIconGlass: {
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, flexShrink: 0,
   },
-  heroText: { flex: 1 },
-  heroTitle: { fontWeight: '900', letterSpacing: 0.2 },
-  heroSubtitle: { lineHeight: 22, marginTop: 6, fontWeight: '600' },
+  heroText: {
+    flex: 1,
+    borderLeftWidth: 2,
+    paddingLeft: 12,
+  },
+  heroEyebrow: {
+    fontWeight: '800', letterSpacing: 1, marginBottom: 3,
+  },
+  heroTitle: { fontWeight: '900', letterSpacing: -0.2 },
+  heroSubtitle: { lineHeight: 19, marginTop: 4, fontWeight: '500' },
 
-  section: { marginBottom: 30 },
+  section: { marginBottom: 26 },
   sectionHeaderRow: {
-    flexDirection: 'row', alignItems: 'center', marginBottom: 16, marginLeft: 2, gap: 10,
+    flexDirection: 'row', alignItems: 'center', marginBottom: 12, marginLeft: 2, gap: 8,
   },
-  sectionLabel: { fontWeight: '900', letterSpacing: 0.5 },
-  sectionHeaderLine: { flex: 1, height: 1, opacity: 0.5 },
+  sectionIconPill: {
+    width: 26, height: 26, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  sectionLabel: { fontWeight: '900', letterSpacing: 0.7 },
+  sectionCountLabel: { fontWeight: '700' },
+  sectionHeaderLine: { flex: 1, height: 1, opacity: 0.7 },
 
-  featuredGrid: { flexDirection: 'row', gap: 12 },
+  featuredGrid: { flexDirection: 'row', gap: 10 },
   featuredTile: {
-    paddingHorizontal: 10, paddingVertical: 22,
-    borderRadius: 24, borderWidth: 1, alignItems: 'center',
+    flex: 1,
+    paddingHorizontal: 10, paddingVertical: 16,
+    borderRadius: 22, borderWidth: 1, alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    position: 'relative',
     ...SHADOW_SM,
   },
-  featuredIcon: {
-    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+  featuredTopBar: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
   },
-  featuredTitle: { fontWeight: '900', textAlign: 'center', width: '100%', flexShrink: 1 },
-  featuredSubtitle: { textAlign: 'center', marginTop: 4, fontWeight: '500', flexShrink: 1 },
+  featuredIcon: {
+    alignItems: 'center', justifyContent: 'center', marginBottom: 10, marginTop: 2,
+  },
+  featuredTitle: { fontWeight: '900', textAlign: 'center', width: '100%' },
+  featuredSubtitle: { textAlign: 'center', marginTop: 3, fontWeight: '500', width: '100%' },
 
   groupContainer: {
-    borderRadius: 24, borderWidth: 1, overflow: 'hidden',
+    borderRadius: 22, borderWidth: 1, overflow: 'hidden',
     ...SHADOW_SM,
   },
 
   listRow: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 18, paddingVertical: 18, gap: 16,
+    paddingHorizontal: 16, paddingVertical: 15, gap: 14,
   },
   listIcon: {
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   listTextContainer: { flex: 1, minWidth: 0 },
   listTitleRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+    flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap',
   },
   listTitle: { fontWeight: '800', flexShrink: 1 },
-  listSubtitle: { marginTop: 5, fontWeight: '500', lineHeight: 18 },
+  listSubtitle: { marginTop: 3, fontWeight: '500', lineHeight: 18 },
+  listChevronWrap: {
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  },
   listChevron: { flexShrink: 0 },
   badgePill: {
-    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
   },
   badgePillText: { fontWeight: '800' },
 
   infoFooter: {
     flexDirection: 'row', alignItems: 'center',
-    borderRadius: 24, borderWidth: 1, padding: 20, marginTop: 10, gap: 18,
+    borderRadius: 22, borderWidth: 1, padding: 18, marginTop: 4, gap: 15,
   },
   infoFooterIconWrap: {
-    width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  infoTextContainer: { flex: 1 },
+  infoTextContainer: { flex: 1, minWidth: 0 },
   infoTitle: { fontWeight: '900' },
-  infoDescription: { lineHeight: 22, marginTop: 6, fontWeight: '500' },
+  infoDescription: { lineHeight: 19, marginTop: 4, fontWeight: '500' },
 
   /* ÜSTE ÇIK BUTONU */
   scrollTopWrap: {
@@ -1472,33 +1717,33 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
   modalContent: {
     maxHeight: '92%',
-    borderTopLeftRadius: 36, borderTopRightRadius: 36,
-    borderWidth: 1, paddingHorizontal: 20, paddingTop: 14,
+    borderTopLeftRadius: 32, borderTopRightRadius: 32,
+    borderWidth: 1, paddingHorizontal: 20, paddingTop: 12,
   },
   modalHandle: {
-    width: 48, height: 5, borderRadius: 3,
-    alignSelf: 'center', marginBottom: 20,
+    width: 44, height: 5, borderRadius: 3,
+    alignSelf: 'center', marginBottom: 16, opacity: 0.7,
   },
   modalHeader: {
     flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: 16, gap: 12,
+    justifyContent: 'space-between', marginBottom: 14, gap: 12,
   },
-  modalTitle: { fontWeight: '900', letterSpacing: -0.2 },
+  modalTitle: { fontWeight: '900', letterSpacing: -0.3 },
   modalCloseButton: {
-    borderRadius: 16, borderWidth: 1,
+    borderRadius: 15, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
   },
   modalSearch: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, marginBottom: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, marginBottom: 12,
   },
   modalSearchInput: { flex: 1, paddingVertical: 0, fontWeight: '500' },
   modalListContent: { paddingBottom: 16 },
 
   /* Kategori header */
   categoryHeader: {
-    marginTop: 20,
-    marginBottom: 12,
+    marginTop: 18,
+    marginBottom: 10,
   },
   categoryHeaderRow: {
     flexDirection: 'row',
@@ -1537,7 +1782,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     borderRadius: 18,
-    gap: 14,
+    gap: 13,
   },
   topicIcon: {
     alignItems: 'center',
@@ -1547,7 +1792,7 @@ const styles = StyleSheet.create({
   topicTextCol: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 2,
   },
   topicTitle: {
     fontWeight: '800',
@@ -1565,9 +1810,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   modalEmptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
+    width: 68,
+    height: 68,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,

@@ -16,8 +16,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   useAppStore,
   useReadingFontScale,
-  useGlobalHaptic,
 } from '../store/useAppStore';
+import { useTranslation, tL, getCurrentLanguage } from '../i18n/TranslationContext';
 
 if (
   Platform.OS === 'android' &&
@@ -57,11 +57,40 @@ const FONT_NAMES = ['Normal', 'Büyük', 'Çok Büyük'];
    ================================================================ */
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const WEEKDAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekdayNames = () => (getCurrentLanguage() === 'en' ? WEEKDAYS_EN : WEEKDAYS);
 
 const MONTH_NAMES = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
   'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
 ];
+const MONTH_NAMES_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const monthNames = () => (getCurrentLanguage() === 'en' ? MONTH_NAMES_EN : MONTH_NAMES);
+
+const RELIGIOUS_DAY_TITLES_EN = {
+  'Miraç Kandili': "Mi'raj Night",
+  'Berat Kandili': 'Baraat Night',
+  'Ramazan Başlangıcı': 'Start of Ramadan',
+  'Kadir Gecesi': 'Night of Power',
+  'Ramazan Bayramı Arifesi': 'Eid al-Fitr Eve',
+  'Ramazan Bayramı 1. Gün': 'Eid al-Fitr · Day 1',
+  'Ramazan Bayramı 2. Gün': 'Eid al-Fitr · Day 2',
+  'Ramazan Bayramı 3. Gün': 'Eid al-Fitr · Day 3',
+  'Kurban Bayramı Arifesi': 'Eid al-Adha Eve',
+  'Kurban Bayramı 1. Gün': 'Eid al-Adha · Day 1',
+  'Kurban Bayramı 2. Gün': 'Eid al-Adha · Day 2',
+  'Kurban Bayramı 3. Gün': 'Eid al-Adha · Day 3',
+  'Kurban Bayramı 4. Gün': 'Eid al-Adha · Day 4',
+  'Hicri Yılbaşı': 'Hijri New Year',
+  'Aşure Günü': 'Day of Ashura',
+  'Mevlid Kandili': 'Mawlid Night',
+  'Üç Ayların Başlangıcı': 'Start of the Three Months',
+  'Regaib Kandili': 'Regaip Night',
+};
+const eventTitle = (title) => tL(title, RELIGIOUS_DAY_TITLES_EN[title] || title);
 
 /* ================================================================
    Dini günler
@@ -139,6 +168,7 @@ const EVENT_COLORS = {
     border: 'rgba(245, 158, 11, 0.4)',
     hcBorder: '#FFD700',
     label: 'Kandil',
+    labelEn: 'Holy Night',
     icon: 'star-crescent',
   },
   bayram: {
@@ -149,6 +179,7 @@ const EVENT_COLORS = {
     border: 'rgba(16, 185, 129, 0.4)',
     hcBorder: '#00FF7F',
     label: 'Bayram',
+    labelEn: 'Eid',
     icon: 'party-popper',
   },
   ramazan: {
@@ -159,6 +190,7 @@ const EVENT_COLORS = {
     border: 'rgba(139, 92, 246, 0.4)',
     hcBorder: '#DA70D6',
     label: 'Ramazan',
+    labelEn: 'Ramadan',
     icon: 'moon-waning-crescent',
   },
   arefe: {
@@ -169,6 +201,7 @@ const EVENT_COLORS = {
     border: 'rgba(239, 68, 68, 0.4)',
     hcBorder: '#FF4500',
     label: 'Arefe',
+    labelEn: 'Eve',
     icon: 'clock-alert-outline',
   },
   ozel: {
@@ -179,6 +212,7 @@ const EVENT_COLORS = {
     border: 'rgba(59, 130, 246, 0.4)',
     hcBorder: '#1E90FF',
     label: 'Diğer',
+    labelEn: 'Other',
     icon: 'star-four-points',
   },
 };
@@ -201,7 +235,7 @@ const dateKey = (date) =>
 
 function getHijriDate(date, options = {}) {
   try {
-    return new Intl.DateTimeFormat('tr-TR-u-ca-islamic-umalqura', {
+    return new Intl.DateTimeFormat(getCurrentLanguage() === 'en' ? 'en-US-u-ca-islamic-umalqura' : 'tr-TR-u-ca-islamic-umalqura', {
       day: 'numeric',
       month: options.dayOnly ? undefined : 'long',
       year: options.dayOnly ? undefined : 'numeric',
@@ -237,16 +271,16 @@ function daysBetween(targetKey, todayKey) {
 }
 
 function formatCountdown(days) {
-  if (days === 0) return 'Bugün';
-  if (days === 1) return 'Yarın';
-  if (days === -1) return 'Dün';
-  if (days < 0) return `${Math.abs(days)} gün önce`;
-  return `${days} gün kaldı`;
+  if (days === 0) return tL('Bugün', 'Today');
+  if (days === 1) return tL('Yarın', 'Tomorrow');
+  if (days === -1) return tL('Dün', 'Yesterday');
+  if (days < 0) return tL(`${Math.abs(days)} gün önce`, `${Math.abs(days)} days ago`);
+  return tL(`${days} gün kaldı`, `${days} days left`);
 }
 
 const formatEventDate = (key) => {
   const [year, month, day] = key.split('-').map(Number);
-  return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
+  return `${day} ${monthNames()[month - 1]} ${year}`;
 };
 
 /* ================================================================
@@ -254,11 +288,12 @@ const formatEventDate = (key) => {
    ================================================================ */
 
 export default function CalendarScreen({ onBack }) {
+  const { language } = useTranslation();
+  const L = (tr, en) => ((language || 'tr') === 'en' ? en : tr);
   const getTheme = useAppStore((state) => state.getTheme);
   const rawTheme = getTheme();
 
   const readingFontScale = useReadingFontScale();
-  const globalHaptic = useGlobalHaptic();
   const highContrast = useAppStore((s) => s.highContrast);
   const setReadingFontScale = useAppStore((s) => s.setReadingFontScale);
   const isSimpleMode = useAppStore((s) => s.isSimpleMode);
@@ -281,7 +316,7 @@ export default function CalendarScreen({ onBack }) {
   const styles = useMemo(() => createStyles(theme, fontScale, highContrast), [theme, fontScale, highContrast]);
 
   /* EventBadge */
-  const EventBadge = memo(({ type, title, style }) => {
+  const EventBadge = memo(function EventBadge({ type, title, style }) {
     const ec = getEventStyle(type, highContrast);
     return (
       <View
@@ -299,7 +334,7 @@ export default function CalendarScreen({ onBack }) {
 
   /* DayCell */
   const DayCell = memo(
-    ({ date, keyStr, hijri, isCurrentMonth, isToday, isSelected, dayEvents, primaryColor, onSelect }) => {
+    function DayCell({ date, keyStr, hijri, isCurrentMonth, isToday, isSelected, dayEvents, primaryColor, onSelect }) {
       const hasEvent = dayEvents.length > 0;
       const firstEvent = hasEvent ? dayEvents[0] : null;
       const ec = firstEvent ? getEventStyle(firstEvent.type, highContrast) : null;
@@ -357,7 +392,7 @@ export default function CalendarScreen({ onBack }) {
 
           {isToday && (
             <View style={[styles.todayMiniTag, highContrast && { backgroundColor: 'rgba(0,0,0,0.8)', borderWidth: 1, borderColor: '#000000' }]}>
-              <Text style={[styles.todayMiniText, { fontSize: Math.round(8 * fontScale) }, highContrast && { color: '#FFFF00' }]}>BUGÜN</Text>
+              <Text style={[styles.todayMiniText, { fontSize: Math.round(8 * fontScale) }, highContrast && { color: '#FFFF00' }]}>{tL('BUGÜN', 'TODAY')}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -460,7 +495,7 @@ export default function CalendarScreen({ onBack }) {
 
   const selectedCountdown =
     selectedDate === todayKey
-      ? 'Bugün'
+      ? tL('Bugün', 'Today')
       : formatCountdown(daysBetween(selectedDate, todayKey));
 
   return (
@@ -476,7 +511,7 @@ export default function CalendarScreen({ onBack }) {
             onPress={onBack}
             style={styles.headerButton}
             accessibilityRole="button"
-            accessibilityLabel="Geri dön"
+            accessibilityLabel={L('Geri dön', 'Go back')}
           >
             <Ionicons name="arrow-back" size={21 * fontScale} color={theme.text} />
           </TouchableOpacity>
@@ -485,8 +520,8 @@ export default function CalendarScreen({ onBack }) {
         )}
 
         <View style={styles.headerTitleWrap}>
-          <Text style={[styles.headerTitle, { fontSize: Math.round(19 * fontScale) }]}>Dini Takvim</Text>
-          <Text style={[styles.headerSubtitle, { fontSize: Math.round(11 * fontScale) }]}>Hicri tarih · Dini günler</Text>
+          <Text style={[styles.headerTitle, { fontSize: Math.round(19 * fontScale) }]}>{L('Dini Takvim', 'Islamic Calendar')}</Text>
+          <Text style={[styles.headerSubtitle, { fontSize: Math.round(11 * fontScale) }]}>{L('Hicri tarih · Dini günler', 'Hijri date · Religious days')}</Text>
         </View>
 
         <View style={styles.headerActions}>
@@ -494,7 +529,7 @@ export default function CalendarScreen({ onBack }) {
             onPress={cycleFontScale}
             style={[styles.fontButton, fontIdx > 0 && styles.fontButtonActive]}
             accessibilityRole="button"
-            accessibilityLabel={`Yazı boyutu: ${FONT_NAMES[fontIdx]}. Değiştirmek için dokun.`}
+            accessibilityLabel={L(`Yazı boyutu: ${FONT_NAMES[fontIdx]}. Değiştirmek için dokun.`, `Text size: ${['Normal', 'Large', 'Extra large'][fontIdx] || FONT_NAMES[fontIdx]}. Tap to change.`)}
           >
             <Text
               style={[
@@ -511,7 +546,7 @@ export default function CalendarScreen({ onBack }) {
             onPress={goToToday}
             style={styles.todayButton}
             accessibilityRole="button"
-            accessibilityLabel="Bugüne dön"
+            accessibilityLabel={L('Bugüne dön', 'Back to today')}
           >
             <MaterialCommunityIcons
               name="calendar-today"
@@ -557,12 +592,12 @@ export default function CalendarScreen({ onBack }) {
                   fontWeight: '900',
                 }}
               >
-                {selectedCountdown.toLocaleUpperCase('tr-TR')}
+                {selectedCountdown.toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR')}
               </Text>
             </View>
           </View>
 
-          <Text style={[styles.heroLabel, { fontSize: Math.round(10 * fontScale) }]}>SEÇİLEN GÜNÜN HİCRİ TARİHİ</Text>
+          <Text style={[styles.heroLabel, { fontSize: Math.round(10 * fontScale) }]}>{L('SEÇİLEN GÜNÜN HİCRİ TARİHİ', 'HIJRI DATE OF THE SELECTED DAY')}</Text>
           <Text style={[styles.heroDate, { fontSize: Math.round(26 * fontScale) }]}>{selectedHijri}</Text>
           <Text style={[styles.heroGregorian, { fontSize: Math.round(13 * fontScale) }]}>
             {formatEventDate(selectedDate)}
@@ -574,7 +609,7 @@ export default function CalendarScreen({ onBack }) {
                 <EventBadge
                   key={`${event.title}-${index}`}
                   type={event.type}
-                  title={event.title}
+                  title={eventTitle(event.title)}
                 />
               ))}
             </View>
@@ -587,13 +622,13 @@ export default function CalendarScreen({ onBack }) {
             onPress={() => changeMonth(-1)}
             style={styles.monthArrow}
             accessibilityRole="button"
-            accessibilityLabel="Önceki ay"
+            accessibilityLabel={L('Önceki ay', 'Previous month')}
           >
             <Ionicons name="chevron-back" size={22 * fontScale} color={theme.text} />
           </TouchableOpacity>
 
           <Text style={[styles.monthTitle, { fontSize: Math.round(19 * fontScale) }]}>
-            {MONTH_NAMES[viewDate.getMonth()]} {viewDate.getFullYear()}
+            {monthNames()[viewDate.getMonth()]} {viewDate.getFullYear()}
           </Text>
 
           <TouchableOpacity
@@ -608,7 +643,7 @@ export default function CalendarScreen({ onBack }) {
 
         {/* HAFTA BAŞLIKLARI */}
         <View style={styles.weekRow}>
-          {WEEKDAYS.map((day) => (
+          {weekdayNames().map((day) => (
             <View key={day} style={styles.weekCell}>
               <Text style={[styles.weekText, { fontSize: Math.round(12 * fontScale) }]}>{day}</Text>
             </View>
@@ -643,14 +678,14 @@ export default function CalendarScreen({ onBack }) {
         {/* RENK AÇIKLAMASI */}
         {!isSimpleMode ? (
           <View style={[styles.legendCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.legendTitle, { fontSize: Math.round(10 * fontScale) }]}>ETKİNLİK TÜRLERİ</Text>
+            <Text style={[styles.legendTitle, { fontSize: Math.round(10 * fontScale) }]}>{L('ETKİNLİK TÜRLERİ', 'EVENT TYPES')}</Text>
             <View style={styles.legendGrid}>
               {Object.entries(EVENT_COLORS).map(([type, ec]) => {
                 const resolvedEc = getEventStyle(type, highContrast);
                 return (
                   <View key={type} style={styles.legendItem}>
                     <View style={[styles.legendBar, { backgroundColor: resolvedEc.primary }]} />
-                    <Text style={[styles.legendText, { fontSize: Math.round(12 * fontScale) }]}>{ec.label}</Text>
+                    <Text style={[styles.legendText, { fontSize: Math.round(12 * fontScale) }]}>{tL(ec.label, ec.labelEn)}</Text>
                   </View>
                 );
               })}
@@ -659,7 +694,7 @@ export default function CalendarScreen({ onBack }) {
         ) : null}
 
         {/* SEÇİLEN GÜN DETAYI */}
-        <Text style={[styles.sectionTitle, { fontSize: Math.round(11 * fontScale) }]}>SEÇİLEN GÜN</Text>
+        <Text style={[styles.sectionTitle, { fontSize: Math.round(11 * fontScale) }]}>{L('SEÇİLEN GÜN', 'SELECTED DAY')}</Text>
         <View style={[styles.detailCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.detailDateIcon}>
             <MaterialCommunityIcons
@@ -676,7 +711,7 @@ export default function CalendarScreen({ onBack }) {
               {selectedDate === todayKey && (
                 <View style={[styles.todayChip, { backgroundColor: theme.primaryGlow }]}>
                   <Text style={{ color: theme.primary, fontSize: Math.round(9 * fontScale), fontWeight: '900' }}>
-                    BUGÜN
+                    {L('BUGÜN', 'TODAY')}
                   </Text>
                 </View>
               )}
@@ -686,13 +721,13 @@ export default function CalendarScreen({ onBack }) {
             {selectedEvents.length > 0 ? (
               selectedEvents.map((event, index) => (
                 <View key={index} style={styles.eventRow}>
-                  <EventBadge type={event.type} title={event.title} />
+                  <EventBadge type={event.type} title={eventTitle(event.title)} />
                 </View>
               ))
             ) : (
               <>
                 <Text style={[styles.noEventText, { fontSize: Math.round(13 * fontScale) }]}>
-                  Bu tarih için kayıtlı bir dini gün bulunmuyor.
+                  {L('Bu tarih için kayıtlı bir dini gün bulunmuyor.', 'No religious day is recorded for this date.')}
                 </Text>
                 {upcomingEvents.length > 0 && (
                   <TouchableOpacity
@@ -702,7 +737,7 @@ export default function CalendarScreen({ onBack }) {
                   >
                     <Ionicons name="arrow-forward" size={14 * fontScale} color={theme.primary} />
                     <Text style={{ color: theme.primary, fontSize: Math.round(12 * fontScale), fontWeight: '800', marginLeft: 4 }}>
-                      En yakın: {upcomingEvents[0].title}
+                      {L('En yakın', 'Nearest')}: {eventTitle(upcomingEvents[0].title)}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -713,7 +748,7 @@ export default function CalendarScreen({ onBack }) {
 
         {/* YAKLAŞAN DİNİ GÜNLER */}
         <View style={styles.upcomingHeader}>
-          <Text style={[styles.sectionTitle, { fontSize: Math.round(11 * fontScale) }]}>YAKLAŞAN DİNİ GÜNLER</Text>
+          <Text style={[styles.sectionTitle, { fontSize: Math.round(11 * fontScale) }]}>{L('YAKLAŞAN DİNİ GÜNLER', 'UPCOMING RELIGIOUS DAYS')}</Text>
           <MaterialCommunityIcons
             name="star-four-points"
             size={18 * fontScale}
@@ -723,7 +758,7 @@ export default function CalendarScreen({ onBack }) {
 
         {upcomingEvents.length === 0 ? (
           <View style={[styles.emptyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.noEventText, { fontSize: Math.round(13 * fontScale) }]}>Yaklaşan dini gün bulunamadı.</Text>
+            <Text style={[styles.noEventText, { fontSize: Math.round(13 * fontScale) }]}>{L('Yaklaşan dini gün bulunamadı.', 'No upcoming religious day found.')}</Text>
           </View>
         ) : (
           upcomingEvents.map((event) => {
@@ -748,7 +783,7 @@ export default function CalendarScreen({ onBack }) {
                 <View style={[styles.daysLeftBox, { backgroundColor: ec.light }]}>
                   {isToday ? (
                     <Text style={{ color: ec.primary, fontSize: Math.round(10 * fontScale), fontWeight: '900' }}>
-                      BUGÜN
+                      {L('BUGÜN', 'TODAY')}
                     </Text>
                   ) : (
                     <>
@@ -756,14 +791,14 @@ export default function CalendarScreen({ onBack }) {
                         {event.daysLeft}
                       </Text>
                       <Text style={{ color: ec.primary, fontSize: Math.round(10 * fontScale), fontWeight: '800' }}>
-                        GÜN
+                        {L('GÜN', 'DAY')}
                       </Text>
                     </>
                   )}
                 </View>
 
                 <View style={styles.upcomingText}>
-                  <Text style={[styles.upcomingTitle, { fontSize: Math.round(14 * fontScale) }]}>{event.title}</Text>
+                  <Text style={[styles.upcomingTitle, { fontSize: Math.round(14 * fontScale) }]}>{eventTitle(event.title)}</Text>
                   <Text style={[styles.upcomingDate, { fontSize: Math.round(12 * fontScale) }]}>{formatEventDate(event.date)}</Text>
                 </View>
 
@@ -774,7 +809,7 @@ export default function CalendarScreen({ onBack }) {
         )}
 
         <Text style={[styles.disclaimer, { fontSize: Math.round(10 * fontScale) }]}>
-          Hicri tarih hesaplamaları kullanılan takvim yöntemine göre bir gün farklılık gösterebilir.
+          {L('Hicri tarih hesaplamaları kullanılan takvim yöntemine göre bir gün farklılık gösterebilir.', 'Hijri date calculations may differ by one day depending on the calendar method used.')}
         </Text>
       </ScrollView>
     </SafeAreaView>

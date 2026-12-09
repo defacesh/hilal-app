@@ -22,6 +22,8 @@ import {
 } from './ummahContentApi';
 
 import { DEFAULT_MEAL_EDITION } from '../data/vakitContent';
+import { getCurrentLanguage } from '../i18n/TranslationContext';
+import { isTurkeyLocation } from '../utils/placeNames';
 
 /* ================================================================
    Güvenli opsiyonel modüller (New Architecture Interop)
@@ -40,7 +42,7 @@ const CACHE_KEYS = Object.freeze({
   prayerLegacy: 'nida:home:prayer:v3',
   names:        'nida:home:names:v1',
   hijri:        'nida:home:hijri:v1',
-  vakitContent: 'nida:home:vakit:v1',
+  vakitContent: 'nida:home:vakit:v2',
 });
 
 const RETRY_CONFIG = Object.freeze({
@@ -286,7 +288,8 @@ async function writeCachedIslamicNames(names) {
 
 function writeCachedVakitContent(content, slot, mealEdition = null) {
   if (!content?.ayet && !content?.dua && !content?.esma) return Promise.resolve(false);
-  return writeCache(CACHE_KEYS.vakitContent, { data: content, savedAt: Date.now(), slot, mealEdition });
+  const lang = content?.ayet?.lang || content?.dua?.lang || content?.esma?.lang || null;
+  return writeCache(CACHE_KEYS.vakitContent, { data: content, savedAt: Date.now(), slot, mealEdition, lang });
 }
 
 async function readHomeCaches() {
@@ -312,10 +315,24 @@ async function readHomeCaches() {
    Namaz Vakitleri Çözümleyici
    ================================================================ */
 
+const PRAYER_DEBUG = typeof __DEV__ !== 'undefined' && __DEV__;
+const prayerDebug = (...args) => {
+  if (PRAYER_DEBUG) console.log('[PrayerAPI]', ...args);
+};
+
 async function resolvePrayerTimes({ location, latitude, longitude, method, tuneMinutes, force = false }) {
   const failures = [];
+  const inTurkey = isTurkeyLocation({ ...location, latitude, longitude });
+  prayerDebug(
+    'Konum:', `${location?.district || '-'}, ${location?.city || '-'}`,
+    '| koordinat:', `${latitude}, ${longitude}`,
+    '| Türkiye:', inTurkey,
+    '| kaynak tercihi:', inTurkey ? 'Diyanet → Aladhan (yedek)' : 'Aladhan (Diyanet kullanılmaz)',
+  );
 
-  if (location?.city) {
+  // Diyanet API yalnızca Türkiye şehirlerini tanır; yurt dışında doğrudan Aladhan kullanılır.
+  if (location?.city && inTurkey) {
+    prayerDebug('Diyanet isteği gönderiliyor…', `${location.city}/${location.district || '-'}`);
     try {
       const diyanet = await withTimeout(
         fetchDiyanetTimes(location.city, location.district, { bypassCache: force }),
@@ -323,6 +340,7 @@ async function resolvePrayerTimes({ location, latitude, longitude, method, tuneM
         'Diyanet zaman aşımı',
       );
       if (!diyanet?.times) throw new Error('Diyanet geçerli veri döndürmedi.');
+      prayerDebug('✅ Diyanet başarılı:', `${diyanet.location?.sehirAdi || location.city}/${diyanet.location?.ilceAdi || location.district || '-'}`, '| imsak:', diyanet.times?.imsak, '| akşam:', diyanet.times?.maghrib);
 
       return {
         data: {
@@ -337,10 +355,14 @@ async function resolvePrayerTimes({ location, latitude, longitude, method, tuneM
       };
     } catch (error) {
       failures.push(`Diyanet: ${getErrorMessage(error)}`);
+      prayerDebug('❌ Diyanet başarısız:', getErrorMessage(error));
     }
+  } else if (location?.city) {
+    prayerDebug('Diyanet atlandı (Türkiye dışı konum).');
   }
 
   if (isValidCoordinates(latitude, longitude)) {
+    prayerDebug('Aladhan isteği gönderiliyor…', `${latitude}, ${longitude}`);
     try {
       const aladhan = await withTimeout(
         fetchPrayerTimesFromAPI(latitude, longitude, { method, tuneMinutes, bypassCache: force }),
@@ -348,6 +370,7 @@ async function resolvePrayerTimes({ location, latitude, longitude, method, tuneM
         'Aladhan zaman aşımı',
       );
       if (!aladhan?.times) throw new Error('Aladhan geçerli veri döndürmedi.');
+      prayerDebug('✅ Aladhan başarılı:', `imsak: ${aladhan.times?.imsak}`, '| akşam:', aladhan.times?.maghrib, '| yöntem:', method);
 
       return {
         data: {
@@ -358,9 +381,13 @@ async function resolvePrayerTimes({ location, latitude, longitude, method, tuneM
       };
     } catch (error) {
       failures.push(`Aladhan: ${getErrorMessage(error)}`);
+      prayerDebug('❌ Aladhan başarısız:', getErrorMessage(error));
     }
+  } else {
+    prayerDebug('Aladhan atlandı (geçerli koordinat yok).');
   }
 
+  prayerDebug('❌ Tüm kaynaklar başarısız:', failures.join(' | ') || 'bilinmeyen hata');
   throw new Error(failures.join(' | ') || 'Namaz vakitleri alınamadı.');
 }
 
@@ -441,7 +468,14 @@ async function _runPreload({
   const cachedNames = Array.isArray(namesEntry?.data) && namesEntry.data.length > 0 ? namesEntry : null;
   const cachedHijri = hijriEntry?.data ? hijriEntry : null;
   const rawCachedVakit = vakitEntry?.data ? vakitEntry : null;
-  const cachedVakit = rawCachedVakit && (!rawCachedVakit.mealEdition || rawCachedVakit.mealEdition === mealEdition)
+  // Eski (dilsiz) önbellek yalnızca Türkçe için geçerlidir; aksi halde yanlış
+  // dilde içerik gösterilebilir.
+  const cachedLangOk = rawCachedVakit?.lang
+    ? rawCachedVakit.lang === getCurrentLanguage()
+    : getCurrentLanguage() === 'tr';
+  const cachedVakit = rawCachedVakit
+    && cachedLangOk
+    && (!rawCachedVakit.mealEdition || rawCachedVakit.mealEdition === mealEdition)
     ? rawCachedVakit
     : null;
 
@@ -455,7 +489,8 @@ async function _runPreload({
   const vakitFresh = !force && Boolean(cachedVakit)
     && isSameLocalDay(Number(cachedVakit.savedAt) || 0, now0)
     && cachedVakit.slot === slot
-    && cachedVakit.mealEdition === mealEdition;
+    && cachedVakit.mealEdition === mealEdition
+    && (cachedVakit.lang ? cachedVakit.lang === getCurrentLanguage() : getCurrentLanguage() === 'tr');
 
   const state = {
     prayerData: cachedPrayer?.data ?? null,

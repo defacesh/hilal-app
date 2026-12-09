@@ -26,6 +26,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useAppStore, useTheme, useReadingFontScale } from '../store/useAppStore';
+import { useTranslation, tL, getCurrentLanguage } from '../i18n/TranslationContext';
+
+const useL = () => {
+  const { language } = useTranslation();
+  return useCallback((tr, en) => ((language || 'tr') === 'en' ? en : tr), [language]);
+};
 
 /* ================================================================
    Opsiyonel modüller (yüklü değilse ekran yine çalışır)
@@ -53,18 +59,19 @@ const haptic = (style = 'light') => {
    ================================================================ */
 const RECENT_KEY = '@nida/duas/recent_reads/v1';
 const MAX_RECENT = 10;
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 const OTHER_ID = '__other__';
-const OTHER_CAT = { id: OTHER_ID, name: 'Diğer', icon: 'book-outline', color: '#94A3B8', desc: 'Kategorisiz dualar' };
+const OTHER_CAT = { id: OTHER_ID, name: 'Diğer', nameEn: 'Other', icon: 'book-outline', color: '#94A3B8', desc: 'Kategorisiz dualar', descEn: 'Uncategorized supplications' };
 const FALLBACK_CATS = [
-  { id: 'gunluk', name: 'Günlük Dualar', icon: 'sunny-outline', color: '#F59E0B', desc: 'Her gün okunan dualar' },
+  { id: 'gunluk', name: 'Günlük Dualar', nameEn: 'Daily Supplications', icon: 'sunny-outline', color: '#F59E0B', desc: 'Her gün okunan dualar', descEn: 'Supplications recited every day' },
 ];
 const FAV_COLOR = '#E35D6A';
 
 const FONT_SIZES = [
-  { scale: 1.0, label: 'Normal', previewSize: 13 },
-  { scale: 1.15, label: 'Büyük', previewSize: 16 },
-  { scale: 1.3, label: 'Çok büyük', previewSize: 19 },
+  { scale: 1.0, label: 'Normal', labelEn: 'Normal', previewSize: 13 },
+  { scale: 1.15, label: 'Büyük', labelEn: 'Large', previewSize: 16 },
+  { scale: 1.3, label: 'Çok büyük', labelEn: 'Extra large', previewSize: 19 },
 ];
 const COUNTER_TARGETS = [33, 99, 100, 0];
 
@@ -126,15 +133,20 @@ const buildIndex = (mod) => {
   return { list, byId, byCat, catsById, cats, searchIndex };
 };
 
-let _cache = null;
-let _pending = null;
+const _cacheByLang = {};
+const _pendingByLang = {};
+
+const getDuaDataModule = (lang) => (
+  lang === 'en' ? require('../data/DuaDataEn') : require('../data/DuaData')
+);
 
 const ensureDuaData = () => {
-  if (_cache) return Promise.resolve(_cache);
-  if (!_pending) {
-    _pending = new Promise((resolve, reject) => {
+  const lang = getCurrentLanguage() === 'en' ? 'en' : 'tr';
+  if (_cacheByLang[lang]) return Promise.resolve(_cacheByLang[lang]);
+  if (!_pendingByLang[lang]) {
+    _pendingByLang[lang] = new Promise((resolve, reject) => {
       try {
-        const mod = require('../data/DuaData');
+        const mod = getDuaDataModule(lang);
         const idx = buildIndex(mod);
         if (!idx.list || idx.list.length === 0) {
           resolve(null);  // Empty data - caller handles via prefetchDuaData catch
@@ -144,23 +156,28 @@ const ensureDuaData = () => {
         reject(e);
       }
     })
-      .then((idx) => { _cache = idx; return idx; })
-      .catch((e) => { _pending = null; throw e; });
+      .then((idx) => { _cacheByLang[lang] = idx; return idx; })
+      .catch((e) => { _pendingByLang[lang] = null; throw e; });
   }
-  return _pending;
+  return _pendingByLang[lang];
 };
 
 export const prefetchDuaData = () => ensureDuaData().catch(() => null);
 
 const useDuaData = () => {
+  const { language } = useTranslation();
+  const cacheKey = getCurrentLanguage() === 'en' ? 'en' : 'tr';
   const [state, setState] = useState(() => (
-    _cache ? { status: 'ready', data: _cache } : { status: 'loading', data: null }
+    _cacheByLang[cacheKey]
+      ? { status: 'ready', data: _cacheByLang[cacheKey] }
+      : { status: 'loading', data: null }
   ));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (_cache) {
-      setState((s) => (s.status === 'ready' ? s : { status: 'ready', data: _cache }));
+    const cached = _cacheByLang[cacheKey];
+    if (cached) {
+      setState((s) => (s.status === 'ready' ? s : { status: 'ready', data: cached }));
       return undefined;
     }
 
@@ -179,7 +196,7 @@ const useDuaData = () => {
       });
 
     return () => { cancelled = true; };
-  }, [attempt]);
+  }, [attempt, cacheKey, language]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { ...state, retry };
@@ -230,10 +247,10 @@ const shade = (color, amount) => {
 
 const getGreeting = () => {
   const h = new Date().getHours();
-  if (h >= 5 && h < 11) return { text: 'Hayırlı sabahlar', catId: 'sabah', hint: 'Güne bereketle başlamak için' };
-  if (h >= 11 && h < 17) return { text: 'Hayırlı günler', catId: 'gunluk', hint: 'Gün içinde okunabilecekler' };
-  if (h >= 17 && h < 22) return { text: 'Hayırlı akşamlar', catId: 'aksam', hint: 'Günü huzurla kapatmak için' };
-  return { text: 'Hayırlı geceler', catId: 'uyku', hint: 'Yatmadan önce okunabilecekler' };
+  if (h >= 5 && h < 11) return { text: tL('Hayırlı sabahlar', 'Good morning'), catId: 'sabah', hint: tL('Güne bereketle başlamak için', 'To start the day with blessings') };
+  if (h >= 11 && h < 17) return { text: tL('Hayırlı günler', 'Good day'), catId: 'gunluk', hint: tL('Gün içinde okunabilecekler', 'To recite during the day') };
+  if (h >= 17 && h < 22) return { text: tL('Hayırlı akşamlar', 'Good evening'), catId: 'aksam', hint: tL('Günü huzurla kapatmak için', 'To end the day in peace') };
+  return { text: tL('Hayırlı geceler', 'Good night'), catId: 'uyku', hint: tL('Yatmadan önce okunabilecekler', 'To recite before sleeping') };
 };
 
 const pickDailyIndex = (len) => {
@@ -281,12 +298,13 @@ const useUi = () => useContext(UiCtx);
 const HeartButton = memo(function HeartButton({
   active, onPress, size = 22, idleColor, activeColor = FAV_COLOR, style,
 }) {
+  const L = useL();
   const scale = useRef(new Animated.Value(1)).current;
   const handle = () => {
     haptic('light');
     Animated.sequence([
-      Animated.timing(scale, { toValue: 0.7, duration: 80, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, speed: 28, bounciness: 14, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 0.7, duration: 80, useNativeDriver: USE_NATIVE_DRIVER }),
+      Animated.spring(scale, { toValue: 1, speed: 28, bounciness: 14, useNativeDriver: USE_NATIVE_DRIVER }),
     ]).start();
     onPress?.();
   };
@@ -295,7 +313,7 @@ const HeartButton = memo(function HeartButton({
       onPress={handle}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      accessibilityLabel={active ? L('Favorilerden çıkar', 'Remove from favorites') : L('Favorilere ekle', 'Add to favorites')}
       style={[styles.heartBtn, style]}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
@@ -325,8 +343,8 @@ const Skeleton = memo(function Skeleton({ style }) {
   const opacity = useRef(new Animated.Value(0.45)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(opacity, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER }),
+      Animated.timing(opacity, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER }),
     ]));
     loop.start();
     return () => loop.stop();
@@ -369,6 +387,7 @@ const HomeSkeleton = memo(function HomeSkeleton() {
    ================================================================ */
 const SearchBar = memo(function SearchBar({ value, onChange }) {
   const { theme, hc } = useUi();
+  const L = useL();
   return (
     <View style={[styles.searchBox, {
       backgroundColor: theme.surface,
@@ -378,7 +397,7 @@ const SearchBar = memo(function SearchBar({ value, onChange }) {
       <Ionicons name="search" size={18} color={theme.textDim} />
       <TextInput
         style={[styles.searchInput, { color: theme.text }]}
-        placeholder="Dua, anlam veya kaynak ara"
+        placeholder={L('Dua, anlam veya kaynak ara', 'Search dua, meaning or source')}
         placeholderTextColor={theme.textDim}
         value={value}
         onChangeText={onChange}
@@ -386,13 +405,13 @@ const SearchBar = memo(function SearchBar({ value, onChange }) {
         onSubmitEditing={() => Keyboard.dismiss()}
         autoCorrect={false}
         autoCapitalize="none"
-        accessibilityLabel="Dua ara"
+        accessibilityLabel={L('Dua ara', 'Search duas')}
       />
       {!!value && (
         <TouchableOpacity
           onPress={() => { haptic(); onChange(''); }}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityLabel="Aramayı temizle"
+          accessibilityLabel={L('Aramayı temizle', 'Clear search')}
           style={[styles.searchClear, { backgroundColor: theme.surfaceElevated }]}
         >
           <Ionicons name="close" size={14} color={theme.textDim} />
@@ -428,49 +447,54 @@ const SectionTitle = memo(function SectionTitle({ title, hint, actionLabel, onAc
 
 const HeroCard = memo(function HeroCard({ item, category, isFavorite, onOpen, onFavorite }) {
   const { theme, hc, showArabic } = useUi();
+  const L = useL();
   const accent = category?.color || theme.primary || '#F59E0B';
   const colors = hc ? ['#121212', '#121212'] : [shade(accent, 0.1), shade(accent, 0.55)];
   return (
-    <PressableScale
-      onPress={() => onOpen(item)}
-      label={`Günün duası: ${item.title}`}
-      scaleTo={0.985}
-      style={[styles.hero, hc && { borderWidth: 2, borderColor: theme.primary }, cardShadow(hc)]}
-    >
-      <GradientBox colors={colors} style={styles.heroInner}>
-        <MaterialCommunityIcons
-          name="star-crescent" size={170} color="#FFFFFF" style={styles.heroWatermark}
-        />
-        <View style={styles.heroTop}>
-          <View style={styles.heroBadge}>
-            <Ionicons name="sparkles" size={12} color="#FFFFFF" />
-            <Text style={styles.heroBadgeText}>Günün duası</Text>
-          </View>
-          <HeartButton
-            active={isFavorite}
-            onPress={() => onFavorite(item)}
-            idleColor="rgba(255,255,255,0.8)"
-            activeColor="#FFB4BE"
+    <View style={[styles.hero, hc && { borderWidth: 2, borderColor: theme.primary }, cardShadow(hc)]}>
+      <PressableScale
+        onPress={() => onOpen(item)}
+        label={`${L('Günün duası', 'Dua of the day')}: ${item.title}`}
+        scaleTo={0.985}
+        style={styles.heroPressable}
+      >
+        <GradientBox colors={colors} style={styles.heroInner}>
+          <MaterialCommunityIcons
+            name="star-crescent" size={170} color="#FFFFFF" style={styles.heroWatermark}
           />
-        </View>
-
-        <Text style={styles.heroTitle} numberOfLines={2}>{item.title}</Text>
-
-        {showArabic && !!item.arabic && (
-          <Text style={styles.heroArabic} numberOfLines={2}>{item.arabic}</Text>
-        )}
-
-        <Text style={styles.heroMeaning} numberOfLines={3}>{item.meaning}</Text>
-
-        <View style={styles.heroFooter}>
-          <Text style={styles.heroCat} numberOfLines={1}>{category?.name || 'Dua'}</Text>
-          <View style={[styles.heroCta, { backgroundColor: hc ? theme.primary : '#FFFFFF' }]}>
-            <Text style={[styles.heroCtaText, { color: hc ? '#000' : shade(accent, 0.35) }]}>Oku</Text>
-            <Ionicons name="arrow-forward" size={14} color={hc ? '#000' : shade(accent, 0.35)} />
+          <View style={styles.heroTop}>
+            <View style={styles.heroBadge}>
+              <Ionicons name="sparkles" size={12} color="#FFFFFF" />
+              <Text style={styles.heroBadgeText}>{L('Günün duası', 'Dua of the day')}</Text>
+            </View>
+            <View style={styles.heroHeartSpacer} />
           </View>
-        </View>
-      </GradientBox>
-    </PressableScale>
+
+          <Text style={styles.heroTitle} numberOfLines={2}>{item.title}</Text>
+
+          {showArabic && !!item.arabic && (
+            <Text style={styles.heroArabic} numberOfLines={2}>{item.arabic}</Text>
+          )}
+
+          <Text style={styles.heroMeaning} numberOfLines={3}>{item.meaning}</Text>
+
+          <View style={styles.heroFooter}>
+            <Text style={styles.heroCat} numberOfLines={1}>{category?.name || 'Dua'}</Text>
+            <View style={[styles.heroCta, { backgroundColor: hc ? theme.primary : '#FFFFFF' }]}>
+              <Text style={[styles.heroCtaText, { color: hc ? '#000' : shade(accent, 0.35) }]}>{L('Oku', 'Read')}</Text>
+              <Ionicons name="arrow-forward" size={14} color={hc ? '#000' : shade(accent, 0.35)} />
+            </View>
+          </View>
+        </GradientBox>
+      </PressableScale>
+      <HeartButton
+        active={isFavorite}
+        onPress={() => onFavorite(item)}
+        idleColor="rgba(255,255,255,0.8)"
+        activeColor="#FFB4BE"
+        style={styles.heroHeartOverlay}
+      />
+    </View>
   );
 });
 
@@ -524,7 +548,7 @@ const CategoryTile = memo(function CategoryTile({ category, count, width, onPres
   return (
     <PressableScale
       onPress={() => onPress(category.id)}
-      label={`${category.name}, ${count} dua`}
+      label={`${category.name}, ${count} ${tL('dua', 'duas')}`}
       style={[
         styles.tile,
         {
@@ -612,54 +636,48 @@ const RecentCard = memo(function RecentCard({ item, category, onOpen }) {
    Liste satırı
    ================================================================ */
 const DuaRow = memo(function DuaRow({ item, category, favorite, onOpen, onFavorite }) {
+  const L = useL();
   const { theme, hc, showArabic } = useUi();
   const accent = category?.color || theme.primary || '#F59E0B';
 
   return (
-    <PressableScale
-      onPress={() => onOpen(item)}
-      label={`${item.title}. ${category?.name || ''}`}
-      style={[
-        styles.row,
-        {
-          backgroundColor: theme.surface,
-          borderColor: hc ? theme.text : tint(accent, 0.22),
-          borderWidth: hc ? 2 : 1,
-        },
-        cardShadow(hc),
-      ]}
-    >
-      {/* Üst Satır: Kategori İkon Rozeti + Başlık + Favori */}
-      <View style={styles.rowTop}>
-        <View
-          style={[
-            styles.rowIconBox,
-            {
-              backgroundColor: hc ? theme.surfaceElevated : tint(accent, 0.14),
-              borderColor: hc ? theme.text : tint(accent, 0.3),
-              borderWidth: 1,
-            },
-          ]}
-        >
-          <Ionicons name={category?.icon || 'book-outline'} size={18} color={accent} />
-        </View>
+    <View style={[styles.rowWrap, cardShadow(hc)]}>
+      <PressableScale
+        onPress={() => onOpen(item)}
+        label={`${item.title}. ${category?.name || ''}`}
+        style={[
+          styles.row,
+          {
+            backgroundColor: theme.surface,
+            borderColor: hc ? theme.text : tint(accent, 0.22),
+            borderWidth: hc ? 2 : 1,
+          },
+        ]}
+      >
+        {/* Üst Satır: Kategori İkon Rozeti + Başlık + Favori */}
+        <View style={styles.rowTop}>
+          <View
+            style={[
+              styles.rowIconBox,
+              {
+                backgroundColor: hc ? theme.surfaceElevated : tint(accent, 0.14),
+                borderColor: hc ? theme.text : tint(accent, 0.3),
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Ionicons name={category?.icon || 'book-outline'} size={18} color={accent} />
+          </View>
 
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.rowTitle, { color: theme.text }]} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={[styles.rowCatText, { color: accent }]} numberOfLines={1}>
-            {category?.name || 'Dua'}
-          </Text>
+          <View style={{ flex: 1, paddingRight: 28 }}>
+            <Text style={[styles.rowTitle, { color: theme.text }]} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text style={[styles.rowCatText, { color: accent }]} numberOfLines={1}>
+              {category?.name || 'Dua'}
+            </Text>
+          </View>
         </View>
-
-        <HeartButton
-          active={favorite}
-          onPress={() => onFavorite(item)}
-          idleColor={theme.textDim}
-          style={styles.rowHeart}
-        />
-      </View>
 
       {/* Orta Alan: Arapça (varsa) ve Türkçe Anlam */}
       {showArabic && !!item.arabic && (
@@ -697,11 +715,18 @@ const DuaRow = memo(function DuaRow({ item, category, favorite, onOpen, onFavori
         </View>
 
         <View style={styles.rowReadHint}>
-          <Text style={[styles.rowReadText, { color: accent }]}>Oku</Text>
+          <Text style={[styles.rowReadText, { color: accent }]}>{L('Oku', 'Read')}</Text>
           <Ionicons name="chevron-forward" size={13} color={accent} />
         </View>
       </View>
-    </PressableScale>
+      </PressableScale>
+      <HeartButton
+        active={favorite}
+        onPress={() => onFavorite(item)}
+        idleColor={theme.textDim}
+        style={styles.rowHeartOverlay}
+      />
+    </View>
   );
 });
 
@@ -710,6 +735,7 @@ const DuaRow = memo(function DuaRow({ item, category, favorite, onOpen, onFavori
    ================================================================ */
 const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, bottomPad }) {
   const { theme, hc, showArabic, dyslexiaFont } = useUi();
+  const L = useL();
   const accent = category?.color || theme.primary || '#F59E0B';
   const f = fontScale;
   const lineMultiplier = dyslexiaFont ? 1.85 : 1.65;
@@ -794,7 +820,7 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
               <View style={styles.readingSection}>
                 <View style={styles.blockHead}>
                   <Ionicons name="volume-medium-outline" size={16} color={accent} />
-                  <Text style={[styles.blockLabel, { color: accent }]}>Okunuşu</Text>
+                  <Text style={[styles.blockLabel, { color: accent }]}>{L('Okunuşu', 'Transliteration')}</Text>
                 </View>
                 <Text
                   style={{
@@ -822,7 +848,7 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
               <View style={styles.readingSection}>
                 <View style={styles.blockHead}>
                   <Ionicons name="book-outline" size={16} color={accent} />
-                  <Text style={[styles.blockLabel, { color: accent }]}>Anlamı</Text>
+                  <Text style={[styles.blockLabel, { color: accent }]}>{L('Anlamı', 'Meaning')}</Text>
                 </View>
                 <Text
                   style={{
@@ -852,7 +878,7 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
           >
             <View style={styles.blockHead}>
               <Ionicons name="sparkles-outline" size={15} color={accent} />
-              <Text style={[styles.blockLabel, { color: accent }]}>Fazileti</Text>
+              <Text style={[styles.blockLabel, { color: accent }]}>{L('Fazileti', 'Virtue')}</Text>
             </View>
             <Text
               style={[
@@ -882,7 +908,7 @@ const ReaderPage = memo(function ReaderPage({ item, category, width, fontScale, 
         >
           <Ionicons name="bookmark-outline" size={15} color={theme.textDim} />
           <Text style={[styles.sourceText, { color: theme.textDim }]}>
-            {item.source || 'Kaynak belirtilmemiş'}
+            {item.source || L('Kaynak belirtilmemiş', 'Source not specified')}
           </Text>
         </View>
       </ScrollView>
@@ -895,6 +921,7 @@ const ReaderBody = memo(function ReaderBody({
   fontScale, onFontChange,
 }) {
   const { theme, hc } = useUi();
+  const L = useL();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
@@ -931,9 +958,9 @@ const ReaderBody = memo(function ReaderBody({
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastAnim.setValue(0);
-    Animated.timing(toastAnim, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    Animated.timing(toastAnim, { toValue: 1, duration: 180, useNativeDriver: USE_NATIVE_DRIVER }).start();
     toastTimer.current = setTimeout(() => {
-      Animated.timing(toastAnim, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+      Animated.timing(toastAnim, { toValue: 0, duration: 220, useNativeDriver: USE_NATIVE_DRIVER }).start();
     }, 1500);
   }, [toastAnim]);
 
@@ -960,11 +987,11 @@ const ReaderBody = memo(function ReaderBody({
     setCounts((c) => ({ ...c, [current.id]: n }));
     if (target > 0 && n === target) {
       haptic('heavy');
-      showToast('Hedefe ulaştın, Allah kabul etsin');
+      showToast(L('Hedefe ulaştın, Allah kabul etsin', 'You reached the target, may Allah accept it'));
     } else {
       haptic('light');
     }
-  }, [counts, current, target, showToast]);
+  }, [counts, current, target, showToast, L]);
 
   const handleResetCount = useCallback(() => {
     if (!current) return;
@@ -979,25 +1006,25 @@ const ReaderBody = memo(function ReaderBody({
       if (current.arabic) parts.push(current.arabic);
       if (current.transliteration) parts.push(current.transliteration);
       if (current.meaning) parts.push(current.meaning);
-      if (current.virtue) parts.push(`Fazileti: ${current.virtue}`);
+      if (current.virtue) parts.push(`${L('Fazileti', 'Virtue')}: ${current.virtue}`);
       parts.push(`Kaynak: ${current.source || 'Hilal'}`);
       await Share.share({ message: parts.join('\n\n') });
     } catch {}
-  }, [current]);
+  }, [current, L]);
 
   const handleCopy = useCallback(async () => {
     if (!current || typeof Clipboard?.setStringAsync !== 'function') return;
     try {
       const parts = [current.title];
       if (current.arabic) parts.push(current.arabic);
-      if (current.transliteration) parts.push(`Okunuşu: ${current.transliteration}`);
-      if (current.meaning) parts.push(`Anlamı: ${current.meaning}`);
-      if (current.virtue) parts.push(`Fazileti: ${current.virtue}`);
+      if (current.transliteration) parts.push(`${L('Okunuşu', 'Transliteration')}: ${current.transliteration}`);
+      if (current.meaning) parts.push(`${L('Anlamı', 'Meaning')}: ${current.meaning}`);
+      if (current.virtue) parts.push(`${L('Fazileti', 'Virtue')}: ${current.virtue}`);
       await Clipboard.setStringAsync(parts.join('\n\n'));
       haptic();
-      showToast('Panoya kopyalandı');
+      showToast(L('Panoya kopyalandı', 'Copied to clipboard'));
     } catch {}
-  }, [current, showToast]);
+  }, [current, showToast, L]);
 
   const togglePanel = (name) => {
     haptic();
@@ -1062,7 +1089,7 @@ const ReaderBody = memo(function ReaderBody({
               onPress={() => goTo(index - 1)}
               disabled={index <= 0}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }}
-              accessibilityLabel="Önceki dua"
+              accessibilityLabel={L('Önceki dua', 'Previous dua')}
               style={{ opacity: index <= 0 ? 0.3 : 1 }}
             >
               <Ionicons name="chevron-back" size={18} color={theme.text} />
@@ -1074,7 +1101,7 @@ const ReaderBody = memo(function ReaderBody({
               onPress={() => goTo(index + 1)}
               disabled={index >= items.length - 1}
               hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
-              accessibilityLabel="Sonraki dua"
+              accessibilityLabel={L('Sonraki dua', 'Next dua')}
               style={{ opacity: index >= items.length - 1 ? 0.3 : 1 }}
             >
               <Ionicons name="chevron-forward" size={18} color={theme.text} />
@@ -1138,7 +1165,7 @@ const ReaderBody = memo(function ReaderBody({
       }]}>
         {panel === 'font' && (
           <View style={styles.panel}>
-            <Text style={[styles.panelTitle, { color: theme.text }]}>Yazı boyutu</Text>
+            <Text style={[styles.panelTitle, { color: theme.text }]}>{L('Yazı boyutu', 'Text size')}</Text>
             <View style={[styles.segment, {
               backgroundColor: theme.surfaceElevated || theme.background,
               borderColor: theme.border,
@@ -1151,14 +1178,14 @@ const ReaderBody = memo(function ReaderBody({
                     key={f.scale}
                     onPress={() => { haptic(); onFontChange(f.scale); }}
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={`Yazı boyutu ${f.label}`}
+                    accessibilityLabel={`${L('Yazı boyutu', 'Text size')} ${tL(f.label, f.labelEn)}`}
                     style={[styles.segmentBtn, active && { backgroundColor: accent }]}
                   >
                     <Text style={[styles.segmentText, {
                       color: active ? (hc ? '#000' : '#FFF') : theme.textDim,
                       fontSize: f.previewSize,
                     }]}>
-                      {f.label}
+                      {tL(f.label, f.labelEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1174,7 +1201,7 @@ const ReaderBody = memo(function ReaderBody({
                 onPress={handleTap}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel={`Sayaç ${count}. Artırmak için dokun`}
+                accessibilityLabel={L(`Sayaç ${count}. Artırmak için dokun`, `Counter ${count}. Tap to increase`)}
                 style={[styles.counterBtn, {
                   backgroundColor: accent,
                   borderColor: hc ? theme.text : 'transparent',
@@ -1200,7 +1227,7 @@ const ReaderBody = memo(function ReaderBody({
                         }]}
                       >
                         <Text style={[styles.targetText, { color: active ? accent : theme.textDim }]}>
-                          {t === 0 ? 'Sınırsız' : t}
+                          {t === 0 ? L('Sınırsız', 'Unlimited') : t}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -1223,11 +1250,11 @@ const ReaderBody = memo(function ReaderBody({
                   <TouchableOpacity
                     onPress={handleResetCount}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityLabel="Sayacı sıfırla"
+                    accessibilityLabel={L('Sayacı sıfırla', 'Reset counter')}
                     style={styles.resetBtn}
                   >
                     <Ionicons name="refresh" size={14} color={theme.textDim} />
-                    <Text style={[styles.counterHint, { color: theme.textDim }]}>Sıfırla</Text>
+                    <Text style={[styles.counterHint, { color: theme.textDim }]}>{L('Sıfırla', 'Reset')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1236,11 +1263,11 @@ const ReaderBody = memo(function ReaderBody({
         )}
 
         <View style={styles.dockRow}>
-          {dockBtn('text-outline', 'Yazı', () => togglePanel('font'), panel === 'font')}
-          {dockBtn('radio-button-on-outline', 'Sayaç', () => togglePanel('counter'), panel === 'counter')}
+          {dockBtn('text-outline', L('Yazı', 'Text'), () => togglePanel('font'), panel === 'font')}
+          {dockBtn('radio-button-on-outline', L('Sayaç', 'Counter'), () => togglePanel('counter'), panel === 'counter')}
           {typeof Clipboard?.setStringAsync === 'function'
-            && dockBtn('copy-outline', 'Kopyala', handleCopy, false)}
-          {dockBtn('share-social-outline', 'Paylaş', handleShare, false)}
+            && dockBtn('copy-outline', L('Kopyala', 'Copy'), handleCopy, false)}
+          {dockBtn('share-social-outline', L('Paylaş', 'Share'), handleShare, false)}
         </View>
       </View>
     </View>
@@ -1252,6 +1279,7 @@ const ReaderBody = memo(function ReaderBody({
    ================================================================ */
 export default function DualarScreen({ onBack }) {
   const { width: screenW } = useWindowDimensions();
+  const L = useL();
 
   const theme = useTheme();
   const showArabic = useAppStore((s) => s.showArabic);
@@ -1342,7 +1370,7 @@ export default function DualarScreen({ onBack }) {
     if (!data) return null;
     if (isSearching || query.trim()) {
       return {
-        title: 'Arama sonuçları',
+        title: L('Arama sonuçları', 'Search results'),
         icon: 'search',
         color: theme.primary,
         items: searchResults,
@@ -1357,24 +1385,24 @@ export default function DualarScreen({ onBack }) {
     }
     if (view.type === 'fav') {
       return {
-        title: 'Favorilerim',
+        title: L('Favorilerim', 'My Favorites'),
         icon: 'heart',
         color: FAV_COLOR,
         items: favItems,
-        desc: 'Kalbine dokunan dualar',
+        desc: L('Kalbine dokunan dualar', 'Supplications that touch your heart'),
       };
     }
     if (view.type === 'recent') {
       return {
-        title: 'Son okunanlar',
+        title: L('Son okunanlar', 'Recently read'),
         icon: 'time',
         color: theme.primary,
         items: recentItems,
-        desc: 'En son okuduğun dualar',
+        desc: L('En son okuduğun dualar', 'Your recently read duas'),
       };
     }
     return null;
-  }, [data, view, isSearching, query, searchResults, favItems, recentItems, theme.primary]);
+  }, [data, view, isSearching, query, searchResults, favItems, recentItems, theme.primary, L]);
 
   /* ---------- Eylemler ---------- */
   const addToRecent = useCallback((id) => {
@@ -1471,12 +1499,12 @@ export default function DualarScreen({ onBack }) {
             {scope.title}
           </Text>
           <Text style={[styles.scopeSub, { color: theme.textDim }]} numberOfLines={1}>
-            {scope.items.length} dua{scope.desc ? `, ${scope.desc.toLocaleLowerCase('tr-TR')}` : ''}
+            {scope.items.length} {L('dua', 'duas')}{scope.desc ? `${getCurrentLanguage() === 'en' ? ' · ' : ', '}${scope.desc.toLocaleLowerCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR')}` : ''}
           </Text>
         </View>
       </View>
     );
-  }, [scope, theme]);
+  }, [scope, theme, L]);
 
   const emptyForScope = useMemo(() => {
     if (query.trim()) {
@@ -1485,9 +1513,9 @@ export default function DualarScreen({ onBack }) {
           theme={theme}
           highContrast={!!highContrast}
           icon="search-outline"
-          title="Sonuç bulunamadı"
-          subtitle={`“${query.trim()}” için dua bulamadık. Daha kısa ya da farklı bir kelime dene.`}
-          actionLabel="Aramayı temizle"
+          title={L('Sonuç bulunamadı', 'No results found')}
+          subtitle={L(`“${query.trim()}” için dua bulamadık. Daha kısa ya da farklı bir kelime dene.`, `We could not find a dua for “${query.trim()}”. Try a shorter or different word.`)}
+          actionLabel={L('Aramayı temizle', 'Clear search')}
           onAction={() => setQuery('')}
         />
       );
@@ -1498,9 +1526,9 @@ export default function DualarScreen({ onBack }) {
           theme={theme}
           highContrast={!!highContrast}
           icon="heart-outline"
-          title="Henüz favorin yok"
-          subtitle="Beğendiğin bir duanın kalp simgesine dokun, burada hep elinin altında olsun."
-          actionLabel="Dualara göz at"
+          title={L('Henüz favorin yok', 'No favorites yet')}
+          subtitle={L('Beğendiğin bir duanın kalp simgesine dokun, burada hep elinin altında olsun.', 'Tap the heart icon on a dua you like and it will always be at hand here.')}
+          actionLabel={L('Dualara göz at', 'Browse duas')}
           onAction={goHome}
         />
       );
@@ -1511,9 +1539,9 @@ export default function DualarScreen({ onBack }) {
           theme={theme}
           highContrast={!!highContrast}
           icon="time-outline"
-          title="Henüz bir dua okumadın"
-          subtitle="Okuduğun dualar burada listelenir."
-          actionLabel="Dualara göz at"
+          title={L('Henüz bir dua okumadın', 'You have not read a dua yet')}
+          subtitle={L('Okuduğun dualar burada listelenir.', 'The duas you read are listed here.')}
+          actionLabel={L('Dualara göz at', 'Browse duas')}
           onAction={goHome}
         />
       );
@@ -1523,19 +1551,19 @@ export default function DualarScreen({ onBack }) {
         theme={theme}
         highContrast={!!highContrast}
         icon="book-outline"
-        title="Bu kategoride dua yok"
-        actionLabel="Ana sayfaya dön"
+        title={L('Bu kategoride dua yok', 'No duas in this category')}
+        actionLabel={L('Ana sayfaya dön', 'Back to home')}
         onAction={goHome}
       />
     );
-  }, [query, view.type, goHome, theme, highContrast]);
+  }, [query, view.type, goHome, theme, highContrast, L]);
 
   const headerTitle = isHome
-    ? 'Dualar'
-    : (query.trim() ? 'Arama' : scope?.title || 'Dualar');
+    ? L('Dualar', 'Duas')
+    : (query.trim() ? L('Arama', 'Search') : (scope?.title || L('Dualar', 'Duas')));
   const headerSub = isHome
     ? greeting.text
-    : (data ? `${data.list.length} dua içinde` : '');
+    : (data ? L(`${data.list.length} dua içinde`, `in ${data.list.length} duas`) : '');
 
   /* ================================================================
      Render
@@ -1551,7 +1579,7 @@ export default function DualarScreen({ onBack }) {
             <TouchableOpacity
               onPress={handleBack}
               activeOpacity={0.7}
-              accessibilityLabel="Geri dön"
+              accessibilityLabel={L('Geri dön', 'Go back')}
               style={[styles.headerBtn, {
                 backgroundColor: theme.surface,
                 borderColor: highContrast ? theme.text : theme.border,
@@ -1576,7 +1604,7 @@ export default function DualarScreen({ onBack }) {
           <TouchableOpacity
             onPress={() => { haptic(); goFav(); }}
             activeOpacity={0.7}
-            accessibilityLabel={`Favorilerim, ${favItems.length} dua`}
+            accessibilityLabel={L(`Favorilerim, ${favItems.length} dua`, `My favorites, ${favItems.length} duas`)}
             style={[styles.headerBtn, {
               backgroundColor: view.type === 'fav' ? tint(FAV_COLOR, 0.15) : theme.surface,
               borderColor: highContrast
@@ -1612,7 +1640,7 @@ export default function DualarScreen({ onBack }) {
             theme={theme}
             highContrast={!!highContrast}
             icon="cloud-offline-outline"
-            title="Dualar yüklenemedi"
+            title={L('Dualar yüklenemedi', 'Duas could not be loaded')}
             subtitle="Dua verisi okunamadı. Lütfen tekrar deneyin."
             actionLabel="Tekrar dene"
             onAction={retry}
@@ -1639,15 +1667,15 @@ export default function DualarScreen({ onBack }) {
               <ShortcutTile
                 icon="heart"
                 color={FAV_COLOR}
-                title="Favorilerim"
-                sub={favItems.length > 0 ? `${favItems.length} dua` : 'Henüz yok'}
+                title={L('Favorilerim', 'My Favorites')}
+                sub={favItems.length > 0 ? `${favItems.length} ${L('dua', 'duas')}` : L('Henüz yok', 'None yet')}
                 onPress={goFav}
               />
               <ShortcutTile
                 icon="time"
                 color={theme.primary}
-                title="Son okunanlar"
-                sub={recentItems.length > 0 ? `${recentItems.length} dua` : 'Henüz yok'}
+                title={L('Son okunanlar', 'Recently read')}
+                sub={recentItems.length > 0 ? `${recentItems.length} ${L('dua', 'duas')}` : L('Henüz yok', 'None yet')}
                 onPress={goRecent}
               />
             </View>
@@ -1657,7 +1685,7 @@ export default function DualarScreen({ onBack }) {
                 <SectionTitle
                   title={greeting.text}
                   hint={greeting.hint}
-                  actionLabel="Tümü"
+                  actionLabel={L('Tümü', 'All')}
                   onAction={() => goCategory(nowItems.cat.id)}
                 />
                 <ScrollView
@@ -1681,8 +1709,8 @@ export default function DualarScreen({ onBack }) {
             {recentItems.length > 0 && (
               <>
                 <SectionTitle
-                  title="Kaldığın yerden devam et"
-                  actionLabel={recentItems.length > 3 ? 'Tümü' : null}
+                  title={L('Kaldığın yerden devam et', 'Continue where you left off')}
+                  actionLabel={recentItems.length > 3 ? L('Tümü', 'All') : null}
                   onAction={goRecent}
                 />
                 <ScrollView
@@ -1703,7 +1731,7 @@ export default function DualarScreen({ onBack }) {
               </>
             )}
 
-            <SectionTitle title="Kategoriler" hint="Konuya göre dua bul" />
+            <SectionTitle title={L('Kategoriler', 'Categories')} hint={L('Konuya göre dua bul', 'Find a dua by topic')} />
             <View style={styles.tileGrid}>
               {data.cats.map((c) => (
                 <CategoryTile
@@ -1819,6 +1847,9 @@ const styles = StyleSheet.create({
 
   /* Günün duası */
   hero: { borderRadius: 26, overflow: 'hidden' },
+  heroPressable: { borderRadius: 26, overflow: 'hidden' },
+  heroHeartSpacer: { width: 32, height: 32 },
+  heroHeartOverlay: { position: 'absolute', top: 22, right: 22, zIndex: 3 },
   heroInner: { padding: 22, minHeight: 216 },
   heroWatermark: { position: 'absolute', right: -28, bottom: -28, opacity: 0.1 },
   heroTop: {
@@ -1942,10 +1973,19 @@ const styles = StyleSheet.create({
   scopeSub: { fontSize: 13.5, fontWeight: '500', marginTop: 2 },
 
   /* Modern Dua Kartı */
-  row: {
+  rowWrap: {
     borderRadius: 22,
     marginBottom: 12,
+  },
+  row: {
+    borderRadius: 22,
     padding: 16,
+  },
+  rowHeartOverlay: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    zIndex: 3,
   },
   rowTop: {
     flexDirection: 'row',

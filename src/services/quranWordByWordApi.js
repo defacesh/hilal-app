@@ -3,14 +3,17 @@
 // Cache: AsyncStorage, 30 gün TTL
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getCurrentLanguage } from '../i18n/TranslationContext';
 
 const API_BASE = 'https://api.quran.com/api/v4';
-const CACHE_PREFIX = '@quran/wbw/v2/'; // Sürüm güncellendi (Türkçe map için)
+const CACHE_PREFIX = '@quran/wbw/v3/'; // Sürüm güncellendi (tam sure + dil desteği)
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 gün
 const REQUEST_TIMEOUT_MS = 15000;
 
 // Diyanet İşleri Başkanlığı Türkçe meal ID'si (Quran.com'da 77)
 export const DEFAULT_TRANSLATION_ID = 77;
+// Saheeh International İngilizce meal ID'si (Quran.com'da 20)
+export const DEFAULT_EN_TRANSLATION_ID = 20;
 
 /* ================================================================
    Sık Karşılaşılan Kelime Çevirileri Sözlüğü (İngilizce -> Türkçe)
@@ -30,7 +33,6 @@ const TR_WORD_DICTIONARY = {
   'You': 'Sadece Sen',
   'we worship': 'ibadet ederiz',
   'and': 've',
-  'You': 'Sadece Senden',
   'we ask for help': 'yardım dileriz',
   'Guide': 'Hidayet et / İlet',
   'us': 'bizi',
@@ -108,8 +110,9 @@ function normalizeVerse(verse) {
         .filter((w) => w && w.char_type_name !== 'end')
         .map((w, i) => {
           const rawTrans = stripHtml(w.translation?.text || '');
-          // İngilizce gelen kelimeyi Türkçe sözlükle eşleştiriyoruz, yoksa ham halini bırakıyoruz
-          const localizedTrans = translateWord(rawTrans);
+          // İngilizce gelen kelimeyi Türkçe sözlükle eşleştiriyoruz, yoksa ham halini bırakıyoruz.
+          // Uygulama dili İngilizce ise ham İngilizce metin korunur.
+          const localizedTrans = getCurrentLanguage() === 'en' ? rawTrans : translateWord(rawTrans);
 
           return {
             id: w.id,
@@ -167,10 +170,11 @@ export async function fetchSurahWordByWord(
   } catch {}
 
   // 2. API
+  // per_page verilmezse Quran.com varsayılan olarak yalnızca 10 ayet döndürür.
   const url =
     `${API_BASE}/verses/by_chapter/${surahNumber}` +
     `?words=true&word_fields=text_uthmani,translation,transliteration` +
-    `&translations=${translationId}&fields=text_uthmani`;
+    `&translations=${translationId}&fields=text_uthmani&per_page=300`;
 
   const json = await fetchWithTimeout(url);
 

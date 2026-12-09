@@ -319,7 +319,7 @@ export default function NotificationTestScreen({ onBack }) {
         await refreshAll();
       } catch (e) {
         // Schedule errors are not critical for test function
-        if (__DEV__) pushLog('warn', \`Planlanamadı: ${e?.message ?? String(e)}\`);
+        if (__DEV__) pushLog('warn', 'Planlanamadı: ' + (e?.message ?? String(e)));
       }
     });
   }, [withLoading, pushLog, refreshAll]);
@@ -340,7 +340,7 @@ export default function NotificationTestScreen({ onBack }) {
         await refreshAll();
       } catch (e) {
         // Schedule errors are not critical for test function
-        if (__DEV__) pushLog('warn', \`Planlanamadı: ${e?.message ?? String(e)}\`);
+        if (__DEV__) pushLog('warn', 'Planlanamadı: ' + (e?.message ?? String(e)));
       }
     });
   }, [withLoading, pushLog, refreshAll]);

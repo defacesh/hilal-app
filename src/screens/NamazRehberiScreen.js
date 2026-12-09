@@ -29,16 +29,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore, useTheme } from '../store/useAppStore';
 
-import {
-  SECTIONS,
-  VAKITLER,
-  buildPrayerSteps,
-  getRakatCount,
-  getGuideForAudience,
-  DUA_MAP,
-  DUA_CATEGORIES,
-  FIKIH_NOTE,
-} from '../data/prayerGuide';
+import * as PrayerGuideTR from '../data/prayerGuide';
+import * as PrayerGuideEN from '../data/prayerGuideEn';
+import { useTranslation, getCurrentLanguage, tL } from '../i18n/TranslationContext';
+
+// Aktif dildeki rehber verisini döndürür.
+const pg = () => (getCurrentLanguage() === 'en' ? PrayerGuideEN : PrayerGuideTR);
 
 /* ================================================================
    Opsiyonel modüller
@@ -59,76 +55,81 @@ const hapticLight = () => {
    ================================================================ */
 const arr = (x) => (Array.isArray(x) ? x : []);
 
+// Ekranda büyük/küçük harfe çevirirken aktif dilin kurallarını kullanır.
+const upperLabel = (s) => String(s || '').toLocaleUpperCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR');
+const lowerLabel = (s) => String(s || '').toLocaleLowerCase(getCurrentLanguage() === 'en' ? 'en-US' : 'tr-TR');
+
 const LOCAL_MIN = 0.85;
 const LOCAL_MAX = 1.6;
 const LOCAL_STEP = 0.15;
 
 const QUICK_TILES = [
-  { id: 'bilgi',    label: 'Abdest',    icon: 'water-outline' },
-  { id: 'kilinis',  label: 'Kılınış',   icon: 'footsteps-outline' },
-  { id: 'namazlar', label: 'Namazlar',  icon: 'list-outline' },
-  { id: 'rehber',   label: 'Dua & Sure', icon: 'book-outline' },
+  { id: 'bilgi',    label: 'Abdest',    labelEn: 'Wudu',        icon: 'water-outline' },
+  { id: 'kilinis',  label: 'Kılınış',   labelEn: 'How to Pray', icon: 'footsteps-outline' },
+  { id: 'namazlar', label: 'Namazlar',  labelEn: 'Prayers',     icon: 'list-outline' },
+  { id: 'rehber',   label: 'Dua & Sure', labelEn: 'Duas & Surahs', icon: 'book-outline' },
 ];
 
 const KISILER_GRUP = [
   {
     grupKey: 'yetiskin',
     grupBaslik: 'Yetişkin',
+    grupBaslikEn: 'Adult',
     secenekler: [
-      { id: 'erkek', label: 'Erkek' },
-      { id: 'kadin', label: 'Kadın' },
+      { id: 'erkek', label: 'Erkek', labelEn: 'Men' },
+      { id: 'kadin', label: 'Kadın', labelEn: 'Women' },
     ],
   },
   {
     grupKey: 'cocuk',
     grupBaslik: 'Çocuk',
+    grupBaslikEn: 'Children',
     secenekler: [
-      { id: 'erkek_cocuk', label: 'Erkek Çocuk' },
-      { id: 'kiz_cocuk', label: 'Kız Çocuk' },
+      { id: 'erkek_cocuk', label: 'Erkek Çocuk', labelEn: 'Boys' },
+      { id: 'kiz_cocuk', label: 'Kız Çocuk', labelEn: 'Girls' },
     ],
   },
 ];
 
 // Sayfanın renk kimliği uygulama vurgusundan bağımsızdır.
 // Açık temada koyu, koyu temada açık ton kullanılır; böylece metin kontrastı korunur.
-const AUDIENCE_ACCENTS = {
-  erkek: { light: '#0369A1', dark: '#38BDF8' },
-  kadin: { light: '#BE185D', dark: '#F472B6' },
-  cocuk: { light: '#B45309', dark: '#FBBF24' },
-};
-
-const getAudienceAccent = (id, theme, highContrast = false) => {
-  const p = AUDIENCE_ACCENTS[id] || AUDIENCE_ACCENTS.erkek;
-  return theme?.isLight && !highContrast ? p.light : p.dark;
-};
-
-// Segment kontrolleri koyu şerit üzerinde çalışır; her zaman açık vurgu tonu kullanılır.
-const getBrightAudienceAccent = (id) => (AUDIENCE_ACCENTS[id] || AUDIENCE_ACCENTS.erkek).dark;
 
 const AUDIENCE_PAGES = [
   {
     id: 'erkek',
     label: 'Erkek',
+    labelEn: 'Men',
     icon: 'man-outline',
     desc: 'Erkekler için namazın adım adım kılınışı.',
+    descEn: 'Step-by-step prayer guide for men.',
     heroTitle: 'Erkekler için namaz rehberi',
+    heroTitleEn: 'Prayer guide for men',
     heroDesc: 'Farz, sünnet ve vacip namazların kılınışı; abdest, dua ve hükümler tek yerde.',
+    heroDescEn: 'How to perform obligatory, sunnah and witr prayers; wudu, duas and rulings in one place.',
   },
   {
     id: 'kadin',
     label: 'Kadın',
+    labelEn: 'Women',
     icon: 'woman-outline',
     desc: 'Kadınlar için namazın adım adım kılınışı.',
+    descEn: 'Step-by-step prayer guide for women.',
     heroTitle: 'Kadınlar için namaz rehberi',
+    heroTitleEn: 'Prayer guide for women',
     heroDesc: 'Kadınlara özel kılınış farklarıyla tüm namaz bilgileri sade anlatımda.',
+    heroDescEn: 'All prayer knowledge in plain language, including differences specific to women.',
   },
   {
     id: 'cocuk',
     label: 'Çocuklar',
+    labelEn: 'Children',
     icon: 'happy-outline',
     desc: 'Çocuklara özel sade ve anlaşılır kılınış rehberi.',
+    descEn: 'A simple, clear prayer guide made for children.',
     heroTitle: 'Çocuklar için namaz rehberi',
+    heroTitleEn: 'Prayer guide for children',
     heroDesc: 'Büyük adımlar, kolay anlatım. Çocuklar namazı adım adım buradan öğrenir.',
+    heroDescEn: 'Big steps, easy explanation. Children learn the prayer step by step here.',
   },
 ];
 
@@ -136,6 +137,11 @@ const AUDIENCE_FIKIH_NOTE = {
   erkek: 'Erkekler için farz, sünnet ve cuma hükümleri bu sayfada özetlenir.',
   kadin: 'Kadınlara özel hayız/nifas ve cuma hükümleri bu sayfada özetlenir.',
   cocuk: 'Çocuklar için namaz alışkanlığı ve yaş hükümleri sade anlatımla verilir.',
+};
+const AUDIENCE_FIKIH_NOTE_EN = {
+  erkek: 'Obligatory, sunnah and Friday prayer rulings for men are summarized on this page.',
+  kadin: 'Menstruation/postpartum and Friday prayer rulings specific to women are summarized on this page.',
+  cocuk: 'Prayer habits and age-related rulings for children are explained simply.',
 };
 
 const PRAYER_VIDEOS = {
@@ -154,19 +160,19 @@ function getRakatStructure(vakitId, bolumAdi, rakatCount) {
 
   const items = [];
   for (let i = 1; i <= n; i += 1) {
-    let okuma = 'Fatiha + Zamm-ı Sure';
-    if (isFarz && i >= 3) okuma = 'Sadece Fatiha';
-    if (i === 1) okuma = `Sübhaneke + ${okuma}`;
-    if ((isIkindiIlkSunnet || isYatsiIlkSunnet) && i === 3) okuma = `Sübhaneke + ${okuma}`;
-    if (isVitir && i === 3) okuma = 'Fatiha + Sure + Kunut';
+    let okuma = tL('Fatiha + Zamm-ı Sure', 'Fatiha + additional surah');
+    if (isFarz && i >= 3) okuma = tL('Sadece Fatiha', 'Only Fatiha');
+    if (i === 1) okuma = tL(`Sübhaneke + ${okuma}`, `Subhanaka + ${okuma}`);
+    if ((isIkindiIlkSunnet || isYatsiIlkSunnet) && i === 3) okuma = tL(`Sübhaneke + ${okuma}`, `Subhanaka + ${okuma}`);
+    if (isVitir && i === 3) okuma = tL('Fatiha + Sure + Kunut', 'Fatiha + Surah + Qunut');
 
-    let durum = 'Kıyam → Rüku → Secde';
+    let durum = tL('Kıyam → Rüku → Secde', 'Standing → Bowing → Prostration');
     if (i === 2 && n > 2) {
       durum = (isIkindiIlkSunnet || isYatsiIlkSunnet)
-        ? '1. Oturuş (Tahiyyat + Salli-Barik)'
-        : '1. Oturuş (Tahiyyat)';
+        ? tL('1. Oturuş (Tahiyyat + Salli-Barik)', '1st Sitting (Tahiyyat + Salawat)')
+        : tL('1. Oturuş (Tahiyyat)', '1st Sitting (Tahiyyat)');
     } else if (i === n) {
-      durum = 'Son Oturuş → Selam';
+      durum = tL('Son Oturuş → Selam', 'Final Sitting → Salam');
     }
     items.push({ rakat: i, okuma, durum });
   }
@@ -195,12 +201,14 @@ const rekatLabel = (rakats) => {
   const list = s.match(/^\s*(\d+(?:\s*(?:,|veya|ile)\s*\d+)+)\s*Rek/i);
   if (list) {
     const joined = list[1].replace(/\s*(?:,|veya|ile)\s*/gi, '–').replace(/\s+/g, '');
-    return `${joined} rekât`;
+    return tL(`${joined} rekât`, `${joined} rakats`);
   }
   const single = s.match(/(\d+)\s*Rek/i);
-  if (single) return `${single[1]} rekât`;
+  if (single) return tL(`${single[1]} rekât`, `${single[1]} rakats`);
   return null;
 };
+
+const resultLabel = (n) => tL(`${n} sonuç`, `${n} results`);
 
 const CATEGORY_ICONS = {
   'Farz Namazlar': 'sunny-outline',
@@ -314,7 +322,10 @@ const Segment = memo(function Segment({
     return () => { try { animation?.stop(); } catch {} };
   }, [hovered, hoverAnim]);
 
-  const idleFg = a.highContrast ? '#FFFFFF' : 'rgba(255, 255, 255, 0.68)';
+  const isLightTheme = Boolean(a.theme?.isLight);
+  const idleFg = a.highContrast
+    ? '#FFFFFF'
+    : (isLightTheme ? a.theme.textDim : 'rgba(255, 255, 255, 0.68)');
   const fg = selected ? (a.highContrast ? readableOn(accent) : accent) : idleFg;
 
   return (
@@ -327,7 +338,7 @@ const Segment = memo(function Segment({
       accessible
       accessibilityRole={role}
       accessibilityState={{ selected }}
-      accessibilityLabel={`${option.label}${selected ? ', seçili' : ''}`}
+      accessibilityLabel={`${option.label}${selected ? tL(', seçili', ', selected') : ''}`}
       onLayout={(e) => onLayoutItem(index, e.nativeEvent.layout.x)}
       style={[
         styles.segment,
@@ -345,7 +356,12 @@ const Segment = memo(function Segment({
           pointerEvents="none"
           style={[
             styles.segmentHover,
-            { backgroundColor: a.highContrast ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.10)', opacity: hoverAnim },
+            {
+              backgroundColor: a.highContrast
+                ? 'rgba(255, 255, 255, 0.16)'
+                : (isLightTheme ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.10)'),
+              opacity: hoverAnim,
+            },
           ]}
         />
       ) : null}
@@ -396,8 +412,12 @@ const SegmentedControl = memo(function SegmentedControl({
       style={[
         styles.segmentTrack,
         {
-          backgroundColor: a.highContrast ? '#000000' : '#121C25',
-          borderColor: a.highContrast ? '#FFFFFF' : 'rgba(255, 255, 255, 0.10)',
+          backgroundColor: a.highContrast
+            ? '#000000'
+            : (a.theme?.isLight ? (a.theme.surfaceElevated || a.theme.surface) : '#121C25'),
+          borderColor: a.highContrast
+            ? '#FFFFFF'
+            : (a.theme?.isLight ? a.theme.border : 'rgba(255, 255, 255, 0.10)'),
           borderWidth: a.highContrast ? 2 : 1,
         },
         style,
@@ -474,7 +494,7 @@ const IconButton = memo(function IconButton({ name, onPress, label }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Dokunarak işlemi gerçekleştirin"
+      accessibilityHint={tL('Dokunarak işlemi gerçekleştirin', 'Tap to perform the action')}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       style={[
         styles.iconBtn,
@@ -505,7 +525,7 @@ const SectionTitle = memo(function SectionTitle({ children, rightLabel, icon }) 
       </Text>
       {rightLabel ? (
         <View style={[styles.sectionCount, { backgroundColor: theme.surfaceElevated, borderColor: a.border, borderWidth: a.bw }]}>
-          <Text style={a.t(11, '800', a.muted)}>{rightLabel}</Text>
+          <Text style={a.t(11, '800', a.dim)}>{rightLabel}</Text>
         </View>
       ) : null}
     </View>
@@ -533,7 +553,7 @@ const SearchBar = memo(function SearchBar({ value, onChangeText, placeholder, la
         accessibilityLabel={label}
       />
       {value ? (
-        <TouchableOpacity onPress={() => onChangeText('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Aramayı temizle">
+        <TouchableOpacity onPress={() => onChangeText('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel={tL('Aramayı temizle', 'Clear search')}>
           <Ionicons name="close-circle" size={a.fs(18)} color={a.muted} />
         </TouchableOpacity>
       ) : null}
@@ -548,8 +568,8 @@ const StepRow = memo(function StepRow({ st, onPress, completed }) {
       onPress={onPress}
       activeOpacity={0.75}
       accessibilityRole="button"
-      accessibilityLabel={`Adım ${st.step}: ${st.title}${completed ? ', tamamlandı' : ''}`}
-      accessibilityHint="Detayları görmek için dokunun"
+      accessibilityLabel={tL(`Adım ${st.step}: ${st.title}${completed ? ', tamamlandı' : ''}`, `Step ${st.step}: ${st.title}${completed ? ', completed' : ''}`)}
+      accessibilityHint={tL('Detayları görmek için dokunun', 'Tap to see details')}
       style={[
         styles.stepRow,
         { minHeight: a.minTouch + 12, backgroundColor: a.theme.surface, borderColor: a.border, borderWidth: a.bw },
@@ -660,7 +680,7 @@ const RakatSummaryStrip = memo(function RakatSummaryStrip({ structure }) {
 
   return (
     <Card style={styles.rakatCard}>
-      <Text style={[a.t(11, '800', a.pageAccent), styles.eyebrow, { marginBottom: 10 }]}>REKÂT AKIŞ ÖZETİ</Text>
+      <Text style={[a.t(11, '800', a.pageAccent), styles.eyebrow, { marginBottom: 10 }]}>{tL('REKÂT AKIŞ ÖZETİ', 'RAKAT FLOW SUMMARY')}</Text>
       <View style={{ gap: 8 }}>
         {structure.map((item) => (
           <View
@@ -702,16 +722,16 @@ const DuaBlock = memo(function DuaBlock({ dua, show, mult = 1 }) {
   return (
     <View style={[styles.duaBox, { backgroundColor: theme.surfaceElevated, borderColor: a.border, borderWidth: a.bw }]}>
       <View style={styles.duaHeaderRow}>
-        <Text style={[a.t(12, '800', a.pageAccent), styles.flex1]}>{dua.title.toLocaleUpperCase('tr-TR')}</Text>
+        <Text style={[a.t(12, '800', a.pageAccent), styles.flex1]}>{upperLabel(dua.title)}</Text>
         <TouchableOpacity
           onPress={handleCopy}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel={`${dua.title} metnini kopyala`}
+          accessibilityLabel={tL(`${dua.title} metnini kopyala`, `Copy ${dua.title} text`)}
           style={styles.copyBtn}
         >
           <Ionicons name={copied ? 'checkmark-circle' : 'copy-outline'} size={a.fs(16)} color={copied ? a.pageAccent : a.muted} />
-          <Text style={a.t(11.5, '700', copied ? a.pageAccent : a.muted)}>{copied ? 'Kopyalandı' : 'Kopyala'}</Text>
+          <Text style={a.t(11.5, '700', copied ? a.pageAccent : a.muted)}>{copied ? tL('Kopyalandı', 'Copied') : tL('Kopyala', 'Copy')}</Text>
         </TouchableOpacity>
       </View>
       {s.ar ? (
@@ -735,7 +755,7 @@ const DuaCard = memo(function DuaCard({ dua, isOpen, onToggle, onShare }) {
         activeOpacity={0.75}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
-        accessibilityLabel={`${dua.title}. ${isOpen ? 'Açık' : 'Kapalı'}`}
+        accessibilityLabel={`${dua.title}. ${isOpen ? tL('Açık', 'Open') : tL('Kapalı', 'Closed')}`}
         style={[styles.infoHead, { minHeight: a.minTouch }]}
       >
         <View style={[styles.infoIcon, { backgroundColor: a.glow }]}>
@@ -754,7 +774,7 @@ const DuaCard = memo(function DuaCard({ dua, isOpen, onToggle, onShare }) {
       {isOpen ? (
         <View style={{ marginTop: 10, gap: 10 }}>
           <DuaBlock dua={dua} />
-          <ActionButton label="Paylaş" icon="share-social-outline" onPress={onShare} secondary />
+          <ActionButton label={tL('Paylaş', 'Share')} icon="share-social-outline" onPress={onShare} secondary />
         </View>
       ) : null}
     </Card>
@@ -773,7 +793,7 @@ const CustomConfirmModal = memo(function CustomConfirmModal({ visible, title, me
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={styles.confirmOverlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onCancel} accessibilityLabel="Kapat" />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onCancel} accessibilityLabel={tL('Kapat', 'Close')} />
         <View
           style={[
             styles.confirmCard,
@@ -791,7 +811,7 @@ const CustomConfirmModal = memo(function CustomConfirmModal({ visible, title, me
               onPress={onCancel}
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel="Vazgeç"
+              accessibilityLabel={tL('Vazgeç', 'Cancel')}
               style={[
                 styles.confirmBtn,
                 {
@@ -802,14 +822,14 @@ const CustomConfirmModal = memo(function CustomConfirmModal({ visible, title, me
                 },
               ]}
             >
-              <Text style={a.t(14, '700', a.muted)}>Vazgeç</Text>
+              <Text style={a.t(14, '700', a.muted)}>{tL('Vazgeç', 'Cancel')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={onConfirm}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Devam Et"
+              accessibilityLabel={tL('Devam Et', 'Continue')}
               style={[
                 styles.confirmBtn,
                 {
@@ -820,7 +840,7 @@ const CustomConfirmModal = memo(function CustomConfirmModal({ visible, title, me
                 },
               ]}
             >
-              <Text style={a.t(14, '800', a.onPrimary)}>Devam Et</Text>
+              <Text style={a.t(14, '800', a.onPrimary)}>{tL('Devam Et', 'Continue')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -836,7 +856,8 @@ const VideoBox = memo(function VideoBox({ videoId, onOpenAlert }) {
   const a = useA11y();
   const { theme } = a;
 
-  if (!videoId) return null;
+  // İngilizce için video içerikleri gösterilmez.
+  if (!videoId || getCurrentLanguage() === 'en') return null;
 
   return (
     <View style={styles.videoWrap}>
@@ -844,7 +865,7 @@ const VideoBox = memo(function VideoBox({ videoId, onOpenAlert }) {
         onPress={() => { hapticLight(); onOpenAlert(videoId); }}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel="Anlatım Videosunu İzle. YouTube uygulamasında açılır."
+        accessibilityLabel={tL('Anlatım Videosunu İzle. YouTube uygulamasında açılır.', 'Watch the explanation video. Opens in the YouTube app.')}
         style={[
           styles.videoButtonCard,
           {
@@ -859,8 +880,8 @@ const VideoBox = memo(function VideoBox({ videoId, onOpenAlert }) {
           <Ionicons name="logo-youtube" size={a.fs(24)} color="#FF0000" />
         </View>
         <View style={styles.flex1}>
-          <Text style={a.t(14, '800')}>Anlatım Videosunu İzle</Text>
-          <Text style={[a.t(12, '500', a.dim), { marginTop: 2 }]}>YouTube uygulamasında açılır</Text>
+          <Text style={a.t(14, '800')}>{tL('Anlatım Videosunu İzle', 'Watch the Explanation Video')}</Text>
+          <Text style={[a.t(12, '500', a.dim), { marginTop: 2 }]}>{tL('YouTube uygulamasında açılır', 'Opens in the YouTube app')}</Text>
         </View>
         <View style={[styles.playBtn, { backgroundColor: '#FF0000', width: 40, height: 40 }, softShadow(a)]}>
           <Ionicons name="play" size={a.fs(18)} color="#FFFFFF" />
@@ -953,7 +974,7 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
     if (!st) return;
     try {
       await Share.share({
-        message: `${guide?.title || 'Namaz Rehberi'}\n\nAdım ${st.step}: ${st.title}\n${st.desc}\n\nNİDA — Namaz Rehberi`,
+        message: `${guide?.title || tL('Namaz Rehberi', 'Prayer Guide')}\n\n${tL('Adım', 'Step')} ${st.step}: ${st.title}\n${st.desc}\n\nHİLAL — ${tL('Namaz Rehberi', 'Prayer Guide')}`,
       });
     } catch {}
   }, [index, guide]);
@@ -961,7 +982,7 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
   if (!guide || total === 0) return null;
   const st = steps[index];
   if (!st) return null;
-  const duas = arr(st.duaIds).map((id) => DUA_MAP[id]).filter(Boolean);
+  const duas = arr(st.duaIds).map((id) => pg().DUA_MAP[id]).filter(Boolean);
 
   const isFirst = index === 0;
   const isLast = index === total - 1;
@@ -972,7 +993,7 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
   return (
     <Modal visible transparent animationType={a.reduceMotion ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Kapat" />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel={tL('Kapat', 'Close')} />
 
         <View
           style={[
@@ -991,19 +1012,19 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
 
           <View style={styles.sheetTop}>
             <View style={styles.flex1}>
-              <Text style={[a.t(10, '800', a.pageAccent), styles.eyebrow]}>ADIM ADIM REHBER</Text>
+              <Text style={[a.t(10, '800', a.pageAccent), styles.eyebrow]}>{tL('ADIM ADIM REHBER', 'STEP-BY-STEP GUIDE')}</Text>
               <Text accessibilityRole="header" style={[a.t(17, '900'), { marginTop: 2 }]} numberOfLines={2}>{guide.title}</Text>
               {guide.subtitle ? (
                 <Text style={[a.t(12, '600', a.muted), { marginTop: 2 }]} numberOfLines={1}>{guide.subtitle}</Text>
               ) : null}
             </View>
-            <IconButton name="share-social-outline" onPress={onShare} label="Paylaş" />
-            <IconButton name="close" onPress={onClose} label="Kapat" />
+            <IconButton name="share-social-outline" onPress={onShare} label={tL('Paylaş', 'Share')} />
+            <IconButton name="close" onPress={onClose} label={tL('Kapat', 'Close')} />
           </View>
 
           <View style={styles.progressRow}>
             <View style={[styles.progressPill, { backgroundColor: a.glow }]}>
-              <Text style={a.t(11.5, '800', a.pageAccent)}>Adım {index + 1} / {total}</Text>
+              <Text style={a.t(11.5, '800', a.pageAccent)}>{tL('Adım', 'Step')} {index + 1} / {total}</Text>
             </View>
             <View style={[styles.track, { backgroundColor: theme.surfaceElevated, height: a.highContrast ? 8 : 6 }]}>
               <View style={[styles.trackFill, { backgroundColor: a.pageAccent, width: `${((index + 1) / total) * 100}%` }]} />
@@ -1026,7 +1047,7 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
               >
                 {st.group ? (
                   <View style={[styles.groupPill, { backgroundColor: a.glow }]}>
-                    <Text style={[a.t(10.5, '800', a.pageAccent), styles.eyebrow]}>{String(st.group).toLocaleUpperCase('tr-TR')}</Text>
+                    <Text style={[a.t(10.5, '800', a.pageAccent), styles.eyebrow]}>{upperLabel(st.group)}</Text>
                   </View>
                 ) : null}
                 <View style={styles.titleRow}>
@@ -1041,15 +1062,15 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
                   <View style={styles.duaStack}>
                     <SegmentedControl
                       options={[
-                        { id: 'ar', label: 'Arapça' },
-                        { id: 'tr', label: 'Okunuş' },
-                        { id: 'ml', label: 'Meal' },
+                        { id: 'ar', label: tL('Arapça', 'Arabic') },
+                        { id: 'tr', label: tL('Okunuş', 'Transliteration') },
+                        { id: 'ml', label: tL('Meal', 'Meaning') },
                       ]}
                       value={show}
                       onChange={toggleShow}
                       multiple
                       role="button"
-                      accessibilityLabel="Gösterilecek içerik"
+                      accessibilityLabel={tL('Gösterilecek içerik', 'Content to show')}
                     />
                     {duas.map((d) => <DuaBlock key={d.id} dua={d} show={show} mult={localMult} />)}
                   </View>
@@ -1066,7 +1087,7 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
                   onPress={() => changeStep(i, i > index ? 'next' : 'prev')}
                   hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Adım ${i + 1}`}
+                  accessibilityLabel={tL(`Adım ${i + 1}`, `Step ${i + 1}`)}
                   style={[styles.dot, { backgroundColor: i === index ? a.pageAccent : a.border, width: i === index ? 20 : 7 }]}
                 />
               ))}
@@ -1076,18 +1097,18 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
           <View style={[styles.fontBar, { borderTopColor: a.border }]}>
             <View style={styles.fontLabel}>
               <Ionicons name="text-outline" size={a.fs(15)} color={a.pageAccent} />
-              <Text style={a.t(12, '700', a.muted)}>Yazı boyutu</Text>
+              <Text style={a.t(12, '700', a.muted)}>{tL('Yazı boyutu', 'Text size')}</Text>
             </View>
             <View style={styles.fontCtl}>
               <TouchableOpacity
-                onPress={() => bump(-LOCAL_STEP)} disabled={atMin} accessibilityLabel="Yazıyı küçült"
+                onPress={() => bump(-LOCAL_STEP)} disabled={atMin} accessibilityLabel={tL('Yazıyı küçült', 'Decrease text size')}
                 style={[styles.fontBtn, { width: a.minTouch - 8, height: a.minTouch - 8, borderColor: a.border, borderWidth: a.bw, backgroundColor: theme.surfaceElevated, opacity: atMin ? 0.4 : 1 }]}
               >
                 <Ionicons name="remove" size={a.fs(16)} color={theme.text} />
               </TouchableOpacity>
               <Text style={[a.t(11.5, '800', a.pageAccent), styles.fontPct]}>{Math.round(localMult * 100)}%</Text>
               <TouchableOpacity
-                onPress={() => bump(LOCAL_STEP)} disabled={atMax} accessibilityLabel="Yazıyı büyüt"
+                onPress={() => bump(LOCAL_STEP)} disabled={atMax} accessibilityLabel={tL('Yazıyı büyüt', 'Increase text size')}
                 style={[styles.fontBtn, { width: a.minTouch - 8, height: a.minTouch - 8, borderColor: a.border, borderWidth: a.bw, backgroundColor: theme.surfaceElevated, opacity: atMax ? 0.4 : 1 }]}
               >
                 <Ionicons name="add" size={a.fs(16)} color={theme.text} />
@@ -1099,20 +1120,20 @@ const StepModal = memo(function StepModal({ guide, onClose, onProgressChange, on
             <TouchableOpacity
               onPress={() => changeStep(index - 1, 'prev')} disabled={isFirst}
               accessibilityRole="button"
-              accessibilityLabel="Önceki adım"
+              accessibilityLabel={tL('Önceki adım', 'Previous step')}
               style={[styles.navBtn, { minHeight: a.minTouch + 4, backgroundColor: theme.surfaceElevated, borderColor: a.border, borderWidth: a.bw, opacity: isFirst ? 0.4 : 1 }]}
             >
               <Ionicons name="chevron-back" size={a.fs(20)} color={theme.text} />
-              <Text style={a.t(14, '700')}>Önceki</Text>
+              <Text style={a.t(14, '700')}>{tL('Önceki', 'Previous')}</Text>
 
             </TouchableOpacity>
             <TouchableOpacity
               onPress={isLast ? onClose : () => changeStep(index + 1, 'next')}
               accessibilityRole="button"
-              accessibilityLabel={isLast ? 'Bitir' : 'Sonraki adım'}
+              accessibilityLabel={isLast ? tL('Bitir', 'Finish') : tL('Sonraki adım', 'Next step')}
               style={[styles.navBtn, { minHeight: a.minTouch + 4, backgroundColor: a.pageAccent, borderColor: a.pageAccent, borderWidth: a.bw }, softShadow(a)]}
             >
-              <Text style={a.t(14, '800', a.onPrimary)}>{isLast ? 'Bitir' : 'Sonraki'}</Text>
+              <Text style={a.t(14, '800', a.onPrimary)}>{isLast ? tL('Bitir', 'Finish') : tL('Sonraki', 'Next')}</Text>
               <Ionicons name={isLast ? 'checkmark' : 'chevron-forward'} size={a.fs(20)} color={a.onPrimary} />
             </TouchableOpacity>
           </View>
@@ -1135,7 +1156,7 @@ const PrayerDetailModal = memo(function PrayerDetailModal({ item, onClose, onOpe
     if (!item) return;
     try {
       await Share.share({
-        message: `${item.name}\n${item.rakats || ''}\n\n${item.details || ''}\n\nVakit: ${item.vakit || '-'}\n\nNİDA — Namaz Rehberi`,
+        message: `${item.name}\n${item.rakats || ''}\n\n${item.details || ''}\n\n${tL('Vakit', 'Time')}: ${item.vakit || '-'}\n\nHİLAL — ${tL('Namaz Rehberi', 'Prayer Guide')}`,
       });
     } catch {}
   }, [item]);
@@ -1143,15 +1164,15 @@ const PrayerDetailModal = memo(function PrayerDetailModal({ item, onClose, onOpe
   if (!item) return null;
 
   const blocks = [
-    { label: 'Kılınışı', text: item.details, icon: 'footsteps-outline' },
-    { label: 'Okunan Dualar', text: item.duas, icon: 'book-outline' },
-    { label: 'Vakit', text: item.vakit, icon: 'time-outline' },
+    { label: tL('Kılınışı', 'How to Pray'), text: item.details, icon: 'footsteps-outline' },
+    { label: tL('Okunan Dualar', 'Recited Duas'), text: item.duas, icon: 'book-outline' },
+    { label: tL('Vakit', 'Time'), text: item.vakit, icon: 'time-outline' },
   ].filter((b) => !!b.text);
 
   return (
     <Modal visible transparent animationType={a.reduceMotion ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Kapat" />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel={tL('Kapat', 'Close')} />
         <View
           style={[
             styles.sheet,
@@ -1162,7 +1183,7 @@ const PrayerDetailModal = memo(function PrayerDetailModal({ item, onClose, onOpe
           <View style={[styles.handle, { backgroundColor: a.border }]} />
           <View style={styles.sheetTop}>
             <View style={styles.flex1}>
-              <Text style={[a.t(10, '800', a.pageAccent), styles.eyebrow]}>NAMAZ REHBERİ</Text>
+              <Text style={[a.t(10, '800', a.pageAccent), styles.eyebrow]}>{tL('NAMAZ REHBERİ', 'PRAYER GUIDE')}</Text>
               <Text accessibilityRole="header" style={[a.t(19, '900'), { marginTop: 2 }]} numberOfLines={2}>{item.name}</Text>
               {item.rakats ? (
                 <View style={[styles.progressPill, { backgroundColor: a.glow, alignSelf: 'flex-start', marginTop: 6, maxWidth: '100%' }]}>
@@ -1170,13 +1191,13 @@ const PrayerDetailModal = memo(function PrayerDetailModal({ item, onClose, onOpe
                 </View>
               ) : null}
             </View>
-            <IconButton name="share-social-outline" onPress={onShare} label="Paylaş" />
-            <IconButton name="close" onPress={onClose} label="Kapat" />
+            <IconButton name="share-social-outline" onPress={onShare} label={tL('Paylaş', 'Share')} />
+            <IconButton name="close" onPress={onClose} label={tL('Kapat', 'Close')} />
           </View>
 
           <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator>
             {blocks.length === 0 ? (
-              <Text style={a.t(14, '500', a.dim)}>Bu namaz için ayrıntılı bilgi bulunamadı.</Text>
+              <Text style={a.t(14, '500', a.dim)}>{tL('Bu namaz için ayrıntılı bilgi bulunamadı.', 'No detailed information found for this prayer.')}</Text>
             ) : blocks.map((b) => (
               <View key={b.label} style={[styles.detailBox, { backgroundColor: theme.surfaceElevated, borderColor: a.border, borderWidth: a.bw }]}>
                 <View style={styles.detailLabelRow}>
@@ -1189,10 +1210,10 @@ const PrayerDetailModal = memo(function PrayerDetailModal({ item, onClose, onOpe
               </View>
             ))}
             {item.steps ? (
-              <ActionButton label="Adım Adım Göster" icon="play" onPress={() => onOpenSteps && onOpenSteps(item)} />
+              <ActionButton label={tL('Adım Adım Göster', 'Show Step by Step')} icon="play" onPress={() => onOpenSteps && onOpenSteps(item)} />
             ) : null}
             {item.quick ? (
-              <ActionButton label="Kılınışı Göster" icon="footsteps-outline" onPress={() => onOpenKilinis && onOpenKilinis(item.quick)} secondary />
+              <ActionButton label={tL('Kılınışı Göster', 'Show How to Pray')} icon="footsteps-outline" onPress={() => onOpenKilinis && onOpenKilinis(item.quick)} secondary />
             ) : null}
           </ScrollView>
         </View>
@@ -1216,7 +1237,7 @@ const InfoCard = memo(function InfoCard({ data, isOpen, onToggle, onOpenSteps })
         activeOpacity={0.75}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
-        accessibilityLabel={`${data?.title} bilgisi. ${isOpen ? 'Açık, kapatmak için dokunun' : 'Kapalı, açmak için dokunun'}`}
+        accessibilityLabel={`${data?.title} ${tL('bilgisi', 'info')}. ${isOpen ? tL('Açık, kapatmak için dokunun', 'Open, tap to close') : tL('Kapalı, açmak için dokunun', 'Closed, tap to open')}`}
         style={[styles.infoHead, { minHeight: a.minTouch }]}
       >
         <View style={[styles.infoIcon, { backgroundColor: a.glow, borderColor: a.border, borderWidth: a.highContrast ? 2 : 0 }]}>
@@ -1226,7 +1247,7 @@ const InfoCard = memo(function InfoCard({ data, isOpen, onToggle, onOpenSteps })
           <Text style={a.t(15, '800')}>{data?.title}</Text>
           {!isOpen && bullets.length > 0 ? (
             <View style={[styles.sectionCount, { backgroundColor: a.glow, alignSelf: 'flex-start', marginTop: 4 }]}>
-              <Text style={a.t(11, '700', a.pageAccent)}>{bullets.length} madde</Text>
+              <Text style={a.t(11, '700', a.pageAccent)}>{tL(`${bullets.length} madde`, `${bullets.length} items`)}</Text>
             </View>
           ) : null}
         </View>
@@ -1259,7 +1280,7 @@ const InfoCard = memo(function InfoCard({ data, isOpen, onToggle, onOpenSteps })
 
       {isOpen && data?.steps && onOpenSteps ? (
         <View style={{ marginTop: 12 }}>
-          <ActionButton label="Adım Adım Göster" icon="play" onPress={() => onOpenSteps(data)} />
+          <ActionButton label={tL('Adım Adım Göster', 'Show Step by Step')} icon="play" onPress={() => onOpenSteps(data)} />
         </View>
       ) : null}
     </Card>
@@ -1284,10 +1305,10 @@ const BrandHeader = memo(function BrandHeader({ audience }) {
       <View style={styles.brandText}>
         <View style={styles.brandEyebrowRow}>
           <Ionicons name={info.icon} size={a.fs(12)} color={a.pageAccent} />
-          <Text style={[a.t(10.5, '800', a.pageAccent), styles.brandEyebrow]}>NİDA · {info.label.toLocaleUpperCase('tr-TR')}</Text>
+          <Text style={[a.t(10.5, '800', a.pageAccent), styles.brandEyebrow]}>HİLAL · {upperLabel(tL(info.label, info.labelEn))}</Text>
         </View>
-        <Text style={[a.t(20, '800'), styles.brandTitle]}>{info.heroTitle}</Text>
-        <Text style={[a.t(12.5, '500', a.dim), styles.brandSub]}>{info.heroDesc}</Text>
+        <Text style={[a.t(20, '800'), styles.brandTitle]}>{tL(info.heroTitle, info.heroTitleEn)}</Text>
+        <Text style={[a.t(12.5, '500', a.dim), styles.brandSub]}>{tL(info.heroDesc, info.heroDescEn)}</Text>
       </View>
       <View style={[styles.brandOrb, { backgroundColor: a.pageAccent }, softShadow(a)]}>
         <Ionicons name={info.icon} size={a.fs(26)} color={a.onPrimary} />
@@ -1300,6 +1321,11 @@ const BrandHeader = memo(function BrandHeader({ audience }) {
    Ana ekran
    ================================================================ */
 export default function NamazRehberiScreen({ onBack }) {
+  const { language } = useTranslation();
+  const PG = useMemo(
+    () => ((language || 'tr') === 'en' ? PrayerGuideEN : PrayerGuideTR),
+    [language],
+  );
   const theme = useTheme();
   const highContrast = useAppStore((s) => s.highContrast) ?? false;
   const reduceMotion = useAppStore((s) => s.reduceMotion) ?? false;
@@ -1309,19 +1335,23 @@ export default function NamazRehberiScreen({ onBack }) {
   const readingScale = useAppStore((s) => s.readingFontScale) ?? 1;
 
   const [audience, setAudience] = useState('erkek');
-  const pageAccent = useMemo(() => getAudienceAccent(audience, theme, highContrast), [audience, theme, highContrast]);
+  // Sayfa vurgusu uygulama temasıyla uyumludur; kişi seçimi yalnızca simge/etiketle ayrışır.
+  const pageAccent = useMemo(
+    () => (highContrast ? theme.text : theme.primary),
+    [theme, highContrast],
+  );
 
   const a11y = useMemo(() => {
     const base = buildA11y(theme, { highContrast, reduceMotion, largeTouch, dyslexia, readingScale });
     return {
       ...base,
       pageAccent,
-      segmentAccent: getBrightAudienceAccent(audience),
-      segmentAccentFor: (id) => getBrightAudienceAccent(id),
+      segmentAccent: highContrast ? theme.text : theme.primary,
+      segmentAccentFor: () => (highContrast ? theme.text : theme.primary),
       onPrimary: readableOn(pageAccent),
       glow: highContrast ? theme.surfaceElevated : `${pageAccent}1F`,
     };
-  }, [theme, highContrast, reduceMotion, largeTouch, dyslexia, readingScale, pageAccent, audience]);
+  }, [theme, highContrast, reduceMotion, largeTouch, dyslexia, readingScale, pageAccent]);
 
   const insets = useSafeAreaInsets();
   const { width: winW } = useWindowDimensions();
@@ -1333,11 +1363,11 @@ export default function NamazRehberiScreen({ onBack }) {
 
   const statusBarStyle = highContrast || !theme.isLight ? 'light-content' : 'dark-content';
 
-  const sections = useMemo(() => arr(SECTIONS).filter((sec) => sec.id !== 'tesbihat'), []);
+  const sections = useMemo(() => arr(PG.SECTIONS).filter((sec) => sec.id !== 'tesbihat'), [PG]);
 
   const [activeTab, setActiveTab] = useState(sections[0]?.id || 'bilgi');
   const [childGender, setChildGender] = useState('erkek_cocuk');
-  const guideData = useMemo(() => getGuideForAudience(audience), [audience]);
+  const guideData = useMemo(() => PG.getGuideForAudience(audience), [audience, PG]);
 
   const [openInfoId, setOpenInfoId] = useState(guideData.GENERAL_INFO[0]?.id ?? null);
   const [prayerDetail, setPrayerDetail] = useState(null);
@@ -1381,7 +1411,7 @@ export default function NamazRehberiScreen({ onBack }) {
   const handleVakitChange = useCallback((newVakitId) => {
     hapticLight();
     setVakitId(newVakitId);
-    const vObj = VAKITLER.find((v) => v.id === newVakitId);
+    const vObj = pg().VAKITLER.find((v) => v.id === newVakitId);
     if (vObj && vObj.bolumler?.length > 0) {
       setBolumAdi(vObj.bolumler[0].ad);
     }
@@ -1391,10 +1421,10 @@ export default function NamazRehberiScreen({ onBack }) {
   const person = audience === 'cocuk' ? childGender : audience;
   const audienceInfo = AUDIENCE_PAGES.find((a) => a.id === audience) || AUDIENCE_PAGES[0];
 
-  const vakitObj = useMemo(() => VAKITLER.find((v) => v.id === vakitId) || VAKITLER[0], [vakitId]);
-  const rakatCount = useMemo(() => getRakatCount(vakitId, bolumAdi), [vakitId, bolumAdi]);
+  const vakitObj = useMemo(() => PG.VAKITLER.find((v) => v.id === vakitId) || PG.VAKITLER[0], [vakitId, PG]);
+  const rakatCount = useMemo(() => PG.getRakatCount(vakitId, bolumAdi), [vakitId, bolumAdi, PG]);
   const rakatStructure = useMemo(() => getRakatStructure(vakitId, bolumAdi, rakatCount), [vakitId, bolumAdi, rakatCount]);
-  const kilinisSteps = useMemo(() => buildPrayerSteps(person, vakitId, bolumAdi), [person, vakitId, bolumAdi]);
+  const kilinisSteps = useMemo(() => PG.buildPrayerSteps(person, vakitId, bolumAdi), [person, vakitId, bolumAdi, PG]);
 
   const handleAudienceChange = useCallback((id) => {
     if (id === audience) return;
@@ -1410,7 +1440,7 @@ export default function NamazRehberiScreen({ onBack }) {
     setAudience(id);
     setLastBookmark(null);
     setOpenFikihId(null);
-    setOpenInfoId(getGuideForAudience(id).GENERAL_INFO[0]?.id ?? null);
+    setOpenInfoId(pg().getGuideForAudience(id).GENERAL_INFO[0]?.id ?? null);
     setOpenDuaId(null);
     setRehberSub('dua');
     setActiveTab(sections[0]?.id || 'bilgi');
@@ -1449,7 +1479,7 @@ export default function NamazRehberiScreen({ onBack }) {
       } else if (stepIdx > 0) {
         setLastBookmark({
           title: cur.title,
-          subtitle: `Adım ${stepIdx + 1} / ${cur.steps.length} — ${cur.steps[stepIdx]?.title || ''}`,
+          subtitle: tL(`Adım ${stepIdx + 1} / ${cur.steps.length} — ${cur.steps[stepIdx]?.title || ''}`, `Step ${stepIdx + 1} / ${cur.steps.length} — ${cur.steps[stepIdx]?.title || ''}`),
           payload: { ...cur, initialIndex: stepIdx },
         });
       }
@@ -1460,20 +1490,20 @@ export default function NamazRehberiScreen({ onBack }) {
   const openKilinis = useCallback((initialIndex = 0) => {
     const tumKategoriler = KISILER_GRUP.flatMap((g) => g.secenekler);
     const secilenKisiObj = tumKategoriler.find((k) => k.id === person);
-    const kisiLabel = secilenKisiObj ? secilenKisiObj.label : '';
+    const kisiLabel = secilenKisiObj ? tL(secilenKisiObj.label, secilenKisiObj.labelEn) : '';
     openGuide({
-      title: `${vakitObj.label} Namazı (${bolumAdi}) — ${kisiLabel}`,
-      subtitle: `${kilinisSteps.length} adımda kılınış`,
+      title: tL(`${vakitObj.label} Namazı (${bolumAdi}) — ${kisiLabel}`, `${vakitObj.label} Prayer (${bolumAdi}) — ${kisiLabel}`),
+      subtitle: tL(`${kilinisSteps.length} adımda kılınış`, `How to pray in ${kilinisSteps.length} steps`),
       steps: kilinisSteps,
-      videoId: PRAYER_VIDEOS[person]?.[vakitId] || null,
+      videoId: getCurrentLanguage() === 'en' ? null : (PRAYER_VIDEOS[person]?.[vakitId] || null),
       initialIndex,
     });
   }, [openGuide, person, vakitObj, bolumAdi, kilinisSteps, vakitId]);
 
   const handleOpenAlert = useCallback((videoId) => {
     setConfirmModalData({
-      title: 'Uygulamadan Ayrılıyorsunuz',
-      message: 'Anlatım videosunu izlemek için YouTube uygulamasına veya tarayıcınıza yönlendirileceksiniz. Devam etmek istiyor musunuz?',
+      title: tL('Uygulamadan Ayrılıyorsunuz', 'You are leaving the app'),
+      message: tL('Anlatım videosunu izlemek için YouTube uygulamasına veya tarayıcınıza yönlendirileceksiniz. Devam etmek istiyor musunuz?', 'You will be redirected to the YouTube app or your browser to watch the explanation video. Do you want to continue?'),
       onConfirm: () => {
         setConfirmModalData(null);
         Linking.openURL(`https://www.youtube.com/watch?v=${videoId}`).catch(() => {});
@@ -1510,12 +1540,12 @@ export default function NamazRehberiScreen({ onBack }) {
   const faqItems = guideData.FAQ;
 
   const openSteps = useCallback((title, steps, subtitle, extra = {}) => {
-    openGuide({ title, subtitle: subtitle || `${arr(steps).length} adım`, steps, videoId: null, initialIndex: 0, ...extra });
+    openGuide({ title, subtitle: subtitle || tL(`${arr(steps).length} adım`, `${arr(steps).length} steps`), steps, videoId: null, initialIndex: 0, ...extra });
   }, [openGuide]);
 
   const jumpToKilinis = useCallback((q) => {
     if (!q) return;
-    const v = VAKITLER.find((x) => x.id === q.vakitId);
+    const v = pg().VAKITLER.find((x) => x.id === q.vakitId);
     if (!v) return;
     hapticLight();
     setPrayerDetail(null);
@@ -1527,7 +1557,7 @@ export default function NamazRehberiScreen({ onBack }) {
 
   const shareDua = useCallback(async (d) => {
     try {
-      await Share.share({ message: `${d.title}\n\n${d.arabic}\n\n${d.translit}\n\n${d.meal}\n\nNİDA — Namaz Rehberi` });
+      await Share.share({ message: `${d.title}\n\n${d.arabic}\n\n${d.translit}\n\n${d.meal}\n\nHİLAL — ${tL('Namaz Rehberi', 'Prayer Guide')}` });
     } catch {}
   }, []);
 
@@ -1567,7 +1597,7 @@ export default function NamazRehberiScreen({ onBack }) {
     <>
       {lastBookmark ? (
         <HeroCard
-          eyebrow="KALDIĞIN YERDEN DEVAM ET"
+          eyebrow={tL('KALDIĞIN YERDEN DEVAM ET', 'CONTINUE WHERE YOU LEFT OFF')}
           title={lastBookmark.title}
           desc={lastBookmark.subtitle}
           icon="arrow-forward"
@@ -1575,12 +1605,12 @@ export default function NamazRehberiScreen({ onBack }) {
         />
       ) : null}
 
-      <SectionTitle icon="flash-outline">Hızlı Erişim</SectionTitle>
+      <SectionTitle icon="flash-outline">{tL('Hızlı Erişim', 'Quick Access')}</SectionTitle>
       <View style={styles.quickGrid}>
         {QUICK_TILES.map((q) => (
           <QuickTile
             key={q.id}
-            label={q.label}
+            label={tL(q.label, q.labelEn)}
             icon={q.icon}
             onPress={() => handleTabChange(q.id)}
             style={{ width: quickTileWidth }}
@@ -1588,7 +1618,7 @@ export default function NamazRehberiScreen({ onBack }) {
         ))}
       </View>
 
-      <SectionTitle icon="water-outline">Namaza Hazırlık</SectionTitle>
+      <SectionTitle icon="water-outline">{tL('Namaza Hazırlık', 'Preparing for Prayer')}</SectionTitle>
       {arr(guideData.GENERAL_INFO).map((item) => (
         <InfoCard
           key={item.id}
@@ -1610,15 +1640,15 @@ export default function NamazRehberiScreen({ onBack }) {
           value={abdestSub}
           onChange={setAbdestSub}
           layout="scroll"
-          accessibilityLabel="Abdest konuları"
+          accessibilityLabel={tL('Abdest konuları', 'Wudu topics')}
         />
 
         {steps.length > 0 ? (
           <HeroCard
-            eyebrow="ADIM ADIM REHBER"
+            eyebrow={tL('ADIM ADIM REHBER', 'STEP-BY-STEP GUIDE')}
             title={topic.heroTitle}
-            desc={`${steps.length} adım — dokun ve başla`}
-            onPress={() => openSteps(topic.heroTitle, steps, `${steps.length} adımda ${topic.title.toLocaleLowerCase('tr-TR')}`)}
+            desc={tL(`${steps.length} adım — dokun ve başla`, `${steps.length} steps — tap to start`)}
+            onPress={() => openSteps(topic.heroTitle, steps, tL(`${steps.length} adımda ${lowerLabel(topic.title)}`, `${lowerLabel(topic.title)} in ${steps.length} steps`))}
           />
         ) : null}
 
@@ -1628,12 +1658,12 @@ export default function NamazRehberiScreen({ onBack }) {
 
         {steps.length > 0 ? (
           <>
-            {!isSimpleMode ? <SectionTitle rightLabel={`${steps.length} adım`}>Adımlar</SectionTitle> : null}
+            {!isSimpleMode ? <SectionTitle rightLabel={tL(`${steps.length} adım`, `${steps.length} steps`)}>{tL('Adımlar', 'Steps')}</SectionTitle> : null}
             {steps.map((st, i) => (
               <StepRow
                 key={st.step}
                 st={st}
-                onPress={() => openGuide({ title: topic.heroTitle, subtitle: `${steps.length} adım`, steps, videoId: null, initialIndex: i })}
+                onPress={() => openGuide({ title: topic.heroTitle, subtitle: tL(`${steps.length} adım`, `${steps.length} steps`), steps, videoId: null, initialIndex: i })}
               />
             ))}
           </>
@@ -1645,42 +1675,44 @@ export default function NamazRehberiScreen({ onBack }) {
   const renderKilinis = () => {
     const tumKategoriler = KISILER_GRUP.flatMap((g) => g.secenekler);
     const secilenKisiObj = tumKategoriler.find((k) => k.id === person);
-    const kisiLabel = secilenKisiObj ? secilenKisiObj.label : '';
+    const kisiLabel = secilenKisiObj ? tL(secilenKisiObj.label, secilenKisiObj.labelEn) : '';
+    const videosEnabled = getCurrentLanguage() !== 'en';
+    const hasVideo = videosEnabled && !!PRAYER_VIDEOS[person]?.[vakitId];
 
     return (
       <>
         <Card style={styles.pickerCard}>
           {audience === 'cocuk' ? (
             <>
-              <Text style={[a11y.t(11, '800', a11y.muted), styles.pickerLabel, { marginTop: 12 }]}>ÇOCUK SEÇİMİ</Text>
+              <Text style={[a11y.t(11, '800', a11y.muted), styles.pickerLabel, { marginTop: 12 }]}>{tL('ÇOCUK SEÇİMİ', 'CHILD SELECTION')}</Text>
               <SegmentedControl
-                options={(KISILER_GRUP.find((g) => g.grupKey === 'cocuk')?.secenekler || []).map((item) => ({ id: item.id, label: item.label }))}
+                options={(KISILER_GRUP.find((g) => g.grupKey === 'cocuk')?.secenekler || []).map((item) => ({ id: item.id, label: tL(item.label, item.labelEn) }))}
                 value={childGender}
                 onChange={setChildGender}
-                accessibilityLabel="Çocuk seçimi"
+                accessibilityLabel={tL('Çocuk seçimi', 'Child selection')}
               />
             </>
           ) : null}
 
-          <Text style={[a11y.t(12, '800', a11y.muted), styles.pickerLabel, { marginTop: 14 }]}>NAMAZ VAKTİ</Text>
+          <Text style={[a11y.t(12, '800', a11y.muted), styles.pickerLabel, { marginTop: 14 }]}>{tL('NAMAZ VAKTİ', 'PRAYER TIME')}</Text>
           <SegmentedControl
-            options={VAKITLER.map((v) => ({ id: v.id, label: v.label }))}
+            options={pg().VAKITLER.map((v) => ({ id: v.id, label: v.label }))}
             value={vakitId}
             onChange={handleVakitChange}
             layout="scroll"
             haptic={false}
-            accessibilityLabel="Namaz vakti"
+            accessibilityLabel={tL('Namaz vakti', 'Prayer time')}
           />
 
           {vakitObj.bolumler && vakitObj.bolumler.length > 1 ? (
             <>
-              <Text style={[a11y.t(12, '800', a11y.muted), styles.pickerLabel, { marginTop: 14 }]}>KILINACAK BÖLÜM</Text>
+              <Text style={[a11y.t(12, '800', a11y.muted), styles.pickerLabel, { marginTop: 14 }]}>{tL('KILINACAK BÖLÜM', 'SECTION TO PRAY')}</Text>
               <SegmentedControl
                 options={vakitObj.bolumler.map((bolum) => ({ id: bolum.ad, label: `${bolum.ad} (${bolum.rakat})` }))}
                 value={bolumAdi}
                 onChange={setBolumAdi}
                 layout="scroll"
-                accessibilityLabel="Kılınacak bölüm"
+                accessibilityLabel={tL('Kılınacak bölüm', 'Section to pray')}
               />
             </>
           ) : null}
@@ -1688,44 +1720,46 @@ export default function NamazRehberiScreen({ onBack }) {
           <View style={[styles.rekapBox, { backgroundColor: a11y.glow, borderColor: a11y.pageAccent, borderWidth: a11y.bw }]}>
             <View style={styles.rekapHeader}>
               <Ionicons name="checkmark-circle" size={a11y.fs(15)} color={a11y.pageAccent} />
-              <Text style={[a11y.t(10.5, '800', a11y.pageAccent), styles.eyebrow]}>SEÇİM ÖZETİ</Text>
+              <Text style={[a11y.t(10.5, '800', a11y.pageAccent), styles.eyebrow]}>{tL('SEÇİM ÖZETİ', 'SELECTION SUMMARY')}</Text>
             </View>
             <View style={styles.rekapRow}>
               <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Seçili Kişi</Text>
+                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>{tL('Seçili Kişi', 'Selected Person')}</Text>
                 <Text style={a11y.t(14, '800', a11y.pageAccent)}>{kisiLabel}</Text>
               </View>
               <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Vakit</Text>
+                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>{tL('Vakit', 'Time')}</Text>
                 <Text style={a11y.t(14, '800', a11y.pageAccent)}>{vakitObj.label}</Text>
               </View>
               <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Rekât</Text>
+                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>{tL('Rekât', 'Rakats')}</Text>
                 <Text style={a11y.t(14, '800', a11y.pageAccent)}>{rakatCount}</Text>
               </View>
             </View>
             <View style={[styles.rekapDivider, { backgroundColor: a11y.border, opacity: 0.35 }]} />
             <View style={styles.rekapRow}>
               <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Bölüm</Text>
+                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>{tL('Bölüm', 'Section')}</Text>
                 <Text style={a11y.t(14, '800', a11y.pageAccent)}>{bolumAdi}</Text>
               </View>
               <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Adım</Text>
+                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>{tL('Adım', 'Step')}</Text>
                 <Text style={a11y.t(14, '800', a11y.pageAccent)}>{kilinisSteps.length}</Text>
               </View>
-              <View style={styles.flex1}>
-                <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Video</Text>
-                <Text style={a11y.t(14, '800', a11y.pageAccent)}>{PRAYER_VIDEOS[person]?.[vakitId] ? 'Var' : 'Yok'}</Text>
-              </View>
+              {videosEnabled ? (
+                <View style={styles.flex1}>
+                  <Text style={[a11y.t(11, '700', a11y.muted), { textTransform: 'uppercase' }]}>Video</Text>
+                  <Text style={a11y.t(14, '800', a11y.pageAccent)}>{hasVideo ? tL('Var', 'Yes') : tL('Yok', 'No')}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </Card>
 
         <HeroCard
-          eyebrow={`${vakitObj.label.toUpperCase()} · ${bolumAdi.toUpperCase()}`}
-          title={`${kisiLabel} Kılınışı`}
-          desc={`${rakatCount} rekât · ${kilinisSteps.length} adım${PRAYER_VIDEOS[person]?.[vakitId] ? ' · video mevcut' : ''}`}
+          eyebrow={`${upperLabel(vakitObj.label)} · ${upperLabel(bolumAdi)}`}
+          title={tL(`${kisiLabel} Kılınışı`, `How to Pray: ${kisiLabel}`)}
+          desc={tL(`${rakatCount} rekât · ${kilinisSteps.length} adım${hasVideo ? ' · video mevcut' : ''}`, `${rakatCount} rakats · ${kilinisSteps.length} steps${hasVideo ? ' · video available' : ''}`)}
           onPress={() => openKilinis(0)}
         />
 
@@ -1748,14 +1782,14 @@ export default function NamazRehberiScreen({ onBack }) {
       <SearchBar
         value={searchInput}
         onChangeText={debouncedSetSearchQuery}
-        placeholder="Namaz ara (ör. vitir, 2 rekât)"
-        label="Namaz ara"
+        placeholder={tL('Namaz ara (ör. vitir, 2 rekât)', 'Search prayers (e.g. witr, 2 rakats)')}
+        label={tL('Namaz ara', 'Search prayers')}
       />
 
       {searchQuery ? (
         <View style={[styles.resultCount, { backgroundColor: theme.surfaceElevated, borderColor: a11y.border, borderWidth: a11y.bw }]}>
           <Text accessibilityLiveRegion="polite" style={a11y.t(11.5, '700', a11y.muted)}>
-            {filteredCategories.reduce((n, c) => n + arr(c.items).length, 0)} sonuç
+            {resultLabel(filteredCategories.reduce((n, c) => n + arr(c.items).length, 0))}
           </Text>
         </View>
       ) : null}
@@ -1768,8 +1802,8 @@ export default function NamazRehberiScreen({ onBack }) {
           accent={a11y.pageAccent}
           compact
           icon="search-outline"
-          title="Eşleşen namaz bulunamadı"
-          subtitle={`"${searchQuery}" ile ilgili sonuç yok. Başka bir kelime deneyin.`}
+          title={tL('Eşleşen namaz bulunamadı', 'No matching prayers found')}
+          subtitle={tL(`"${searchQuery}" ile ilgili sonuç yok. Başka bir kelime deneyin.`, `No results for "${searchQuery}". Try another word.`)}
         />
       ) : filteredCategories.map((cat) => (
         <View key={cat.title} style={styles.catBlock}>
@@ -1794,7 +1828,7 @@ export default function NamazRehberiScreen({ onBack }) {
                 activeOpacity={0.75}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}. ${item.rakats || ''}`}
-                accessibilityHint="Ayrıntıları görmek için dokunun"
+                accessibilityHint={tL('Ayrıntıları görmek için dokunun', 'Tap to see details')}
                 style={[styles.prayerRow, { minHeight: a11y.minTouch + 12, backgroundColor: theme.surface, borderColor: a11y.border, borderWidth: a11y.bw }, softShadow(a11y)]}
               >
                 <View style={styles.flex1NoMin}>
@@ -1829,7 +1863,7 @@ export default function NamazRehberiScreen({ onBack }) {
       <View style={[styles.warning, { backgroundColor: highContrast ? theme.surface : `${a11y.danger}18`, borderColor: a11y.danger, borderWidth: a11y.bw }]}>
         <Ionicons name="warning" size={a11y.fs(22)} color={a11y.danger} />
         <Text style={[a11y.t(13, '600'), styles.flex1]}>
-          Aşağıdaki durumlardan biri gerçekleştiğinde namaz bozulur ve yeniden kılınması gerekir.
+          {tL('Aşağıdaki durumlardan biri gerçekleştiğinde namaz bozulur ve yeniden kılınması gerekir.', 'If any of the following happens, the prayer is invalidated and must be performed again.')}
         </Text>
       </View>
       {arr(guideData.BREAKING_REASONS).map((r, i) => (
@@ -1849,27 +1883,27 @@ export default function NamazRehberiScreen({ onBack }) {
       <SearchBar
         value={duaInput}
         onChangeText={debouncedSetDuaQuery}
-        placeholder="Dua veya sure ara (ör. ihlas, kunut)"
-        label="Dua veya sure ara"
+        placeholder={tL('Dua veya sure ara (ör. ihlas, kunut)', 'Search duas or surahs (e.g. ihlas, qunut)')}
+        label={tL('Dua veya sure ara', 'Search duas or surahs')}
       />
 
       {duaQuery ? (
         <View style={[styles.resultCount, { backgroundColor: theme.surfaceElevated, borderColor: a11y.border, borderWidth: a11y.bw }]}>
           <Text accessibilityLiveRegion="polite" style={a11y.t(11.5, '700', a11y.muted)}>
-            {filteredDuas.length} sonuç
+            {resultLabel(filteredDuas.length)}
           </Text>
         </View>
       ) : null}
 
       <SegmentedControl
         options={[
-          { id: 'all', label: 'Tümü' },
-          ...DUA_CATEGORIES.map((c) => ({ id: c.id, label: c.title })),
+          { id: 'all', label: tL('Tümü', 'All') },
+          ...pg().DUA_CATEGORIES.map((c) => ({ id: c.id, label: c.title })),
         ]}
         value={duaCat}
         onChange={setDuaCat}
         layout="scroll"
-        accessibilityLabel="Dua kategorileri"
+        accessibilityLabel={tL('Dua kategorileri', 'Dua categories')}
       />
 
       {filteredDuas.length === 0 ? (
@@ -1880,8 +1914,8 @@ export default function NamazRehberiScreen({ onBack }) {
           accent={a11y.pageAccent}
           compact
           icon="search-outline"
-          title="Eşleşen dua bulunamadı"
-          subtitle={`"${duaQuery}" ile ilgili sonuç yok.`}
+          title={tL('Eşleşen dua bulunamadı', 'No matching duas found')}
+          subtitle={tL(`"${duaQuery}" ile ilgili sonuç yok.`, `No results for "${duaQuery}".`)}
         />
       ) : filteredDuas.map((d) => (
         <DuaCard
@@ -1899,12 +1933,12 @@ export default function NamazRehberiScreen({ onBack }) {
     <>
       <View style={[styles.warning, { backgroundColor: theme.surfaceElevated, borderColor: a11y.border, borderWidth: a11y.bw }]}>
         <Ionicons name="information-circle" size={a11y.fs(22)} color={a11y.pageAccent} />
-        <Text style={[a11y.t(12.5, '600', a11y.dim), styles.flex1]}>{FIKIH_NOTE}</Text>
+        <Text style={[a11y.t(12.5, '600', a11y.dim), styles.flex1]}>{pg().FIKIH_NOTE}</Text>
       </View>
 
       <View style={[styles.pageNote, { backgroundColor: a11y.glow, borderColor: pageAccent, borderWidth: a11y.bw }]}>
         <Ionicons name={audienceInfo.icon} size={a11y.fs(16)} color={pageAccent} />
-        <Text style={[a11y.t(12, '600', a11y.dim), styles.flex1]}>{AUDIENCE_FIKIH_NOTE[audience]}</Text>
+        <Text style={[a11y.t(12, '600', a11y.dim), styles.flex1]}>{tL(AUDIENCE_FIKIH_NOTE[audience], AUDIENCE_FIKIH_NOTE_EN[audience])}</Text>
       </View>
 
       {arr(guideData.FIKIH_TOPICS).map((item) => (
@@ -1917,7 +1951,7 @@ export default function NamazRehberiScreen({ onBack }) {
         />
       ))}
 
-      <SectionTitle icon="help-circle-outline">Sık Sorulan Sorular</SectionTitle>
+      <SectionTitle icon="help-circle-outline">{tL('Sık Sorulan Sorular', 'Frequently Asked Questions')}</SectionTitle>
       {faqItems.map((item) => (
         <InfoCard
           key={item.id}
@@ -1933,7 +1967,7 @@ export default function NamazRehberiScreen({ onBack }) {
     bilgi: () => (
       <>
         {renderBilgi()}
-        <SectionTitle icon="water-outline">Abdest & Gusül</SectionTitle>
+        <SectionTitle icon="water-outline">{tL('Abdest & Gusül', 'Wudu & Ghusl')}</SectionTitle>
         {renderAbdest()}
       </>
     ),
@@ -1941,7 +1975,7 @@ export default function NamazRehberiScreen({ onBack }) {
     namazlar: () => (
       <>
         {renderNamazlar()}
-        <SectionTitle icon="alert-circle-outline">Namazı Bozanlar</SectionTitle>
+        <SectionTitle icon="alert-circle-outline">{tL('Namazı Bozanlar', 'Invalidators of Prayer')}</SectionTitle>
         {renderBozanlar()}
       </>
     ),
@@ -1949,21 +1983,21 @@ export default function NamazRehberiScreen({ onBack }) {
       <>
         <SegmentedControl
           options={[
-            { id: 'dua', label: 'Dualar' },
-            { id: 'fikih', label: 'Fıkıh & SSS' },
+            { id: 'dua', label: tL('Dualar', 'Duas') },
+            { id: 'fikih', label: tL('Fıkıh & SSS', 'Fiqh & FAQ') },
           ]}
           value={rehberSub}
           onChange={setRehberSub}
-          accessibilityLabel="Bilgi bölümü"
+          accessibilityLabel={tL('Bilgi bölümü', 'Information section')}
         />
         {rehberSub === 'fikih' ? (
           <>
-            <SectionTitle icon="school-outline">Fıkıh Köşesi</SectionTitle>
+            <SectionTitle icon="school-outline">{tL('Fıkıh Köşesi', 'Fiqh Corner')}</SectionTitle>
             {renderFikih()}
           </>
         ) : (
           <>
-            <SectionTitle icon="book-outline">Dua & Sure</SectionTitle>
+            <SectionTitle icon="book-outline">{tL('Dua & Sure', 'Duas & Surahs')}</SectionTitle>
             {renderDualar()}
           </>
         )}
@@ -1978,16 +2012,16 @@ export default function NamazRehberiScreen({ onBack }) {
 
         <View style={[styles.header, { paddingHorizontal: pagePad }]}>
           {onBack ? (
-            <IconButton name="arrow-back" onPress={onBack} label="Geri" />
+            <IconButton name="arrow-back" onPress={onBack} label={tL('Geri', 'Back')} />
           ) : (
             <View style={{ width: a11y.minTouch }} />
           )}
           <View style={styles.headerTitleWrap}>
             <Text style={[a11y.t(9.5, '800', pageAccent), styles.headerEyebrow]}>
-              NİDA · {audienceInfo.label.toLocaleUpperCase('tr-TR')}
+              HİLAL · {upperLabel(tL(audienceInfo.label, audienceInfo.labelEn))}
             </Text>
             <Text accessibilityRole="header" style={[a11y.t(19, '900'), styles.headerTitle]} numberOfLines={1}>
-              Namaz Rehberi
+              {tL('Namaz Rehberi', 'Prayer Guide')}
             </Text>
           </View>
           <View
@@ -2003,12 +2037,12 @@ export default function NamazRehberiScreen({ onBack }) {
         <View style={[styles.audienceSwitchWrap, { paddingHorizontal: pagePad }]}>
           <View style={{ width: '100%', maxWidth: contentMax, alignSelf: 'center' }}>
             <SegmentedControl
-              options={AUDIENCE_PAGES.map((item) => ({ id: item.id, label: item.label, icon: item.icon }))}
+              options={AUDIENCE_PAGES.map((item) => ({ id: item.id, label: tL(item.label, item.labelEn), icon: item.icon }))}
               value={audience}
               onChange={handleAudienceChange}
               accentFor={(opt) => a11y.segmentAccentFor(opt.id)}
               haptic={false}
-              accessibilityLabel="Kitle seçimi"
+              accessibilityLabel={tL('Kitle seçimi', 'Audience selection')}
             />
           </View>
         </View>
@@ -2020,7 +2054,7 @@ export default function NamazRehberiScreen({ onBack }) {
               value={activeTab}
               onChange={handleTabChange}
               haptic={false}
-              accessibilityLabel="Bölümler"
+              accessibilityLabel={tL('Bölümler', 'Sections')}
             />
           </View>
         </View>
@@ -2054,7 +2088,7 @@ export default function NamazRehberiScreen({ onBack }) {
           <TouchableOpacity
             onPress={scrollToTop}
             accessibilityRole="button"
-            accessibilityLabel="Yukarı çık"
+            accessibilityLabel={tL('Yukarı çık', 'Scroll to top')}
             style={[
               styles.fab,
               { bottom: Math.max(insets.bottom, 12) + 16, width: a11y.minTouch + 6, height: a11y.minTouch + 6, borderRadius: (a11y.minTouch + 6) / 2, backgroundColor: a11y.pageAccent, borderColor: highContrast ? theme.text : 'transparent', borderWidth: highContrast ? 2 : 0 },

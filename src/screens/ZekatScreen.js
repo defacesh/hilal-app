@@ -27,7 +27,11 @@ import {
   fetchZekatNisapAndPrices, calculateZekat, NISAP_GRAM_ALTIN,
   DEFAULT_PRICES, GRAM_PER_TROY_OUNCE
 } from '../services/zekatApi';
-import { ZEKAT_INFO_DATA, ZEKAT_CATEGORIES } from '../data/zekatData';
+import * as ZekatDataTR from '../data/zekatData';
+import * as ZekatDataEN from '../data/zekatDataEn';
+import { getCurrentLanguage, tL } from '../i18n/TranslationContext';
+
+const getZekatData = () => (getCurrentLanguage() === 'en' ? ZekatDataEN : ZekatDataTR);
 
 /* ================================================================
    Haptics
@@ -86,12 +90,12 @@ const formatDate = (timestamp) => {
 
 const getSourceBadge = (source) => {
   switch (source) {
-    case 'ummah': case 'live': return { label: 'Canlı Piyasa', color: '#10B981', icon: 'cloud-done' };
-    case 'fx-only': return { label: 'Kurlar Güncel', color: '#F59E0B', icon: 'cloud-outline' };
-    case 'fallback': case 'safe-fixed': return { label: 'Güvenli Sabit', color: '#3B82F6', icon: 'shield-checkmark-outline' };
-    case 'manual': return { label: 'Manuel Giriş', color: '#8B5CF6', icon: 'create-outline' };
-    case 'cache': return { label: 'Önbellek', color: '#F59E0B', icon: 'save-outline' };
-    default: return { label: 'Bilinmiyor', color: '#94A3B8', icon: 'help-outline' };
+    case 'ummah': case 'live': return { label: tL('Canlı Piyasa', 'Live Market'), color: '#10B981', icon: 'cloud-done' };
+    case 'fx-only': return { label: tL('Kurlar Güncel', 'Rates Updated'), color: '#F59E0B', icon: 'cloud-outline' };
+    case 'fallback': case 'safe-fixed': return { label: tL('Güvenli Sabit', 'Safe Fixed'), color: '#3B82F6', icon: 'shield-checkmark-outline' };
+    case 'manual': return { label: tL('Manuel Giriş', 'Manual Entry'), color: '#8B5CF6', icon: 'create-outline' };
+    case 'cache': return { label: tL('Önbellek', 'Cache'), color: '#F59E0B', icon: 'save-outline' };
+    default: return { label: tL('Bilinmiyor', 'Unknown'), color: '#94A3B8', icon: 'help-outline' };
   }
 };
 
@@ -111,11 +115,11 @@ const parseAmountScreen = (val) => {
 const normalizeText = (str) => String(str || '').toLocaleLowerCase('tr-TR');
 
 const SECTION_META = {
-  cash: { color: '#10B981', icon: 'cash-multiple', title: 'NAKİT & DÖVİZ' },
-  gold: { color: '#F59E0B', icon: 'gold', title: 'ALTIN & GÜMÜŞ' },
-  commercial: { color: '#8B5CF6', icon: 'storefront', title: 'TİCARİ MAL & ALACAK' },
-  invest: { color: '#06B6D4', icon: 'trending-up', title: 'YATIRIM & DİĞER VARLIKLAR' },
-  debts: { color: '#EF4444', icon: 'minus-circle', title: 'DÜŞÜLECEK BORÇLAR' },
+  cash: { color: '#10B981', icon: 'cash-multiple', title: 'NAKİT & DÖVİZ', titleEn: 'CASH & FOREIGN CURRENCY' },
+  gold: { color: '#F59E0B', icon: 'gold', title: 'ALTIN & GÜMÜŞ', titleEn: 'GOLD & SILVER' },
+  commercial: { color: '#8B5CF6', icon: 'storefront', title: 'TİCARİ MAL & ALACAK', titleEn: 'COMMERCIAL GOODS & RECEIVABLES' },
+  invest: { color: '#06B6D4', icon: 'trending-up', title: 'YATIRIM & DİĞER VARLIKLAR', titleEn: 'INVESTMENTS & OTHER ASSETS' },
+  debts: { color: '#EF4444', icon: 'minus-circle', title: 'DÜŞÜLECEK BORÇLAR', titleEn: 'DEDUCTIBLE DEBTS' },
 };
 
 /* ================================================================
@@ -137,8 +141,8 @@ const Toast = memo(function Toast({ message, visible, theme, fontScale = 1.0, re
   }, [visible, translateY, opacity, reduceMotion]);
   return (
     <Animated.View pointerEvents="none" style={[styles.toast, { backgroundColor: theme.primary, opacity, transform: [{ translateY }] }]}>
-      <Ionicons name="checkmark-circle" size={18 * fontScale} color="#FFF" />
-      <Text style={[styles.toastText, { fontSize: Math.round(13.5 * fontScale) }]} numberOfLines={2}>{message}</Text>
+      <Ionicons name="checkmark-circle" size={13 * fontScale} color="#FFF" />
+      <Text style={[styles.toastText, { fontSize: Math.round(11 * fontScale) }]} numberOfLines={1}>{message}</Text>
     </Animated.View>
   );
 });
@@ -213,7 +217,7 @@ const AssetInput = memo(({
             style={{ padding: 6, marginRight: 4 }}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Temizle"
+            accessibilityLabel={tL('Temizle', 'Clear')}
           >
             <Ionicons name="close-circle" size={18} color={theme.textDim} />
           </TouchableOpacity>
@@ -253,8 +257,8 @@ const AssetInput = memo(({
    ================================================================ */
 const ModeToggle = memo(function ModeToggle({ mode, onChange, theme, highContrast, fontScale, styles }) {
   const options = [
-    { id: 'simple', label: 'Basit', icon: 'flash', desc: 'Kolay kullanım' },
-    { id: 'advanced', label: 'Gelişmiş', icon: 'construct', desc: 'Tüm özellikler' },
+    { id: 'simple', label: tL('Basit', 'Simple'), icon: 'flash', desc: tL('Kolay kullanım', 'Easy to use') },
+    { id: 'advanced', label: tL('Gelişmiş', 'Advanced'), icon: 'construct', desc: tL('Tüm özellikler', 'All features') },
   ];
   return (
     <View style={[styles.modeToggleRow, {
@@ -279,7 +283,7 @@ const ModeToggle = memo(function ModeToggle({ mode, onChange, theme, highContras
             ]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={`${opt.label} mod. ${opt.desc}`}
+            accessibilityLabel={tL(`${opt.label} mod. ${opt.desc}`, `${opt.label} mode. ${opt.desc}`)}
           >
             <Ionicons
               name={opt.icon}
@@ -347,7 +351,7 @@ const ExpandableInfoCard = memo(({ data, theme, styles, highContrast, categoryCo
         style={styles.infoCardHeader}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
-        accessibilityLabel={`${data.title}. ${isOpen ? 'Kapat' : 'Detayları göster'}`}
+        accessibilityLabel={`${data.title}. ${isOpen ? tL('Kapat', 'Close') : tL('Detayları göster', 'Show details')}`}
       >
         <View style={[styles.infoIconBox, { backgroundColor: `${accentColor}1A`, borderColor: `${accentColor}33`, borderWidth: 1 }]}>
           <Ionicons name={data.icon || 'book-outline'} size={20} color={accentColor} />
@@ -396,7 +400,7 @@ const CategoryChip = memo(({ category, count, isActive, onPress, theme, fontScal
     ]}
     accessibilityRole="button"
     accessibilityState={{ selected: isActive }}
-    accessibilityLabel={`${category.name}, ${count} bilgi kartı${isActive ? ', seçili' : ''}`}
+    accessibilityLabel={tL(`${category.name}, ${count} bilgi kartı${isActive ? ', seçili' : ''}`, `${category.name}, ${count} info cards${isActive ? ', selected' : ''}`)}
   >
     <Ionicons
       name={category.icon}
@@ -548,10 +552,10 @@ const BreakdownCard = memo(function BreakdownCard({
         <Text style={[styles.breakdownTitle, {
           color: theme.text, fontSize: Math.round(13 * fontScale), fontWeight: '900',
         }]}>
-          HESAP DÖKÜMÜ
+          {tL('HESAP DÖKÜMÜ', 'CALCULATION BREAKDOWN')}
         </Text>
         <Text style={{ color: theme.textDim, fontSize: Math.round(11 * fontScale), fontWeight: '600' }}>
-          ({items.length} kalem)
+          ({tL(`${items.length} kalem`, `${items.length} items`)})
         </Text>
       </View>
 
@@ -577,7 +581,7 @@ const BreakdownCard = memo(function BreakdownCard({
         borderTopColor: highContrast ? theme.text : theme.border,
       }}>
         <Text style={{ color: theme.text, fontSize: Math.round(12 * fontScale), fontWeight: '900', letterSpacing: 0.3 }}>
-          BRÜT VARLIK
+          {tL('BRÜT VARLIK', 'GROSS ASSETS')}
         </Text>
         <Text style={{ color: theme.text, fontSize: Math.round(13 * fontScale), fontWeight: '900', fontVariant: ['tabular-nums'] }}>
           {formatCurrency(totalAssets)}
@@ -592,7 +596,7 @@ const BreakdownCard = memo(function BreakdownCard({
           borderTopColor: highContrast ? theme.text : theme.border,
         }}>
           <Text style={{ color: '#EF4444', fontSize: Math.round(12 * fontScale), fontWeight: '900', letterSpacing: 0.3 }}>
-            DÜŞÜLECEK BORÇLAR
+            {tL('DÜŞÜLECEK BORÇLAR', 'DEDUCTIBLE DEBTS')}
           </Text>
           <Text style={{ color: '#EF4444', fontSize: Math.round(13 * fontScale), fontWeight: '900', fontVariant: ['tabular-nums'] }}>
             − {formatCurrency(totalDebts)}
@@ -606,7 +610,7 @@ const BreakdownCard = memo(function BreakdownCard({
         borderTopWidth: 1, borderTopColor: theme.primary,
       }}>
         <Text style={{ color: theme.text, fontSize: Math.round(12.5 * fontScale), fontWeight: '900', letterSpacing: 0.4 }}>
-          NET VARLIK
+          {tL('NET VARLIK', 'NET ASSETS')}
         </Text>
         <Text style={{ color: theme.text, fontSize: Math.round(14 * fontScale), fontWeight: '900', fontVariant: ['tabular-nums'] }}>
           {formatCurrency(netAssets)}
@@ -623,7 +627,7 @@ const BreakdownCard = memo(function BreakdownCard({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Ionicons name={isEligible ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={isEligible ? theme.primary : theme.textDim} />
           <Text style={{ color: isEligible ? theme.primary : theme.textDim, fontSize: Math.round(11.5 * fontScale), fontWeight: '900', letterSpacing: 0.4 }}>
-            ZEKÂT (%2.5)
+            {tL('ZEKÂT (%2.5)', 'ZAKAT (2.5%)')}
           </Text>
         </View>
         <Text style={{ color: isEligible ? theme.primary : theme.textDim, fontSize: Math.round(15 * fontScale), fontWeight: '900', fontVariant: ['tabular-nums'] }}>
@@ -650,7 +654,7 @@ export default function ZekatScreen({ onBack }) {
     ...DEFAULT_PRICES,
     nisapTL: NISAP_GRAM_ALTIN * DEFAULT_PRICES.goldPerGram,
     source: 'fallback',
-    sourceLabel: 'Yerel varsayılan',
+    sourceLabel: tL('Yerel varsayılan', 'Local default'),
   };
   
   const assetData = useAppStore((s) => s.zekatAssetData) || {};
@@ -696,7 +700,7 @@ export default function ZekatScreen({ onBack }) {
     hapticFeedback('medium');
     const nextIdx = (fontIdx + 1) % FONT_SCALES.length;
     setReadingFontScale(FONT_SCALES[nextIdx]);
-    showToast(`Yazı boyutu: ${FONT_LABELS[nextIdx]}`);
+    showToast(`${tL('Yazı boyutu', 'Text size')}: ${FONT_LABELS[nextIdx]}`);
   }, [fontIdx, setReadingFontScale, showToast]);
 
   const [customGoldPrice, setCustomGoldPrice] = useState(String(zekatPrices.goldPerGram ?? DEFAULT_PRICES.goldPerGram).replace('.', ','));
@@ -712,13 +716,13 @@ export default function ZekatScreen({ onBack }) {
 
   /* ---------- Rehber filtre ---------- */
   const availableCategories = useMemo(() => {
-    if (isSimple) return ZEKAT_CATEGORIES.filter((c) => SIMPLE_MODE_CATEGORIES.includes(c.id));
-    return ZEKAT_CATEGORIES;
+    if (isSimple) return getZekatData().ZEKAT_CATEGORIES.filter((c) => SIMPLE_MODE_CATEGORIES.includes(c.id));
+    return getZekatData().ZEKAT_CATEGORIES;
   }, [isSimple]);
 
   const filteredInfo = useMemo(() => {
     const q = normalizeText(infoSearchQuery.trim());
-    return ZEKAT_INFO_DATA.filter((item) => {
+    return getZekatData().ZEKAT_INFO_DATA.filter((item) => {
       if (isSimple && !SIMPLE_MODE_CATEGORIES.includes(item.category)) return false;
       const matchesCategory = selectedCategory === 'hepsi' || item.category === selectedCategory;
       if (!q) return matchesCategory;
@@ -742,7 +746,7 @@ export default function ZekatScreen({ onBack }) {
 
   const categoryCounts = useMemo(() => {
     const counts = {};
-    ZEKAT_INFO_DATA.forEach((item) => {
+    getZekatData().ZEKAT_INFO_DATA.forEach((item) => {
       if (isSimple && !SIMPLE_MODE_CATEGORIES.includes(item.category)) return;
       counts[item.category] = (counts[item.category] || 0) + 1;
     });
@@ -750,8 +754,8 @@ export default function ZekatScreen({ onBack }) {
   }, [isSimple]);
 
   const totalInfoCount = useMemo(() => {
-    if (isSimple) return ZEKAT_INFO_DATA.filter((i) => SIMPLE_MODE_CATEGORIES.includes(i.category)).length;
-    return ZEKAT_INFO_DATA.length;
+    if (isSimple) return getZekatData().ZEKAT_INFO_DATA.filter((i) => SIMPLE_MODE_CATEGORIES.includes(i.category)).length;
+    return getZekatData().ZEKAT_INFO_DATA.length;
   }, [isSimple]);
 
   const searchActive = infoSearchQuery.trim().length > 0;
@@ -788,12 +792,12 @@ export default function ZekatScreen({ onBack }) {
           sourceLabel: livePrices.sourceLabel,
           fromCache: Boolean(livePrices.fromCache),
         });
-        showToast('Piyasa fiyatları güncellendi');
+        showToast(tL('Piyasa fiyatları güncellendi', 'Market prices updated'));
       }
     } catch (e) {
       if (__DEV__) console.warn('[Zekat] Fiyat yükleme hatası:', e?.message);
-      setPriceFetchInfo({ source: 'error', sourceLabel: 'Bağlantı hatası' });
-      showToast('Canlı fiyatlar alınamadı');
+      setPriceFetchInfo({ source: 'error', sourceLabel: tL('Bağlantı hatası', 'Connection error') });
+      showToast(tL('Canlı fiyatlar alınamadı', 'Live prices could not be fetched'));
     } finally {
       setLoadingPrices(false);
     }
@@ -850,52 +854,52 @@ export default function ZekatScreen({ onBack }) {
     const items = [];
 
     const cashTL = parse(assetData.cashTL);
-    if (cashTL > 0) items.push({ icon: 'cash-outline', label: 'Nakit TL', value: cashTL, color: '#10B981' });
+    if (cashTL > 0) items.push({ icon: 'cash-outline', label: tL('Nakit TL', 'Cash TRY'), value: cashTL, color: '#10B981' });
 
     const cashUSD = parse(assetData.cashUSD);
     if (cashUSD > 0) items.push({
-      icon: 'logo-usd', label: 'ABD Doları', value: cashUSD * (zekatPrices.usdRate || 0),
-      subValue: `$${cashUSD.toLocaleString('tr-TR')} · Kur: ${zekatPrices.usdRate}`, color: '#10B981',
+      icon: 'logo-usd', label: tL('ABD Doları', 'US Dollar'), value: cashUSD * (zekatPrices.usdRate || 0),
+      subValue: `$${cashUSD.toLocaleString('tr-TR')} · ${tL('Kur', 'Rate')}: ${zekatPrices.usdRate}`, color: '#10B981',
     });
 
     const cashEUR = parse(assetData.cashEUR);
     if (cashEUR > 0) items.push({
       icon: 'logo-euro', label: 'Euro', value: cashEUR * (zekatPrices.eurRate || 0),
-      subValue: `€${cashEUR.toLocaleString('tr-TR')} · Kur: ${zekatPrices.eurRate}`, color: '#10B981',
+      subValue: `€${cashEUR.toLocaleString('tr-TR')} · ${tL('Kur', 'Rate')}: ${zekatPrices.eurRate}`, color: '#10B981',
     });
 
     const gold = parse(assetData.goldGram);
     if (gold > 0) items.push({
-      icon: 'diamond-outline', label: 'Altın', value: gold * (zekatPrices.goldPerGram || 0),
+      icon: 'diamond-outline', label: tL('Altın', 'Gold'), value: gold * (zekatPrices.goldPerGram || 0),
       subValue: `${gold} gr × ${formatCurrency(zekatPrices.goldPerGram)}`, color: '#F59E0B',
     });
 
     const silver = parse(assetData.silverGram);
     if (silver > 0) items.push({
-      icon: 'medal-outline', label: 'Gümüş', value: silver * (zekatPrices.silverPerGram || 0),
+      icon: 'medal-outline', label: tL('Gümüş', 'Silver'), value: silver * (zekatPrices.silverPerGram || 0),
       subValue: `${silver} gr × ${formatCurrency(zekatPrices.silverPerGram)}`, color: '#94A3B8',
     });
 
     const commercial = parse(assetData.commercialGoods);
-    if (commercial > 0) items.push({ icon: 'storefront-outline', label: 'Ticari Mal & Stok', value: commercial, color: '#8B5CF6' });
+    if (commercial > 0) items.push({ icon: 'storefront-outline', label: tL('Ticari Mal & Stok', 'Commercial Goods & Stock'), value: commercial, color: '#8B5CF6' });
 
     const stocks = parse(assetData.stocks);
-    if (stocks > 0) items.push({ icon: 'trending-up-outline', label: 'Hisse Senetleri', value: stocks, color: '#06B6D4' });
+    if (stocks > 0) items.push({ icon: 'trending-up-outline', label: tL('Hisse Senetleri', 'Stocks'), value: stocks, color: '#06B6D4' });
 
     const crypto = parse(assetData.crypto);
-    if (crypto > 0) items.push({ icon: 'logo-bitcoin', label: 'Kripto Para', value: crypto, color: '#F59E0B' });
+    if (crypto > 0) items.push({ icon: 'logo-bitcoin', label: tL('Kripto Para', 'Cryptocurrency'), value: crypto, color: '#F59E0B' });
 
     const rentalIncome = parse(assetData.rentalIncome);
-    if (rentalIncome > 0) items.push({ icon: 'home-outline', label: 'Kira Birikimi', value: rentalIncome, color: '#EC4899' });
+    if (rentalIncome > 0) items.push({ icon: 'home-outline', label: tL('Kira Birikimi', 'Accumulated Rent'), value: rentalIncome, color: '#EC4899' });
 
     const pension = parse(assetData.pension);
-    if (pension > 0) items.push({ icon: 'shield-outline', label: 'BES Birikimi', value: pension, color: '#6366F1' });
+    if (pension > 0) items.push({ icon: 'shield-outline', label: tL('BES Birikimi', 'Private Pension Savings'), value: pension, color: '#6366F1' });
 
     const otherAssets = parse(assetData.otherAssets);
-    if (otherAssets > 0) items.push({ icon: 'add-circle-outline', label: 'Diğer Varlıklar', value: otherAssets, color: '#94A3B8' });
+    if (otherAssets > 0) items.push({ icon: 'add-circle-outline', label: tL('Diğer Varlıklar', 'Other Assets'), value: otherAssets, color: '#94A3B8' });
 
     const receivables = parse(assetData.receivables);
-    if (receivables > 0) items.push({ icon: 'receipt-outline', label: 'Kesin Alacaklar', value: receivables, color: '#F472B6' });
+    if (receivables > 0) items.push({ icon: 'receipt-outline', label: tL('Kesin Alacaklar', 'Confirmed Receivables'), value: receivables, color: '#F472B6' });
 
     const debts = parse(assetData.debts);
     const totalAssets = items.reduce((sum, item) => sum + item.value, 0);
@@ -920,10 +924,22 @@ export default function ZekatScreen({ onBack }) {
 
   const handleReset = useCallback(() => {
     hapticFeedback('medium');
-    Alert.alert('Formu Sıfırla', 'Girdiğiniz tüm varlık verileri silinsin mi?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sıfırla', style: 'destructive', onPress: () => { resetZekatData(); hapticFeedback('heavy'); showToast('Form sıfırlandı'); } },
-    ]);
+    Alert.alert(
+      tL('Formu Sıfırla', 'Reset Form'),
+      tL('Girdiğiniz tüm varlık verileri silinsin mi?', 'Delete all asset data you entered?'),
+      [
+        { text: tL('Vazgeç', 'Cancel'), style: 'cancel' },
+        {
+          text: tL('Sıfırla', 'Reset'),
+          style: 'destructive',
+          onPress: () => {
+            resetZekatData();
+            hapticFeedback('heavy');
+            showToast(tL('Form sıfırlandı', 'Form reset'));
+          },
+        },
+      ],
+    );
   }, [resetZekatData, showToast]);
 
   const handleSavePrices = useCallback(() => {
@@ -935,9 +951,9 @@ export default function ZekatScreen({ onBack }) {
 
     setZekatPrices({
       goldPerGram: parsedGold, silverPerGram: parsedSilver, usdRate: parsedUsd, eurRate: parsedEur,
-      nisapTL: NISAP_GRAM_ALTIN * parsedGold, source: 'manual', sourceLabel: 'Manuel', lastUpdated: Date.now(),
+      nisapTL: NISAP_GRAM_ALTIN * parsedGold, source: 'manual', sourceLabel: tL('Manuel', 'Manual'), lastUpdated: Date.now(),
     });
-    showToast('Manuel fiyatlar uygulandı');
+    showToast(tL('Manuel fiyatlar uygulandı', 'Manual prices applied'));
     setShowManualPrice(false);
   }, [customGoldPrice, customSilverPrice, customUsdRate, customEurRate, setZekatPrices, showToast]);
 
@@ -945,15 +961,15 @@ export default function ZekatScreen({ onBack }) {
     hapticFeedback('medium');
     try {
       const cat = selectedCategory === 'hepsi' ? null : availableCategories.find((c) => c.id === selectedCategory);
-      const cards = cat ? filteredInfo : ZEKAT_INFO_DATA.filter((i) => !isSimple || SIMPLE_MODE_CATEGORIES.includes(i.category));
+      const cards = cat ? filteredInfo : getZekatData().ZEKAT_INFO_DATA.filter((i) => !isSimple || SIMPLE_MODE_CATEGORIES.includes(i.category));
       const text = [
-        `📖 Zekât Rehberi${cat ? ` — ${cat.name}` : ''}`,
+        `📖 ${tL('Zekât Rehberi', 'Zakat Guide')}${cat ? ` — ${cat.name}` : ''}`,
         '',
         ...cards.map((c) => `• ${c.title}`),
         '',
-        '— Hilal ile paylaşıldı',
+        tL('— Hilal ile paylaşıldı', '— Shared with Hilal'),
       ].join('\n');
-      await Share.share({ message: text, title: 'Zekât Rehberi' });
+      await Share.share({ message: text, title: tL('Zekât Rehberi', 'Zakat Guide') });
     } catch {}
   }, [selectedCategory, filteredInfo, isSimple, availableCategories]);
 
@@ -961,20 +977,20 @@ export default function ZekatScreen({ onBack }) {
     hapticFeedback('medium');
     try {
       const lines = [
-        `🕌 Zekât Hesabı`,
+        `🕌 ${tL('Zekât Hesabı', 'Zakat Calculation')}`,
         '',
-        `Toplam Varlık: ${formatCurrency(calculationResult.totalAssets || 0)}`,
-        `Borçlar: ${formatCurrency(parseAmountScreen(assetData.debts))}`,
-        `Net Varlık: ${formatCurrency(calculationResult.netAssets)}`,
-        `Nisap: ${formatCurrency(calculationResult.nisapTL)}`,
+        `${tL('Toplam Varlık', 'Total Assets')}: ${formatCurrency(calculationResult.totalAssets || 0)}`,
+        `${tL('Borçlar', 'Debts')}: ${formatCurrency(parseAmountScreen(assetData.debts))}`,
+        `${tL('Net Varlık', 'Net Assets')}: ${formatCurrency(calculationResult.netAssets)}`,
+        `${tL('Nisap', 'Nisab')}: ${formatCurrency(calculationResult.nisapTL)}`,
         '',
-        isEligible ? `✅ Zekât Mükellefisiniz` : `ℹ️ Nisap miktarının altındasınız`,
+        isEligible ? tL('✅ Zekât Mükellefisiniz', '✅ You are liable for Zakat') : tL('ℹ️ Nisap miktarının altındasınız', 'ℹ️ You are below the Nisab amount'),
         '',
-        `Zekât (%2.5): ${formatCurrency(calculationResult.zekatAmount)}`,
+        `${tL('Zekât (%2.5)', 'Zakat (2.5%)')}: ${formatCurrency(calculationResult.zekatAmount)}`,
         '',
-        '— Hilal ile hesaplandı',
+        tL('— Hilal ile hesaplandı', '— Calculated with Hilal'),
       ];
-      await Share.share({ message: lines.join('\n'), title: 'Zekât Hesabı' });
+      await Share.share({ message: lines.join('\n'), title: tL('Zekât Hesabı', 'Zakat Calculation') });
     } catch {}
   }, [calculationResult, assetData, isEligible]);
 
@@ -1000,7 +1016,7 @@ export default function ZekatScreen({ onBack }) {
         <TouchableOpacity
           onPress={handleReset}
           style={styles.iconBtn}
-          accessibilityLabel="Formu sıfırla"
+          accessibilityLabel={tL('Formu sıfırla', 'Reset form')}
         >
           <Ionicons name="refresh" size={18 * fontScale} color={theme.primary} />
         </TouchableOpacity>
@@ -1012,7 +1028,7 @@ export default function ZekatScreen({ onBack }) {
           onPress={() => loadLivePrices(true)}
           disabled={loadingPrices}
           style={[styles.iconBtn, loadingPrices && { opacity: 0.6 }]}
-          accessibilityLabel="Fiyatları yenile"
+          accessibilityLabel={tL('Fiyatları yenile', 'Refresh prices')}
           accessibilityState={{ busy: loadingPrices }}
         >
           {loadingPrices ? (
@@ -1028,7 +1044,7 @@ export default function ZekatScreen({ onBack }) {
         <TouchableOpacity
           onPress={handleShareInfo}
           style={styles.iconBtn}
-          accessibilityLabel="Rehberi paylaş"
+          accessibilityLabel={tL('Rehberi paylaş', 'Share the guide')}
         >
           <Ionicons name="share-outline" size={18 * fontScale} color={theme.primary} />
         </TouchableOpacity>
@@ -1044,17 +1060,14 @@ export default function ZekatScreen({ onBack }) {
       {/* HEADER */}
       <View style={styles.header}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.iconBtn} accessibilityLabel="Geri" hitSlop={8}>
+          <TouchableOpacity onPress={onBack} style={styles.iconBtn} accessibilityLabel={tL('Geri', 'Back')} hitSlop={8}>
             <Ionicons name="arrow-back" size={24 * fontScale} color={theme.text} />
           </TouchableOpacity>
         ) : <View style={styles.headerPlaceholder} />}
 
         <View style={styles.headerCenter}>
           <Text style={[styles.headerTitle, { color: theme.text, fontSize: Math.round(20 * fontScale) }, highContrast && { fontWeight: '800' }]}>
-            Zekât Hesaplayıcı
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: theme.textDim, fontSize: Math.round(11.5 * fontScale) }]} numberOfLines={1}>
-            Nisap: {NISAP_GRAM_ALTIN}g Altın · {formatCompactCurrency(calculationResult.nisapTL)}
+            {tL('Zekât Hesaplayıcı', 'Zakat Calculator')}
           </Text>
         </View>
 
@@ -1080,15 +1093,15 @@ export default function ZekatScreen({ onBack }) {
       <View style={[styles.tabRow, { backgroundColor: theme.surface, borderColor: highContrast ? theme.text : theme.border }]}>
         <TouchableOpacity style={[styles.tabBtn, activeTab === 'calculate' && { backgroundColor: theme.primary }]} onPress={() => { hapticFeedback('light'); setActiveTab('calculate'); }}>
           <Ionicons name="calculator-outline" size={15 * fontScale} color={activeTab === 'calculate' ? '#FFF' : theme.textDim} style={{ marginRight: 4 }} />
-          <Text style={[styles.tabText, activeTab === 'calculate' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>Hesapla</Text>
+          <Text style={[styles.tabText, activeTab === 'calculate' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>{tL('Hesapla', 'Calculate')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.tabBtn, activeTab === 'prices' && { backgroundColor: theme.primary }]} onPress={() => { hapticFeedback('light'); setActiveTab('prices'); }}>
           <Ionicons name="pricetags-outline" size={15 * fontScale} color={activeTab === 'prices' ? '#FFF' : theme.textDim} style={{ marginRight: 4 }} />
-          <Text style={[styles.tabText, activeTab === 'prices' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>Fiyatlar</Text>
+          <Text style={[styles.tabText, activeTab === 'prices' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>{tL('Fiyatlar', 'Prices')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.tabBtn, activeTab === 'info' && { backgroundColor: theme.primary }]} onPress={() => { hapticFeedback('light'); setActiveTab('info'); }}>
           <Ionicons name="book-outline" size={15 * fontScale} color={activeTab === 'info' ? '#FFF' : theme.textDim} style={{ marginRight: 4 }} />
-          <Text style={[styles.tabText, activeTab === 'info' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>Rehber</Text>
+          <Text style={[styles.tabText, activeTab === 'info' && styles.tabTextActive, { fontSize: Math.round(12.5 * fontScale) }]}>{tL('Rehber', 'Guide')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -1105,7 +1118,7 @@ export default function ZekatScreen({ onBack }) {
               {/* SONUÇ KARTI */}
               <View style={[styles.resultCard, { backgroundColor: theme.surface, borderColor: highContrast ? theme.text : theme.border }, isEligible && { borderColor: theme.primary, borderWidth: 2 }]}>
                 <View style={styles.resultTopRow}>
-                  <Text style={[styles.resultLabel, highContrast && { color: theme.text, fontWeight: '800' }]}>TOPLAM ZEKÂT (%2.5)</Text>
+                  <Text style={[styles.resultLabel, highContrast && { color: theme.text, fontWeight: '800' }]}>{tL('TOPLAM ZEKÂT (%2.5)', 'TOTAL ZAKAT (2.5%)')}</Text>
                   <TouchableOpacity onPress={() => { hapticFeedback('light'); setActiveTab('prices'); }} style={[styles.sourceBadge, { backgroundColor: `${sourceBadge.color}1A`, borderColor: `${sourceBadge.color}55` }]}>
                     <Ionicons name={sourceBadge.icon} size={11} color={sourceBadge.color} />
                     <Text style={[styles.sourceBadgeText, { color: sourceBadge.color }]}>{sourceBadge.label}</Text>
@@ -1121,15 +1134,17 @@ export default function ZekatScreen({ onBack }) {
                     <Animated.View style={[styles.progressFill, { backgroundColor: isEligible ? theme.primary : theme.textDim, width: progressWidth }]} />
                   </View>
                   <View style={styles.progressMeta}>
-                    <Text style={[styles.progressText, highContrast && { color: theme.text, fontWeight: '700' }]}>Nisap oranı: %{Math.round(progressRatio * 100)}</Text>
-                    <Text style={[styles.progressText, highContrast && { color: theme.text, fontWeight: '700' }]}>Net: {formatCompactCurrency(calculationResult.netAssets)}</Text>
+                    <Text style={[styles.progressText, highContrast && { color: theme.text, fontWeight: '700' }]}>{tL('Nisap oranı', 'Nisab ratio')}: %{Math.round(progressRatio * 100)}</Text>
+                    <Text style={[styles.progressText, highContrast && { color: theme.text, fontWeight: '700' }]}>{tL('Net', 'Net')}: {formatCompactCurrency(calculationResult.netAssets)}</Text>
                   </View>
                 </View>
 
                 <View style={[styles.statusRow, { backgroundColor: isEligible ? `${theme.primary}11` : 'transparent', padding: isEligible ? 8 : 0, borderRadius: 8 }]}>
                   <Ionicons name={isEligible ? 'checkmark-circle' : 'information-circle'} size={18} color={isEligible ? theme.primary : theme.textDim} />
                   <Text style={[styles.statusText, isEligible && { color: theme.primary, fontWeight: '700' }, highContrast && { color: theme.text }]}>
-                    {isEligible ? 'Net varlığınız nisap miktarını aşıyor. Zekât mükellefisiniz.' : 'Net varlığınız nisap miktarının altında.'}
+                    {isEligible
+                      ? tL('Net varlığınız nisap miktarını aşıyor. Zekât mükellefisiniz.', 'Your net assets exceed the nisab amount. You are liable for Zakat.')
+                      : tL('Net varlığınız nisap miktarının altında.', 'Your net assets are below the nisab amount.')}
                   </Text>
                 </View>
 
@@ -1143,10 +1158,10 @@ export default function ZekatScreen({ onBack }) {
                       borderWidth: highContrast ? 2 : 1,
                     }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Sonucu paylaş"
+                    accessibilityLabel={tL('Sonucu paylaş', 'Share result')}
                   >
                     <Ionicons name="share-outline" size={14 * fontScale} color={theme.primary} />
-                    <Text style={[styles.actionBtnText, { color: theme.primary, fontSize: Math.round(12 * fontScale) }]}>Paylaş</Text>
+                    <Text style={[styles.actionBtnText, { color: theme.primary, fontSize: Math.round(12 * fontScale) }]}>{tL('Paylaş', 'Share')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -1158,22 +1173,22 @@ export default function ZekatScreen({ onBack }) {
                       borderWidth: highContrast ? 2 : 1,
                     }]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Zekât rehberini aç. ${totalInfoCount} bilgi kartı`}
+                    accessibilityLabel={tL(`Zekât rehberini aç. ${totalInfoCount} bilgi kartı`, `Open the Zakat guide. ${totalInfoCount} info cards`)}
                   >
                     <Ionicons name="book-outline" size={14 * fontScale} color={theme.primary} />
-                    <Text style={[styles.actionBtnText, { color: theme.primary, fontSize: Math.round(12 * fontScale) }]}>Rehber · {totalInfoCount}</Text>
+                    <Text style={[styles.actionBtnText, { color: theme.primary, fontSize: Math.round(12 * fontScale) }]}>{tL('Rehber', 'Guide')} · {totalInfoCount}</Text>
                     <Ionicons name="chevron-forward" size={14 * fontScale} color={theme.primary} />
                   </TouchableOpacity>
                 </View>
               </View>
 
               {/* NAKİT & DÖVİZ */}
-              <SectionLabel title={SECTION_META.cash.title} icon="cash-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
+              <SectionLabel title={tL(SECTION_META.cash.title, SECTION_META.cash.titleEn)} subtitle={tL('Tutarları ilgili para biriminde girin', 'Enter amounts in their currency')} icon="cash-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
               <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                 <View style={{ padding: 14 }}>
                   <View style={styles.inputGroupFull}>
                     <AssetInput
-                      label={isSimple ? 'Elinizdeki Nakit' : 'Nakit Türk Lirası'}
+                      label={isSimple ? tL('Elinizdeki Nakit (TL)', 'Cash on Hand (TRY)') : tL('Nakit Türk Lirası (TL)', 'Turkish Lira Cash (TRY)')}
                       value={assetData.cashTL || ''}
                       onChangeText={(val) => handleChangeAsset('cashTL', val)}
                       unit="TL"
@@ -1186,7 +1201,7 @@ export default function ZekatScreen({ onBack }) {
                   </View>
                   <View style={styles.inputRow}>
                     <AssetInput
-                      label="ABD Doları"
+                      label={tL('ABD Doları', 'US Dollar')}
                       value={assetData.cashUSD || ''}
                       onChangeText={(val) => handleChangeAsset('cashUSD', val)}
                       unit="$"
@@ -1210,16 +1225,25 @@ export default function ZekatScreen({ onBack }) {
                       largeTouchTargets={effectiveLargeTouch}
                     />
                   </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 12 }}>
+                    <Ionicons name="information-circle-outline" size={14} color={theme.textDim} style={{ marginTop: 1 }} />
+                    <Text style={{ color: theme.textDim, fontSize: Math.round(11.5 * fontScale), lineHeight: Math.round(16 * fontScale), flex: 1 }}>
+                      {tL(
+                        'Hesaplama Türk Lirası (TL) üzerinden yapılır; döviz tutarları güncel kurlarla TL’ye çevrilir. İleriki güncellemelerde daha fazla para birimi eklenecektir.',
+                        'The calculation is based on Turkish Lira (TL); foreign currency amounts are converted to TL at current rates. More currencies will be added in future updates.',
+                      )}
+                    </Text>
+                  </View>
                 </View>
               </GroupContainer>
 
               {/* ALTIN & GÜMÜŞ */}
-              <SectionLabel title={SECTION_META.gold.title} icon="diamond-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
+              <SectionLabel title={tL(SECTION_META.gold.title, SECTION_META.gold.titleEn)} subtitle={tL('Miktarları gram cinsinden girin', 'Enter amounts in grams')} icon="diamond-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
               <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                 <View style={{ padding: 14 }}>
                   <View style={styles.inputRow}>
                     <AssetInput
-                      label={isSimple ? 'Altın' : 'Altın (24 Ayar)'}
+                      label={isSimple ? tL('Altın (gram)', 'Gold (grams)') : tL('Altın (24 Ayar, gram)', 'Gold (24K, grams)')}
                       value={assetData.goldGram || ''}
                       onChangeText={(val) => handleChangeAsset('goldGram', val)}
                       unit="gr"
@@ -1231,7 +1255,7 @@ export default function ZekatScreen({ onBack }) {
                       largeTouchTargets={effectiveLargeTouch}
                     />
                     <AssetInput
-                      label="Gümüş"
+                      label={tL('Gümüş (gram)', 'Silver (grams)')}
                       value={assetData.silverGram || ''}
                       onChangeText={(val) => handleChangeAsset('silverGram', val)}
                       unit="gr"
@@ -1250,12 +1274,12 @@ export default function ZekatScreen({ onBack }) {
               {!isSimple && (
                 <>
                   {/* TİCARİ MAL & ALACAK */}
-                  <SectionLabel title={SECTION_META.commercial.title} icon="storefront-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
+                  <SectionLabel title={tL(SECTION_META.commercial.title, SECTION_META.commercial.titleEn)} icon="storefront-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
                   <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                     <View style={{ padding: 14 }}>
                       <View style={styles.inputGroupFull}>
                         <AssetInput
-                          label="Ticari Mal ve Stok"
+                          label={tL('Ticari Mal ve Stok', 'Commercial Goods & Stock')}
                           value={assetData.commercialGoods || ''}
                           onChangeText={(val) => handleChangeAsset('commercialGoods', val)}
                           unit="TL"
@@ -1268,7 +1292,7 @@ export default function ZekatScreen({ onBack }) {
                       </View>
                       <View style={styles.inputGroupFull}>
                         <AssetInput
-                          label="Kesin Tahsil Edilebilir Alacak"
+                          label={tL('Kesin Tahsil Edilebilir Alacak', 'Collectible Receivables')}
                           value={assetData.receivables || ''}
                           onChangeText={(val) => handleChangeAsset('receivables', val)}
                           unit="TL"
@@ -1284,19 +1308,19 @@ export default function ZekatScreen({ onBack }) {
 
                   {/* YATIRIM & DİĞER */}
                   <SectionLabel
-                    title={SECTION_META.invest.title}
+                    title={tL(SECTION_META.invest.title, SECTION_META.invest.titleEn)}
                     icon="trending-up-outline"
                     theme={theme}
                     highContrast={highContrast}
                     fontScale={fontScale}
                     styles={styles}
-                    subtitle="Borsa, kripto, kira, BES ve diğer birikimler"
+                    subtitle={tL('Borsa, kripto, kira, BES ve diğer birikimler', 'Stocks, crypto, rent, pension and other savings')}
                   />
                   <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                     <View style={{ padding: 14 }}>
                       <View style={styles.inputRow}>
                         <AssetInput
-                          label="Hisse Senedi"
+                          label={tL('Hisse Senedi', 'Stocks')}
                           value={assetData.stocks || ''}
                           onChangeText={(val) => handleChangeAsset('stocks', val)}
                           unit="TL"
@@ -1307,7 +1331,7 @@ export default function ZekatScreen({ onBack }) {
                           largeTouchTargets={effectiveLargeTouch}
                         />
                         <AssetInput
-                          label="Kripto Para"
+                          label={tL('Kripto Para', 'Cryptocurrency')}
                           value={assetData.crypto || ''}
                           onChangeText={(val) => handleChangeAsset('crypto', val)}
                           unit="TL"
@@ -1320,7 +1344,7 @@ export default function ZekatScreen({ onBack }) {
                       </View>
                       <View style={styles.inputRow}>
                         <AssetInput
-                          label="Kira Birikimi"
+                          label={tL('Kira Birikimi', 'Accumulated Rent')}
                           value={assetData.rentalIncome || ''}
                           onChangeText={(val) => handleChangeAsset('rentalIncome', val)}
                           unit="TL"
@@ -1331,7 +1355,7 @@ export default function ZekatScreen({ onBack }) {
                           largeTouchTargets={effectiveLargeTouch}
                         />
                         <AssetInput
-                          label="BES Birikimi"
+                          label={tL('BES Birikimi', 'Private Pension Savings')}
                           value={assetData.pension || ''}
                           onChangeText={(val) => handleChangeAsset('pension', val)}
                           unit="TL"
@@ -1344,7 +1368,7 @@ export default function ZekatScreen({ onBack }) {
                       </View>
                       <View style={styles.inputGroupFull}>
                         <AssetInput
-                          label="Diğer Varlıklar"
+                          label={tL('Diğer Varlıklar', 'Other Assets')}
                           value={assetData.otherAssets || ''}
                           onChangeText={(val) => handleChangeAsset('otherAssets', val)}
                           unit="TL"
@@ -1361,12 +1385,12 @@ export default function ZekatScreen({ onBack }) {
               )}
 
               {/* BORÇLAR */}
-              <SectionLabel title={SECTION_META.debts.title} icon="remove-circle-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
+              <SectionLabel title={tL(SECTION_META.debts.title, SECTION_META.debts.titleEn)} icon="remove-circle-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
               <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                 <View style={{ padding: 14 }}>
                   <View style={styles.inputGroupFull}>
                     <AssetInput
-                      label={isSimple ? 'Ödeyeceğiniz Borçlar' : 'Kısa Vadeli Düşülecek Borçlar'}
+                      label={isSimple ? tL('Ödeyeceğiniz Borçlar', 'Debts to Pay') : tL('Kısa Vadeli Düşülecek Borçlar', 'Short-term Deductible Debts')}
                       value={assetData.debts || ''}
                       onChangeText={(val) => handleChangeAsset('debts', val)}
                       unit="TL"
@@ -1384,13 +1408,13 @@ export default function ZekatScreen({ onBack }) {
               {!isSimple && detailedBreakdown.items.length > 0 ? (
                 <>
                   <SectionLabel
-                    title="Hesap Dökümü"
+                    title={tL('Hesap Dökümü', 'CALCULATION BREAKDOWN')}
                     icon="list-outline"
                     theme={theme}
                     highContrast={highContrast}
                     fontScale={fontScale}
                     styles={styles}
-                    subtitle="Her kalemin TL karşılığı"
+                    subtitle={tL('Her kalemin TL karşılığı', 'TL value of each item')}
                   />
                   <BreakdownCard
                     items={detailedBreakdown.items}
@@ -1413,20 +1437,20 @@ export default function ZekatScreen({ onBack }) {
           {activeTab === 'prices' && (
             <>
               <SectionLabel
-                title="Güncel Piyasa Fiyatları"
+                title={tL('Güncel Piyasa Fiyatları', 'CURRENT MARKET PRICES')}
                 icon="pricetag-outline"
                 theme={theme}
                 highContrast={highContrast}
                 fontScale={fontScale}
                 styles={styles}
-                subtitle={zekatPrices.lastUpdated ? `Son güncelleme: ${formatDate(zekatPrices.lastUpdated)}` : null}
+                subtitle={zekatPrices.lastUpdated ? `${tL('Son güncelleme', 'Last update')}: ${formatDate(zekatPrices.lastUpdated)}` : null}
               />
 
               {/* 4 büyük fiyat kartı */}
               <View style={{ flexDirection: 'row', gap: 10, marginBottom: 10 }}>
                 <PriceCard
                   icon="diamond-outline"
-                  label="Altın (gr)"
+                  label={tL('Altın (gr)', 'Gold (g)')}
                   value={formatCurrency(zekatPrices.goldPerGram)}
                   unit="TL / gram"
                   color="#F59E0B"
@@ -1437,7 +1461,7 @@ export default function ZekatScreen({ onBack }) {
                 />
                 <PriceCard
                   icon="medal-outline"
-                  label="Gümüş (gr)"
+                  label={tL('Gümüş (gr)', 'Silver (g)')}
                   value={formatCurrency(zekatPrices.silverPerGram)}
                   unit="TL / gram"
                   color="#94A3B8"
@@ -1450,7 +1474,7 @@ export default function ZekatScreen({ onBack }) {
               <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
                 <PriceCard
                   icon="logo-usd"
-                  label="Dolar"
+                  label={tL('Dolar', 'Dollar')}
                   value={formatCurrency(zekatPrices.usdRate)}
                   unit="TL / $"
                   color="#10B981"
@@ -1511,25 +1535,25 @@ export default function ZekatScreen({ onBack }) {
                     <Ionicons name="refresh" size={18 * fontScale} color="#FFF" />
                   )}
                   <Text style={[styles.refreshPricesText, { color: '#FFF', fontSize: Math.round(14 * fontScale) }]}>
-                    {loadingPrices ? 'Fiyatlar Yenileniyor…' : 'Fiyatları Yenile'}
+                    {loadingPrices ? tL('Fiyatlar Yenileniyor…', 'Refreshing Prices…') : tL('Fiyatları Yenile', 'Refresh Prices')}
                   </Text>
                 </PressableScale>
               </View>
 
               {/* Nisap kartı */}
-              <SectionLabel title="Nisap Bilgisi" icon="scale-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
+              <SectionLabel title={tL('Nisap Bilgisi', 'NISAB INFO')} icon="scale-outline" theme={theme} highContrast={highContrast} fontScale={fontScale} styles={styles} />
               <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                 <View style={{ padding: 16 }}>
                   <View style={styles.infoRow}>
-                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>Altın Nisap Sınırı</Text>
-                    <Text style={[styles.infoRowValue, highContrast && { color: theme.text }]}>{NISAP_GRAM_ALTIN} gram altın</Text>
+                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>{tL('Altın Nisap Sınırı', 'Gold Nisab Threshold')}</Text>
+                    <Text style={[styles.infoRowValue, highContrast && { color: theme.text }]}>{NISAP_GRAM_ALTIN} {tL('gram altın', 'grams of gold')}</Text>
                   </View>
                   <View style={styles.infoRow}>
-                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>Güncel Nisap (TL)</Text>
+                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>{tL('Güncel Nisap (TL)', 'Current Nisab (TRY)')}</Text>
                     <Text style={[styles.infoRowValue, highContrast && { color: theme.text }]}>{formatCurrency(calculationResult.nisapTL)}</Text>
                   </View>
                   <View style={[styles.infoRow, { borderBottomWidth: 0 }]}>
-                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>Zekât Oranı</Text>
+                    <Text style={[styles.infoRowLabel, highContrast && { color: theme.text, fontWeight: '700' }]}>{tL('Zekât Oranı', 'Zakat Rate')}</Text>
                     <Text style={[styles.infoRowValue, highContrast && { color: theme.text }]}>%2.5 (1/40)</Text>
                   </View>
                 </View>
@@ -1553,11 +1577,11 @@ export default function ZekatScreen({ onBack }) {
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: showManualPrice }}
-                    accessibilityLabel="Manuel fiyat ayarları"
+                    accessibilityLabel={tL('Manuel fiyat ayarları', 'Manual price settings')}
                   >
                     <Ionicons name="settings-outline" size={16 * fontScale} color={theme.textDim} />
                     <Text style={{ flex: 1, color: theme.textDim, fontSize: Math.round(12 * fontScale), fontWeight: '700' }}>
-                      Gelişmiş: Manuel Fiyat Girişi
+                      {tL('Gelişmiş: Manuel Fiyat Girişi', 'Advanced: Manual Price Entry')}
                     </Text>
                     <Ionicons name={showManualPrice ? 'chevron-up' : 'chevron-down'} size={16 * fontScale} color={theme.textDim} />
                   </TouchableOpacity>
@@ -1567,12 +1591,12 @@ export default function ZekatScreen({ onBack }) {
                       <GroupContainer theme={theme} highContrast={highContrast} styles={styles}>
                         <View style={{ padding: 14 }}>
                           <View style={styles.inputRow}>
-                            <AssetInput label="Gram Altın" value={customGoldPrice} onChangeText={handlePriceInput(setCustomGoldPrice)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
-                            <AssetInput label="Gram Gümüş" value={customSilverPrice} onChangeText={handlePriceInput(setCustomSilverPrice)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
+                            <AssetInput label={tL('Gram Altın', 'Gold per Gram')} value={customGoldPrice} onChangeText={handlePriceInput(setCustomGoldPrice)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
+                            <AssetInput label={tL('Gram Gümüş', 'Silver per Gram')} value={customSilverPrice} onChangeText={handlePriceInput(setCustomSilverPrice)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
                           </View>
                           <View style={styles.inputRow}>
-                            <AssetInput label="Dolar Kuru" value={customUsdRate} onChangeText={handlePriceInput(setCustomUsdRate)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
-                            <AssetInput label="Euro Kuru" value={customEurRate} onChangeText={handlePriceInput(setCustomEurRate)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
+                            <AssetInput label={tL('Dolar Kuru', 'Dollar Rate')} value={customUsdRate} onChangeText={handlePriceInput(setCustomUsdRate)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
+                            <AssetInput label={tL('Euro Kuru', 'Euro Rate')} value={customEurRate} onChangeText={handlePriceInput(setCustomEurRate)} unit="TL" placeholder="0,00" theme={theme} styles={styles} highContrast={highContrast} largeTouchTargets={effectiveLargeTouch} />
                           </View>
                           <PressableScale
                             onPress={handleSavePrices}
@@ -1580,7 +1604,7 @@ export default function ZekatScreen({ onBack }) {
                             style={[styles.saveBtn, { backgroundColor: theme.primary, borderColor: theme.primary, borderWidth: 1 }]}
                           >
                             <Ionicons name="checkmark-circle" size={18 * fontScale} color="#FFF" />
-                            <Text style={[styles.saveBtnText, { color: '#FFF', fontSize: Math.round(14 * fontScale) }]}>Manuel Fiyatları Uygula</Text>
+                            <Text style={[styles.saveBtnText, { color: '#FFF', fontSize: Math.round(14 * fontScale) }]}>{tL('Manuel Fiyatları Uygula', 'Apply Manual Prices')}</Text>
                           </PressableScale>
                         </View>
                       </GroupContainer>
@@ -1608,11 +1632,11 @@ export default function ZekatScreen({ onBack }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.infoHeroTitle, { color: theme.text, fontSize: Math.round(17 * fontScale), fontWeight: '900' }]}>
-                      Zekât Rehberi
+                      {tL('Zekât Rehberi', 'Zakat Guide')}
                     </Text>
                     <Text style={[styles.infoHeroSub, { color: theme.textDim, fontSize: Math.round(12.5 * fontScale) }]}>
-                      {totalInfoCount} bilgi kartı · {availableCategories.length} kategori
-                      {isSimple ? ' · Sade mod' : ''}
+                      {tL(`${totalInfoCount} bilgi kartı · ${availableCategories.length} kategori`, `${totalInfoCount} info cards · ${availableCategories.length} categories`)}
+                      {isSimple ? ` · ${tL('Sade mod', 'Simple mode')}` : ''}
                     </Text>
                   </View>
                 </View>
@@ -1627,19 +1651,19 @@ export default function ZekatScreen({ onBack }) {
                 <TextInput
                   value={infoSearchQuery}
                   onChangeText={setInfoSearchQuery}
-                  placeholder="Rehberde ara…"
+                  placeholder={tL('Rehberde ara…', 'Search the guide…')}
                   placeholderTextColor={theme.textMuted}
                   style={[styles.infoSearchInput, { color: theme.text, fontSize: Math.round(14 * fontScale) }]}
                   returnKeyType="search"
                   autoCorrect={false}
-                  accessibilityLabel="Rehberde ara"
+                  accessibilityLabel={tL('Rehberde ara', 'Search the guide')}
                 />
                 {infoSearchQuery.length > 0 && (
                   <TouchableOpacity
                     onPress={() => { hapticFeedback('light'); setInfoSearchQuery(''); }}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel="Aramayı temizle"
+                    accessibilityLabel={tL('Aramayı temizle', 'Clear search')}
                   >
                     <Ionicons name="close-circle" size={18 * fontScale} color={theme.textDim} />
                   </TouchableOpacity>
@@ -1654,7 +1678,7 @@ export default function ZekatScreen({ onBack }) {
                   style={{ marginTop: 12, marginBottom: 10 }}
                 >
                   <CategoryChip
-                    category={{ id: 'hepsi', name: 'Tümü', icon: 'apps-outline' }}
+                    category={{ id: 'hepsi', name: tL('Tümü', 'All'), icon: 'apps-outline' }}
                     count={totalInfoCount}
                     isActive={selectedCategory === 'hepsi'}
                     onPress={() => { hapticFeedback('light'); setSelectedCategory('hepsi'); }}
@@ -1681,7 +1705,7 @@ export default function ZekatScreen({ onBack }) {
 
               <View style={{ paddingHorizontal: 4, marginVertical: 8 }}>
                 <Text style={{ color: theme.textDim, fontSize: Math.round(12 * fontScale), fontWeight: '700' }}>
-                  {filteredInfo.length} kart gösteriliyor
+                  {tL(`${filteredInfo.length} kart gösteriliyor`, `Showing ${filteredInfo.length} cards`)}
                   {selectedCategory !== 'hepsi' && !searchActive ? ` · ${availableCategories.find((c) => c.id === selectedCategory)?.name}` : ''}
                   {searchActive ? ` · "${infoSearchQuery.trim()}"` : ''}
                 </Text>
@@ -1695,7 +1719,7 @@ export default function ZekatScreen({ onBack }) {
                 }]}>
                   <Ionicons name="search-outline" size={36 * fontScale} color={theme.textMuted} />
                   <Text style={{ color: theme.text, fontSize: Math.round(15 * fontScale), fontWeight: '800', marginTop: 10 }}>
-                    Sonuç bulunamadı
+                    {tL('Sonuç bulunamadı', 'No results found')}
                   </Text>
                   <Text style={{
                     color: theme.textDim,
@@ -1704,7 +1728,7 @@ export default function ZekatScreen({ onBack }) {
                     marginTop: 6,
                     lineHeight: Math.round(19 * fontScale),
                   }}>
-                    "{infoSearchQuery.trim()}" için uygun bilgi kartı yok.{'\n'}Farklı bir kelime deneyin.
+                    {tL(`"${infoSearchQuery.trim()}" için uygun bilgi kartı yok.`, `No info cards match "${infoSearchQuery.trim()}".`)}{'\n'}{tL('Farklı bir kelime deneyin.', 'Try a different word.')}
                   </Text>
                 </View>
               ) : (
@@ -1773,7 +1797,7 @@ export default function ZekatScreen({ onBack }) {
             </View>
             <View style={styles.stickyContent}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.stickyLabel, highContrast && { color: theme.text, fontWeight: '900' }]}>VERİLECEK ZEKÂT</Text>
+                <Text style={[styles.stickyLabel, highContrast && { color: theme.text, fontWeight: '900' }]}>{tL('VERİLECEK ZEKÂT', 'ZAKAT DUE')}</Text>
                 <Text style={[styles.stickyAmount, isEligible && { color: theme.primary }]} numberOfLines={1} adjustsFontSizeToFit>
                   {formatCurrency(calculationResult.zekatAmount)}
                 </Text>
@@ -1785,11 +1809,11 @@ export default function ZekatScreen({ onBack }) {
                 }]}>
                   <Ionicons name={isEligible ? 'checkmark-circle' : 'ellipse-outline'} size={12} color={isEligible ? theme.primary : theme.textDim} />
                   <Text style={[styles.stickyStatusText, { color: isEligible ? theme.primary : theme.textDim }]}>
-                    {isEligible ? 'Mükellef' : 'Nisap Altı'}
+                    {isEligible ? tL('Mükellef', 'Eligible') : tL('Nisap Altı', 'Below Nisab')}
                   </Text>
                 </View>
                 <Text style={[styles.stickyNet, highContrast && { color: theme.text, fontWeight: '800' }]}>
-                  Net: {formatCompactCurrency(calculationResult.netAssets)}
+                  {tL('Net', 'Net')}: {formatCompactCurrency(calculationResult.netAssets)}
                 </Text>
               </View>
             </View>
@@ -1996,12 +2020,13 @@ function createStyles(theme, fontScale = 1, largeTouchTargets = false, isSimple 
     stickyNet: { fontSize: f(11), fontWeight: '800', color: theme.textDim },
 
     toast: {
-      position: 'absolute', left: 20, right: 20, top: 56,
-      flexDirection: 'row', alignItems: 'center', gap: 10,
-      paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14,
+      position: 'absolute', left: 44, right: 44, top: 52,
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+      alignSelf: 'center',
       zIndex: 100, elevation: 8,
-      shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 12,
+      shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.14, shadowRadius: 8,
     },
-    toastText: { color: '#FFF', fontSize: 13.5, fontWeight: '600', flex: 1 },
+    toastText: { color: '#FFF', fontSize: 11, fontWeight: '600', flexShrink: 1 },
   });
 }

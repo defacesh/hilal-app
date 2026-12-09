@@ -7,9 +7,25 @@
 
 import { Platform } from 'react-native';
 import { useAppStore } from '../store/useAppStore';
+import { tL } from '../i18n/TranslationContext';
+
+const PRAYER_NAME_EN = {
+  'İmsak': 'Fajr',
+  'Güneş': 'Sunrise',
+  'Öğle': 'Dhuhr',
+  'İkindi': 'Asr',
+  'Akşam': 'Maghrib',
+  'Yatsı': 'Isha',
+};
+const localizedPrayerName = (name) => {
+  const raw = String(name ?? '').trim();
+  return PRAYER_NAME_EN[raw] || raw;
+};
 
 const PRAYER_NOTIFICATION_TYPE = 'prayer_reminder';
 const FRIDAY_NOTIFICATION_TYPE = 'friday_reminder';
+const KANDIL_NOTIFICATION_TYPE = 'kandil_reminder';
+const REGAIP_NOTIFICATION_ID = 'regaip-kandili-greeting';
 
 // Android notification channel settings are immutable after channel creation.
 const PRAYER_CHANNEL_IDS = {
@@ -41,6 +57,7 @@ let operationQueue = Promise.resolve();
 let lastPrayerTimes = null;
 let lastScheduleOptions = {};
 let lastPreferenceSnapshot = null;
+let _regaipGreetingInFlightDateKey = null;
 let preferenceSubscription = null;
 let scheduleCacheHydrated = false;
 
@@ -208,7 +225,7 @@ function configureNotificationHandler(module) {
       handleNotification: async (notification) => {
         const type = notification?.request?.content?.data?.type;
         const isManagedNotification =
-          type === PRAYER_NOTIFICATION_TYPE || type === FRIDAY_NOTIFICATION_TYPE;
+          type === PRAYER_NOTIFICATION_TYPE || type === FRIDAY_NOTIFICATION_TYPE || type === KANDIL_NOTIFICATION_TYPE;
 
         const shouldPlaySound =
           Platform.OS === 'android'
@@ -231,6 +248,92 @@ function configureNotificationHandler(module) {
   }
 }
 
+
+function safeDateKeyFromDate(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export async function sendRegaipKandilGreetingOnce({ date = new Date(), enabled = true } = {}) {
+  if (Platform.OS === 'web') return { ok: false, reason: 'web-unsupported' };
+  if (!enabled) return { ok: false, reason: 'disabled' };
+
+  const { isRegaip, dateKey, message, name } = (() => {
+    try {
+      // Lazy require to avoid hard dependency at module load.
+      const { getRegaipKandiliInfo } = require('../utils/kandil');
+      return getRegaipKandiliInfo(date);
+    } catch {
+      return { isRegaip: false, dateKey: safeDateKeyFromDate(date), message: 'Regaip Kandiliniz kutlu olsun', name: 'Regaip Kandili' };
+    }
+  })();
+
+  if (!isRegaip || !dateKey) return { ok: false, reason: 'not-regaip-day' };
+  if (_regaipGreetingInFlightDateKey === dateKey) return { ok: false, reason: 'in-flight' };
+
+  try {
+    const state = useAppStore.getState?.();
+    const alreadySentKey = state?.regaipKandilNotifiedDateKey;
+    if (alreadySentKey === dateKey) {
+      return { ok: false, reason: 'already-sent' };
+    }
+
+    const hasPermission = await requestNotificationPermission();
+    if (!hasPermission) return { ok: false, reason: 'permission-denied' };
+    _regaipGreetingInFlightDateKey = dateKey;
+
+    const module = await getNotifications();
+    if (!module || typeof module.scheduleNotificationAsync !== 'function') {
+      return { ok: false, reason: 'unavailable' };
+    }
+
+    // Cancel same-id scheduled notification if any (defensive).
+    try {
+      if (typeof module.cancelScheduledNotificationAsync === 'function') {
+        await module.cancelScheduledNotificationAsync(REGAIP_NOTIFICATION_ID);
+      }
+    } catch {}
+
+    // Test modunda hemen tetikle; normal modda aynı gün içinde yakın zamanda tetikle.
+    const triggerDate = new Date();
+    triggerDate.setSeconds(triggerDate.getSeconds() + 2);
+
+    await module.scheduleNotificationAsync({
+      identifier: REGAIP_NOTIFICATION_ID,
+      content: {
+        title: name || 'Regaip Kandili',
+        body: tL(message || 'Regaip Kandiliniz kutlu olsun', 'Blessed Regaip Kandili'),
+        sound: false,
+        data: {
+          type: KANDIL_NOTIFICATION_TYPE,
+          kandil: 'regaip',
+          dateKey,
+        },
+      },
+      trigger: { type: 'date', date: triggerDate },
+    });
+
+    // Mark as sent (store) + persist fallback key
+    try {
+      state?.setRegaipKandilNotifiedDateKey?.(dateKey);
+    } catch {}
+    try {
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      await AsyncStorage.setItem('nida:kandil:regaip_notified_date', String(dateKey));
+    } catch {}
+
+    return { ok: true, reason: 'scheduled', dateKey };
+  } catch (error) {
+    logWarning('[Hilal] Regaip kandili bildirimi gönderilemedi:', error);
+    return { ok: false, reason: 'error' };
+  } finally {
+    if (_regaipGreetingInFlightDateKey === dateKey) _regaipGreetingInFlightDateKey = null;
+  }
+}
 export async function getNotifications() {
   if (notificationsUnavailable) return null;
 
@@ -301,25 +404,25 @@ async function ensurePrayerNotificationChannels(module) {
     const channelDefinitions = [
       {
         id: PRAYER_CHANNEL_IDS.soundAndVibration,
-        name: 'Namaz hatırlatmaları · Ses ve titreşim',
+        name: tL('Namaz hatırlatmaları · Ses ve titreşim', 'Prayer reminders · Sound & vibration'),
         sound: 'default',
         vibrationEnabled: true,
       },
       {
         id: PRAYER_CHANNEL_IDS.soundOnly,
-        name: 'Namaz hatırlatmaları · Yalnızca ses',
+        name: tL('Namaz hatırlatmaları · Yalnızca ses', 'Prayer reminders · Sound only'),
         sound: 'default',
         vibrationEnabled: false,
       },
       {
         id: PRAYER_CHANNEL_IDS.vibrationOnly,
-        name: 'Namaz hatırlatmaları · Yalnızca titreşim',
+        name: tL('Namaz hatırlatmaları · Yalnızca titreşim', 'Prayer reminders · Vibration only'),
         sound: null,
         vibrationEnabled: true,
       },
       {
         id: PRAYER_CHANNEL_IDS.silent,
-        name: 'Namaz hatırlatmaları · Sessiz',
+        name: tL('Namaz hatırlatmaları · Sessiz', 'Prayer reminders · Silent'),
         sound: null,
         vibrationEnabled: false,
       },
@@ -521,12 +624,15 @@ async function scheduleSinglePrayerNotification(module, prayer, options = {}) {
 
   const channelId = getAndroidChannelId(preferences);
 
+  const displayName = localizedPrayerName(prayerName);
   const content = {
-    title: offset > 0 ? `${prayerName} vakti yaklaşıyor` : `${prayerName} vakti`,
+    title: offset > 0
+      ? tL(`${displayName} vakti yaklaşıyor`, `${displayName} time is approaching`)
+      : tL(`${displayName} vakti`, `${displayName} time`),
     body:
       offset > 0
-        ? `${offset} dakika sonra ${prayerName} vakti girecek.`
-        : `${prayerName} vakti girdi. Namazınızı hatırlayın.`,
+        ? tL(`${offset} dakika sonra ${displayName} vakti girecek.`, `${displayName} time is in ${offset} minutes.`)
+        : tL(`${displayName} vakti girdi. Namazınızı hatırlayın.`, `${displayName} time has started. Remember your prayer.`),
     data: {
       type: PRAYER_NOTIFICATION_TYPE,
       prayerName,
@@ -582,8 +688,8 @@ async function scheduleFridayReminders(module, uniquePrayers, preferences) {
     const identifier = createNotificationIdentifier('cuma', prayer.date, 'friday');
     const trigger = buildTrigger(module, triggerDate, channelId);
     const content = {
-      title: 'Hayırlı Cumalar',
-      body: 'Cuma namazı vaktine 45 dakika kaldı.',
+      title: tL('Hayırlı Cumalar', 'Blessed Friday'),
+      body: tL('Cuma namazı vaktine 45 dakika kaldı.', '45 minutes until Friday prayer time.'),
       data: {
         type: FRIDAY_NOTIFICATION_TYPE,
         prayerTimestamp: prayer.date.getTime(),
