@@ -222,6 +222,29 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
   <p><small>Görüntüye tıklayarak tam boyutunu açabilirsiniz.</small></p>
 </div>
 
+<details>
+<summary><b>🇬🇧 English Screenshots</b> (dark theme)</summary>
+
+<div align="center">
+  <p>
+    <a href="./Screenshots/en/Home.jpeg"><img src="./Screenshots/en/Home.jpeg" width="160" alt="Home" title="Home" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Tools.jpeg"><img src="./Screenshots/en/Tools.jpeg" width="160" alt="Islamic Tools" title="Islamic Tools" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Quran.jpeg"><img src="./Screenshots/en/Quran.jpeg" width="160" alt="Qur'an" title="Qur'an" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Duas.jpeg"><img src="./Screenshots/en/Duas.jpeg" width="160" alt="Duas" title="Duas" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Qibla.jpeg"><img src="./Screenshots/en/Qibla.jpeg" width="160" alt="Qibla Compass" title="Qibla Compass" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Regaip.jpeg"><img src="./Screenshots/en/Regaip.jpeg" width="160" alt="Regaip Kandili" title="Regaip Kandili" /></a>
+  </p>
+  <p>
+    <a href="./Screenshots/en/Dhikr-Counter.jpeg"><img src="./Screenshots/en/Dhikr-Counter.jpeg" width="160" alt="Dhikr Counter" title="Dhikr Counter" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Calendar.jpeg"><img src="./Screenshots/en/Calendar.jpeg" width="160" alt="Islamic Calendar" title="Islamic Calendar" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Esma-ul-Husna.jpeg"><img src="./Screenshots/en/Esma-ul-Husna.jpeg" width="160" alt="Esma-ul Husna" title="Esma-ul Husna" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Prayer-Guide.jpeg"><img src="./Screenshots/en/Prayer-Guide.jpeg" width="160" alt="Prayer Guide" title="Prayer Guide" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/en/Settings.jpeg"><img src="./Screenshots/en/Settings.jpeg" width="160" alt="Settings" title="Settings" /></a>
+  </p>
+</div>
+
+</details>
+
 ---
 
 <a id="indirme-ve-kurulum"></a>

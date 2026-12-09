@@ -25,6 +25,7 @@ import {
   useZikirCount,
 } from '../store/useAppStore';
 import { PRESET_ZIKIRS, CATEGORIES, TARGET_OPTIONS, SORT_OPTIONS } from '../data/zikirData';
+import { useTranslation } from '../i18n/TranslationContext';
 
 /* ================================================================
    Haptics
@@ -610,6 +611,8 @@ const ZikirItem = memo(({
    Ana Ekran Component
    ================================================================ */
 export default function ZikirmatikScreen({ onBack }) {
+  const { language } = useTranslation();
+  const L = (tr, en) => ((language || 'tr') === 'en' ? en : tr);
   const flatListRef = useRef(null);
   const pressAnim = useRef(new Animated.Value(1)).current;
 
@@ -771,7 +774,7 @@ export default function ZikirmatikScreen({ onBack }) {
       type: 'confirm',
       title: 'Sayacı sıfırla',
       message: `"${zikirName}" için ${count} zikir sıfırlanacak. Bu işlem geri alınamaz.`,
-      confirmText: 'Sıfırla',
+      confirmText: L('Sıfırla', 'Reset'),
       cancelText: 'Vazgeç',
       destructive: true,
       onConfirm: () => {
@@ -796,7 +799,7 @@ export default function ZikirmatikScreen({ onBack }) {
       type: 'confirm',
       title: 'Tüm sayaçları sıfırla',
       message: `${activeCounterCount} zikirde toplam ${totalCount} sayaç değeri silinecek. Bu işlem geri alınamaz.`,
-      confirmText: 'Tümünü Sıfırla',
+      confirmText: L('Tümünü Sıfırla', 'Reset All'),
       cancelText: 'Vazgeç',
       destructive: true,
       onConfirm: () => {
@@ -962,7 +965,7 @@ export default function ZikirmatikScreen({ onBack }) {
                 },
               ]}
             >
-              MEVCUT HEDEF
+              {L('MEVCUT HEDEF', 'CURRENT TARGET')}
             </Text>
             <Text
               style={[
@@ -974,7 +977,7 @@ export default function ZikirmatikScreen({ onBack }) {
                 },
               ]}
             >
-              {target} zikir
+              {target} {L('zikir', 'dhikr')}
             </Text>
           </View>
         </View>
@@ -989,7 +992,7 @@ export default function ZikirmatikScreen({ onBack }) {
               },
             ]}
           >
-            {isCompleted ? 'Hedef tamamlandı!' : `${remaining} kaldı`}
+            {isCompleted ? L('Hedef tamamlandı!', 'Target completed!') : `${remaining} ${L('kaldı', 'left')}`}
           </Text>
         </View>
       </View>
@@ -1026,7 +1029,7 @@ export default function ZikirmatikScreen({ onBack }) {
             },
           ]}
         >
-          %{Math.round(progress * 100)} tamamlandı
+          {L(`%${Math.round(progress * 100)} tamamlandı`, `${Math.round(progress * 100)}% completed`)}
         </Text>
       </View>
 
@@ -1070,7 +1073,7 @@ export default function ZikirmatikScreen({ onBack }) {
               },
             ]}
           >
-            Geri al
+            {L('Geri al', 'Undo')}
           </Text>
         </TouchableOpacity>
 
@@ -1098,7 +1101,7 @@ export default function ZikirmatikScreen({ onBack }) {
               },
             ]}
           >
-            Sıfırla
+            {L('Sıfırla', 'Reset')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -1156,7 +1159,7 @@ export default function ZikirmatikScreen({ onBack }) {
             },
           ]}
         >
-          Zikir Kütüphanesini Aç
+          {L('Zikir Kütüphanesini Aç', 'Open Dhikr Library')}
         </Text>
       </TouchableOpacity>
 
@@ -1170,7 +1173,7 @@ export default function ZikirmatikScreen({ onBack }) {
           },
         ]}
       >
-        ZİKİR HEDEFİ {targetOverride != null ? '· özel' : ''}
+        {L('ZİKİR HEDEFİ', 'DHIKR TARGET')} {targetOverride != null ? L('· özel', '· custom') : ''}
       </Text>
       <View style={styles.targetRow}>
         {TARGET_OPTIONS.map((option) => {
@@ -1225,7 +1228,7 @@ export default function ZikirmatikScreen({ onBack }) {
                 },
               ]}
             >
-              ZİKİR KÜTÜPHANESİ
+              {L('ZİKİR KÜTÜPHANESİ', 'DHIKR LIBRARY')}
             </Text>
             <Text
               style={[
@@ -1536,7 +1539,7 @@ export default function ZikirmatikScreen({ onBack }) {
               },
             ]}
           >
-            Zikirmatik
+            {L('Zikirmatik', 'Dhikr Counter')}
           </Text>
           <Text
             style={[

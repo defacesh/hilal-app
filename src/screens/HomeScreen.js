@@ -3972,6 +3972,7 @@ export default function HomeScreen({
 
               {regaipInfo.isRegaip ? (
                 <RegaipBannerCard
+                  key={`regaip-${language || 'tr'}`}
                   onPress={handleRegaipPress}
                   theme={theme}
                   fontScale={fontScale}
@@ -4115,6 +4116,7 @@ export default function HomeScreen({
 
                   {regaipInfo.isRegaip ? (
                     <RegaipBannerCard
+                      key={`regaip-${language || 'tr'}`}
                       onPress={handleRegaipPress}
                       theme={theme}
                       fontScale={fontScale}
