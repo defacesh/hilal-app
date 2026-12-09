@@ -8,26 +8,28 @@
 
 <p align="center">
   <strong>İbadetlerinizi takip edin, namaz vakitlerini kaçırmayın ve günlük manevi yaşamınızı kolaylaştırın.</strong><br />
-  Diyanet verileriyle namaz vakitleri, ezan hatırlatmaları, kıble pusulası ve günlük ibadet araçları tek bir yerde.
+  Türkiye'de Diyanet, yurt dışında Aladhan verileriyle namaz vakitleri, ezan hatırlatmaları, kıble pusulası ve günlük ibadet araçları tek bir yerde.
 </p>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Google Play'den indir" /></a>
-  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 </p>
 
 <p align="center">
   <a href="#ozellikler">Özellikler</a> ·
   <a href="#ekran-goruntuleri">Ekran Görüntüleri</a> ·
   <a href="#indirme-ve-kurulum">Kurulum</a> ·
+  <a href="#surum-notlari">Sürüm Notları</a> ·
   <a href="#gelistirici">Geliştirici</a>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/github/v/release/defacesh/hilal-app?style=flat-square&amp;label=S%C3%BCr%C3%BCm" alt="Güncel sürüm" />
   <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo" alt="Expo SDK 58" />
   <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react" alt="React Native 0.88" />
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green" alt="Android ve iOS" />
-  <img src="https://img.shields.io/badge/Reklamsız-Evet-brightgreen" alt="Reklamsız" />
+  <img src="https://img.shields.io/badge/Reklams%C4%B1z-Evet-brightgreen" alt="Reklamsız" />
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT Lisansı" />
 </p>
 
@@ -39,6 +41,7 @@
 - [🌟 İslami Araçlar](#ozellikler)
 - [📱 Ekran Görüntüleri](#ekran-goruntuleri)
 - [📥 İndirme ve Kurulum](#indirme-ve-kurulum)
+- [🆕 Sürüm Notları](#surum-notlari)
 - [🛠️ Geliştirme Ortamı](#gelistirme-ortami)
 - [🔐 Gizlilik](#gizlilik)
 - [🤝 Katkıda Bulunma](#katki)
@@ -57,7 +60,7 @@ Namaz vakitlerinden kıble yönüne, Kur'an-ı Kerim'den günlük dualara kadar 
 
 Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük ibadetlerinizi düzenlemenize yardımcı olmaktır.
 
-> **Kısa özet:** Reklamsız ve gizlilik odaklı arayüzüyle Diyanet namaz vakitleri, ezan/hatırlatma ayarları, hassas kıble pusulası, Kur'an, dua, zikir ve tema kişiselleştirmesi.
+> **Kısa özet:** Reklamsız ve gizlilik odaklı arayüzüyle Türkiye'de Diyanet (yurt dışında Aladhan) namaz vakitleri, ezan/hatırlatma ayarları, hassas kıble pusulası, Kur'an, dua, zikir, ana ekran widget'ı ve tema kişiselleştirmesi. Türkçe ve İngilizce arayüz desteğiyle.
 
 <a id="ozellikler"></a>
 
@@ -67,9 +70,20 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 <summary><b>🕌 Namaz Vakitleri</b></summary>
 
 - Günlük namaz vakitlerini görüntüleme
-- Bulunduğunuz konuma göre hesaplama
+- Bulunduğunuz konuma göre hesaplama (Türkiye içinde Diyanet, yurt dışında Aladhan)
 - İmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı takibi
-- Yaklaşan namaz vaktini görüntüleme
+- Yaklaşan namaz vaktini ve kalan süreyi görüntüleme
+- Aylık imsakiye görünümü
+
+</details>
+
+<details open>
+<summary><b>🌐 Dil Desteği (Türkçe / English)</b></summary>
+
+- Açılışta cihaz diline göre Türkçe veya İngilizce karşılama
+- Ayarlardan istediğiniz an dil değiştirme
+- Arayüz ve içeriklerin büyük bölümünde İngilizce çeviri (Kur'an meali, dualar, tesbihat, namaz rehberi, siyer, takvim ve Esmaül Hüsna dahil)
+- Bildirim metinleri seçilen dilde gösterilir
 
 </details>
 
@@ -79,6 +93,7 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 - Vakitler için bildirim hatırlatmaları
 - Namazdan önce hatırlatma ayarlama
 - Bildirim sesi ve titreşim yönetimi
+- Hatırlatmalar seçilen dilde gösterilir
 - Ayarlardan kolayca düzenleme
 
 </details>
@@ -95,9 +110,9 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 <details open>
 <summary><b>📖 Kur'an-ı Kerim</b></summary>
 
-- Sure ve ayetleri görüntüleme
+- Sure ve ayetleri kelime kelime mealiyle görüntüleme
+- Türkçe veya İngilizce meal seçenekleri
 - Okumayı kolaylaştıran sade arayüz
-- Okuma durumunu takip etme
 
 </details>
 
@@ -105,7 +120,7 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 <summary><b>🤲 Dualar</b></summary>
 
 - Günlük okunabilecek dualar
-- Dua içeriklerine hızlı erişim
+- Dua içeriklerine hızlı erişim ve arama
 
 </details>
 
@@ -118,10 +133,30 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 </details>
 
 <details open>
-<summary><b>📿 Zikirmatik</b></summary>
+<summary><b>📿 Zikirmatik ve Tesbihat</b></summary>
 
 - Zikir sayacı
-- Günlük zikir takibi
+- Namaz sonrası tesbihatı adım adım takip etme
+
+</details>
+
+<details open>
+<summary><b>📅 Dini Takvim ve Kandil Günleri</b></summary>
+
+- Hicri tarih ve dini özel günler takvimi
+- Regaip Kandili'ne özel ekran, ana sayfa kartı ve o güne özgü tek seferlik bildirim
+
+</details>
+
+<details open>
+<summary><b>📚 Dini Bilgiler ve Rehberler</b></summary>
+
+- Temel dini bilgiler ve ilmihal konuları
+- Dini Sözlük: temel kavramlar ve terimler
+- Siyer-i Nebi ve Veda Hutbesi
+- Namaz Rehberi: kılınış, rekâtlar ve dualar
+- Ramazan İmsakiyesi (sahur ve iftar vakitleri)
+- Zekât Hesaplayıcı (nakit, altın ve ticaret zekâtı)
 
 </details>
 
@@ -130,7 +165,15 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 
 - Günün ayeti ve duası
 - Esma hatırlatmaları
-- İbadet ve ilerleme takibi
+- Ana sayfada isteğe bağlı bölümler ve adım adım tanıtım turu
+
+</details>
+
+<details open>
+<summary><b>📱 Ana Ekran Widget'ı (Android)</b></summary>
+
+- Sonraki namaz vaktini ve kalan süreyi ana ekrandan görüntüleme
+- Farklı boyutlarda widget seçenekleri
 
 </details>
 
@@ -138,9 +181,12 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
 <summary><b>⚙️ Kişiselleştirme</b></summary>
 
 - Görünüm ve tema seçenekleri
+- Dil seçimi
 - Ana ekran bileşenlerini yönetme
 - Vakit listesi görünümü
 - Yazı boyutu ve erişilebilirlik ayarları
+- Geri bildirim formu ve izin açıklamaları
+- Büyük ekranlı cihazlarda ve yatay modda uyumlu düzen
 
 </details>
 
@@ -186,9 +232,9 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 <details open>
 <summary><b>📦 GitHub Releases</b></summary>
 
-İmzalı APK, sürüm notları ve doğrudan indirme.
+İmzalı APK (v1.0.2), sürüm notları ve doğrudan indirme.
 
-<a href="https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+<a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 
 </details>
 
@@ -201,7 +247,7 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 
 ### APK ile manuel kurulum
 
-1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/Hilal-App_v1.0.1.apk) indirin.
+1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk) indirin.
 2. Android cihazınızda indirilen dosyayı açın.
 3. Gerekirse **Bilinmeyen kaynaklardan yükleme** iznini onaylayın.
 4. Kurulumu tamamlayarak Hilal'i kullanmaya başlayın.
@@ -218,6 +264,25 @@ iOS sürümünün dağıtımı ve kullanılabilirliği proje yayınlarında duyu
 
 ---
 
+<a id="surum-notlari"></a>
+
+## 🆕 Sürüm Notları
+
+### v1.0.2
+
+- İngilizce dil desteği eklendi: arayüz ve içerikler (Kur'an meali, dualar, tesbihat, namaz rehberi, siyer, takvim, Esmaül Hüsna ve daha fazlası)
+- Regaip Kandili'ne özel ekran, ana sayfa kartı ve tek seferlik bildirim eklendi
+- Ana sayfa yenilendi: yeni başlık tasarımı, isteğe bağlı bölümler ve adım adım tanıtım turu
+- Ayarlar geliştirildi: dil seçimi, geri bildirim formu, izin açıklamaları ve Google Play bağlantısı
+- Kıble pusulası, takvim, Siyer, Veda Hutbesi ve Dini Terimler sayfaları yenilendi
+- Konum: yurt dışında Diyanet API yerine Aladhan kullanılıyor; GPS ile konum bulma düzeltildi
+- Bildirimler ve planlanan hatırlatmalar seçilen dilde gösteriliyor
+- Büyük ekran ve yatay mod desteği iyileştirildi; çeşitli hata ve tasarım düzeltmeleri yapıldı
+
+Ayrıntılı notlar: [v1.0.2 tam sürüm notları](./release-notes/v1.0.2-full.md) · [GitHub Release](https://github.com/defacesh/hilal-app/releases/tag/v1.0.2)
+
+---
+
 <a id="gelistirme-ortami"></a>
 
 ## 🛠️ Geliştirme Ortamı
@@ -226,7 +291,7 @@ Projeyi bilgisayarınızda çalıştırmak için aşağıdaki adımları izleyeb
 
 ### Gereksinimler
 
-- Node.js
+- Node.js 20 veya üzeri
 - npm
 - Expo CLI / Expo araçları
 - Android Studio veya Xcode (yerel derleme için)
@@ -274,6 +339,15 @@ npx expo-doctor
 npx expo lint
 ```
 
+### İmzalı Android sürümü oluşturma
+
+```bash
+cd android
+./gradlew bundleRelease assembleRelease
+```
+
+> Not: `android/` klasörü Expo (CNG) tarafından üretilir. İmzalı sürüm, `android/keystore.properties` dosyasında tanımlı anahtarla oluşturulur; bu dosya ve anahtar dosyası repoya girmez (`.gitignore` ile hariç tutulur).
+
 > Not: iOS yerel derlemesi için macOS ve Xcode gerekir. Expo Go ile desteklenmeyen yerel modüller için development build kullanılması gerekebilir.
 
 ---
@@ -290,7 +364,9 @@ Uygulamanın kullandığı izinler özelliklere bağlıdır:
 - **Bildirimler:** Namaz vakti hatırlatmaları göndermek için kullanılır.
 - **Sensörler:** Kıble pusulasının çalışmasına yardımcı olur.
 
-İzinler, ilgili özelliklerin çalışması için gerektiğinde istenir. Uygulama reklam içermez, hesap oluşturma zorunluluğu koymaz ve kişisel veri toplamaz.
+İzinler, ilgili özelliklerin çalışması için gerektiğinde istenir. Uygulama reklam içermez, hesap oluşturma zorunluluğu koymaz ve kişisel veri toplamaz. Uygulama içi geri bildirim formu tamamen isteğe bağlıdır.
+
+Veri kaynakları uygulama içinde Ayarlar → Hakkında bölümünde listelenir (Diyanet, Aladhan, Quran.com ve diğer açık kaynaklar).
 
 Ayrıntılar için: [Gizlilik Politikası](./PRIVACY.md) · [Play Store listesi](https://play.google.com/store/apps/details?id=com.karakaya.hilal)
 
@@ -308,7 +384,7 @@ Hilal'i geliştirmeye katkıda bulunmak isterseniz katkılarınızı memnuniyetl
 4. `npx expo-doctor` ve `npx expo lint` kontrollerini çalıştırın.
 5. Pull Request gönderin.
 
-Hata bildirimleri ve özellik önerileri için GitHub Issues bölümünü kullanabilirsiniz.
+Hata bildirimleri ve özellik önerileri için GitHub Issues bölümünü veya uygulama içindeki geri bildirim formunu kullanabilirsiniz.
 
 [GitHub Issues](https://github.com/defacesh/hilal-app/issues)
 
