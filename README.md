@@ -209,7 +209,15 @@ Amacımız sade, kullanışlı ve erişilebilir bir deneyim sunarak günlük iba
     <a href="./Screenshots/Ara%C3%A7lar.jpeg"><img src="./Screenshots/Ara%C3%A7lar.jpeg" width="160" alt="Araçlar" title="Araçlar" /></a>&nbsp;&nbsp;
     <a href="./Screenshots/Kuran.jpeg"><img src="./Screenshots/Kuran.jpeg" width="160" alt="Kur'an-ı Kerim" title="Kur'an-ı Kerim" /></a>&nbsp;&nbsp;
     <a href="./Screenshots/Dualar.jpeg"><img src="./Screenshots/Dualar.jpeg" width="160" alt="Dualar" title="Dualar" /></a>&nbsp;&nbsp;
-    <a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="160" alt="Kıble Pusulası" title="Kıble Pusulası" /></a>
+    <a href="./Screenshots/K%C4%B1ble.jpeg"><img src="./Screenshots/K%C4%B1ble.jpeg" width="160" alt="Kıble Pusulası" title="Kıble Pusulası" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Regaip%20Kandili.jpeg"><img src="./Screenshots/Regaip%20Kandili.jpeg" width="160" alt="Regaip Kandili" title="Regaip Kandili" /></a>
+  </p>
+  <p>
+    <a href="./Screenshots/Zikirmatik.jpeg"><img src="./Screenshots/Zikirmatik.jpeg" width="160" alt="Zikirmatik" title="Zikirmatik" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Dini%20Takvim.jpeg"><img src="./Screenshots/Dini%20Takvim.jpeg" width="160" alt="Dini Takvim" title="Dini Takvim" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Esma%C3%BCl%20H%C3%BCsna.jpeg"><img src="./Screenshots/Esma%C3%BCl%20H%C3%BCsna.jpeg" width="160" alt="Esmaül Hüsna" title="Esmaül Hüsna" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Namaz%20Rehberi.jpeg"><img src="./Screenshots/Namaz%20Rehberi.jpeg" width="160" alt="Namaz Rehberi" title="Namaz Rehberi" /></a>&nbsp;&nbsp;
+    <a href="./Screenshots/Ayarlar.jpeg"><img src="./Screenshots/Ayarlar.jpeg" width="160" alt="Ayarlar" title="Ayarlar" /></a>
   </p>
   <p><small>Görüntüye tıklayarak tam boyutunu açabilirsiniz.</small></p>
 </div>
