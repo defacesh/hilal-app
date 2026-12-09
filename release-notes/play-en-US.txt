@@ -1,0 +1,7 @@
+• English support: interface and content (translation, duas, tasbihat, prayer guide, sirah, calendar, Esma-ul Husna)
+• Added Regaip Kandili screen, home card and notification
+• Redesigned home: new header, optional sections, step-by-step tour
+• Settings: language selection, feedback form, permission explanations
+• Renewed Qibla, Calendar, Sirah, Farewell Sermon and Religious Terms
+• Aladhan used abroad; fixed GPS location
+• Notifications in the selected language; various fixes
