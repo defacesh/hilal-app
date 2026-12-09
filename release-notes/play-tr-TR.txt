@@ -1,7 +1,8 @@
-• İngilizce dil desteği: arayüz ve içerikler (meal, dualar, tesbihat, namaz rehberi, siyer, takvim, Esmaül Hüsna)
-• Regaip Kandili ekranı, ana sayfa kartı ve bildirimi eklendi
-• Ana sayfa yenilendi: yeni başlık, isteğe bağlı bölümler, adım adım tanıtım turu
-• Ayarlar: dil seçimi, geri bildirim formu ve izin açıklamaları
-• Kıble, takvim, Siyer, Veda Hutbesi ve Dini Terimler yenilendi
-• Yurt dışında Aladhan; GPS konum düzeltmesi
-• Bildirimler seçilen dilde; çeşitli hata düzeltmeleri
+- İngilizce: arayüz, meal, dualar, tesbihat, namaz rehberi, siyer, Esmaül Hüsna ve fazlası
+- Regaip Kandili ekranı, ana sayfa kartı ve bildirimi eklendi
+- Ana sayfa yenilendi: yeni başlık, seçmeli bölümler, adım adım tur
+- Ayarlar: dil seçimi, geri bildirim, izin bilgileri ve Play bağlantısı
+- Kıble, takvim, Siyer, Veda Hutbesi ve Dini Terimler yenilendi
+- Yurt dışında Aladhan; GPS konum düzeltmesi
+- Bildirimler seçilen dilde; namaz işaretleme kaldırıldı
+- Büyük ekran/yatay mod iyileştirildi
