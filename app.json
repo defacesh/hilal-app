@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.karakaya.hilal",
-      "versionCode": 16,
+      "versionCode": 17,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "com.google.android.gms.permission.ACTIVITY_RECOGNITION",
