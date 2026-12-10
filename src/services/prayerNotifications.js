@@ -688,7 +688,9 @@ async function scheduleFridayReminders(module, uniquePrayers, preferences) {
 
   const fridayDhuhrPrayers = uniquePrayers.filter((p) => {
     if (p.date.getDay() !== 5) return false;
-    const norm = p.name.replace(/[İIıŞşĞğÜüÖöÇç]/g, (c) => TR_CHAR_MAP[c] || c).toLowerCase();
+    // Canonicalize first: an English payload name ("Dhuhr") would never
+    // match the Turkish fragments below and the reminder was skipped in EN.
+    const norm = canonicalPrayerName(p.name).replace(/[İIıŞşĞğÜüÖöÇç]/g, (c) => TR_CHAR_MAP[c] || c).toLowerCase();
     return norm.includes('ogle') || norm.includes('cuma');
   });
 

@@ -188,7 +188,7 @@ const SHADOW_RAISED = Platform.select({
 /* ================================================================
    Sabitler
    ================================================================ */
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.2.1';
 const APP_NAME = 'Hilal';
 const APP_TAGLINE_TR = 'İslami Araçlar';
 const APP_TAGLINE_EN = 'Islamic Tools';
@@ -446,9 +446,30 @@ const PRIVACY_NOT_DOING_EN = [
 
 const CHANGELOG_RELEASES = [
   {
-    version: '1.0.2',
+    version: '1.0.2.1',
     title: 'Bu sürüm',
     titleEn: 'This version',
+    items: [
+      'Bildirim vakit isimleri artık dil değişiminden sonra da doğru dilde geliyor',
+      'Quran.com mealindeki &quot; gibi hatalı karakterler düzeltildi',
+      'Cuma hatırlatması İngilizce modda da planlanıyor; Quran.com İngilizce meal adı düzeltildi',
+      'Tema seçiminde aktif tema ve vurgu rengi bilgisi netleştirildi',
+      'Görünüm ayarlarındaki metinler artık her ekrana sığıyor',
+      'Ayet paylaşım metni yenilendi (WhatsApp uyumlu biçim, meal kaynağıyla)',
+    ],
+    itemsEn: [
+      'Notification prayer names now follow language switches correctly',
+      'Fixed stray HTML entities (such as &quot;) in Quran.com translation texts',
+      'Friday reminder is now scheduled in English mode too; corrected the Quran.com English translation name',
+      'Active theme and accent selection is now clearly shown in the theme picker',
+      'Appearance settings texts now fit every screen',
+      'Verse sharing text renewed (WhatsApp-friendly formatting, with meal source)',
+    ],
+  },
+  {
+    version: '1.0.2',
+    title: 'Önceki güncelleme',
+    titleEn: 'Previous update',
     items: [
       'İngilizce dil desteği eklendi: arayüz ve içerikler (Kur’an meali, dualar, tesbihat, namaz rehberi, siyer, takvim, Esmaül Hüsna ve daha fazlası)',
       'Regaip Kandili’ne özel ekran, ana sayfa kartı ve tek seferlik bildirim eklendi',
@@ -476,8 +497,8 @@ const CHANGELOG_RELEASES = [
   },
   {
     version: '1.0.1',
-    title: 'Önceki güncelleme',
-    titleEn: 'Previous update',
+    title: 'Geçmiş sürüm',
+    titleEn: 'Older release',
     items: [
       'Kerahat vakti hesaplama ve kalan süre düzeltildi',
       'Açılış/splash performansı iyileştirildi',

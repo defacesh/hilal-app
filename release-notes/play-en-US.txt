@@ -1,8 +1,6 @@
-- English: UI, Qur'an translation, duas, tasbihat, prayer guide, sirah, calendar, Esma-ul Husna & more
-- Added Regaip Kandili screen, home card & notification
-- Redesigned home: new header, optional sections, guided tour
-- Settings: language picker, feedback, permission info & Play link
-- Renewed Qibla, Calendar, Sirah, Farewell Sermon & Religious Terms
-- Aladhan abroad; fixed GPS location
-- Notifications in selected language; prayer check-off removed
-- Large-screen & landscape support improved
+- Notification prayer names now use the selected language after switching
+- Fixed stray characters (&quot;) in Quran.com translation texts
+- Friday reminder now works in English mode too
+- Active theme/accent selection is clearer in the theme picker
+- Appearance settings texts now fit every screen
+- Verse sharing text renewed (WhatsApp-friendly)

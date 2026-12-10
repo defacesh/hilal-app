@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Google Play'den indir" /></a>
-  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 </p>
 
 <p align="center">
@@ -267,9 +267,9 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 <details open>
 <summary><b>📦 GitHub Releases</b></summary>
 
-İmzalı APK (v1.0.2), sürüm notları ve doğrudan indirme.
+İmzalı APK (v1.0.2.1), sürüm notları ve doğrudan indirme.
 
-<a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
+<a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk"><img src="https://img.shields.io/badge/Android-APK%20%C4%B0ndir-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub'dan APK indir" /></a>
 
 </details>
 
@@ -282,7 +282,7 @@ Güncel sürüm, otomatik güncellemeler ve güvenli dağıtım.
 
 ### APK ile manuel kurulum
 
-1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk) indirin.
+1. [En son APK sürümünü](https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk) indirin.
 2. Android cihazınızda indirilen dosyayı açın.
 3. Gerekirse **Bilinmeyen kaynaklardan yükleme** iznini onaylayın.
 4. Kurulumu tamamlayarak Hilal'i kullanmaya başlayın.
@@ -302,6 +302,14 @@ iOS sürümünün dağıtımı ve kullanılabilirliği proje yayınlarında duyu
 <a id="surum-notlari"></a>
 
 ## 🆕 Sürüm Notları
+
+### v1.0.2.1
+
+- Bildirim vakit isimleri artık dil değişiminden sonra da doğru dilde geliyor
+- Quran.com mealindeki hatalı karakterler (`&quot;`) düzeltildi
+- Cuma hatırlatması İngilizce modda da planlanıyor
+- Tema seçiminde aktif tema ve vurgu rengi bilgisi netleştirildi; görünüm metinleri her ekrana sığıyor
+- Ayet paylaşım metni yenilendi (WhatsApp uyumlu biçim, meal kaynağıyla)
 
 ### v1.0.2
 
@@ -481,7 +489,7 @@ Ayrıntılar için [LICENSE](./LICENSE) dosyasını inceleyebilirsiniz.
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.karakaya.hilal"><img src="https://img.shields.io/badge/Google%20Play-Download-3DDC84?style=for-the-badge&amp;logo=google-play&amp;logoColor=white" alt="Download on Google Play" /></a>
-  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub" /></a>
+  <a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk"><img src="https://img.shields.io/badge/GitHub-APK-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub" /></a>
 </p>
 
 <p align="center">
@@ -708,9 +716,9 @@ The latest version, automatic updates and secure distribution.
 <details open>
 <summary><b>📦 GitHub Releases</b></summary>
 
-Signed APK (v1.0.2), release notes and direct download.
+Signed APK (v1.0.2.1), release notes and direct download.
 
-<a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk"><img src="https://img.shields.io/badge/Android-APK%20Download-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub" /></a>
+<a href="https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk"><img src="https://img.shields.io/badge/Android-APK%20Download-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub" /></a>
 
 </details>
 
@@ -723,7 +731,7 @@ Signed APK (v1.0.2), release notes and direct download.
 
 ### Manual installation with the APK
 
-1. Download the [latest APK](https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2-release.apk).
+1. Download the [latest APK](https://github.com/defacesh/hilal-app/releases/latest/download/hilal-1.0.2.1-release.apk).
 2. Open the downloaded file on your Android device.
 3. Allow installation from **unknown sources** if prompted.
 4. Complete the installation and start using Hilal.
@@ -743,6 +751,14 @@ iOS distribution and availability will be announced in project releases.
 <a id="en-whats-new"></a>
 
 ## 🆕 Release Notes
+
+### v1.0.2.1
+
+- Notification prayer names now follow language switches correctly
+- Fixed stray characters (`&quot;`) in Quran.com translation texts
+- Friday reminder is now scheduled in English mode too
+- Active theme and accent selection is now clearly shown; appearance texts fit every screen
+- Verse sharing text renewed (WhatsApp-friendly formatting, with meal source)
 
 ### v1.0.2
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hilal",
     "slug": "hilal",
-    "version": "1.0.2",
+    "version": "1.0.2.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.karakaya.hilal",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification"
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.karakaya.hilal",
-      "versionCode": 17,
+      "versionCode": 18,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "com.google.android.gms.permission.ACTIVITY_RECOGNITION",
