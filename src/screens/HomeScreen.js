@@ -1131,6 +1131,8 @@ const HomeHeader = memo(function HomeHeader({
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
+            adjustsFontSizeToFit
+            minimumFontScale={0.65}
             style={[styles.greetingText, {
               color: highContrast ? '#FFFF00' : theme.textDim,
               fontSize: greetSize,

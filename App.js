@@ -46,7 +46,7 @@ import { BlurTargetView } from 'expo-blur';
 import { AppText as Text } from './src/components/AppText';
 import { BottomNav } from './src/components/BottomNav';
 import { useAppStore, useTheme } from './src/store/useAppStore';
-import { getNotifications, sendRegaipKandilGreetingOnce } from './src/services/prayerNotifications';
+import { getNotifications, sendRegaipKandilGreetingOnce, reschedulePrayerNotificationsForLanguage } from './src/services/prayerNotifications';
 import { isRegaipKandiliDay } from './src/utils/kandil';
 import { TranslationProvider, useTranslation } from './src/i18n/TranslationContext';
 
@@ -291,6 +291,9 @@ function LanguageQuranSync() {
   const setQuranSource = useAppStore((s) => s.setQuranSource);
 
   useEffect(() => {
+    // Already-scheduled prayer notifications keep the language they were
+    // booked with; re-book them in the newly selected language.
+    reschedulePrayerNotificationsForLanguage().catch(() => {});
     if ((language || 'tr') !== 'en') return;
     if (quranSource === 'qurancom') return;
     setQuranSource('qurancom');

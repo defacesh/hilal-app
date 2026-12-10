@@ -429,7 +429,7 @@ const SectionTitle = memo(function SectionTitle({ title, hint, actionLabel, onAc
   return (
     <View style={styles.sectionTitleRow}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.sectionTitle, { color: theme.text }]}>{title}</Text>
         {!!hint && <Text style={[styles.sectionHint, { color: theme.textDim }]}>{hint}</Text>}
       </View>
       {actionLabel && onAction ? (
@@ -1279,6 +1279,7 @@ const ReaderBody = memo(function ReaderBody({
    ================================================================ */
 export default function DualarScreen({ onBack }) {
   const { width: screenW } = useWindowDimensions();
+  const { language } = useTranslation();
   const L = useL();
 
   const theme = useTheme();
@@ -1333,7 +1334,7 @@ export default function DualarScreen({ onBack }) {
   const isHome = view.type === 'home' && !query.trim();
 
   /* ---------- Türetilmiş veriler ---------- */
-  const greeting = useMemo(getGreeting, []);
+  const greeting = useMemo(() => getGreeting(), [language]);
 
   const daily = useMemo(() => {
     if (!data || data.list.length === 0) return null;

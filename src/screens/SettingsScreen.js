@@ -1650,7 +1650,7 @@ const LivePreviewCard = memo(function LivePreviewCard({ scale, large, contrast }
           <Ionicons name="sunny" size={pf(20)} color={strong ? theme.background : inkOf(theme.primary)} />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text numberOfLines={1} style={{ color: theme.text, fontSize: pf(16), fontWeight: strong ? '900' : '800', letterSpacing: -0.3 }}>{L('Hayırlı sabahlar','Good morning')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: theme.text, fontSize: pf(16), fontWeight: strong ? '900' : '800', letterSpacing: -0.3 }}>{L('Hayırlı sabahlar','Good morning')}</Text>
           <Text numberOfLines={1} style={{ color: strong ? theme.text : dim, fontSize: pf(12), fontWeight: strong ? '700' : '500', marginTop: 2 }}>{L('Vakitler İstanbul için','Times for Istanbul')}</Text>
         </View>
       </View>
@@ -1701,7 +1701,7 @@ const ThemeLivePreview = memo(function ThemeLivePreview({ item, currentTheme, ac
 
       <View style={[styles.themeLiveMockup, { backgroundColor: preview.bg, borderColor: hair, borderWidth: 1 }]}>
         <View style={{ paddingHorizontal: 14, paddingTop: 14 }}>
-          <Text style={{ color: preview.text, fontSize: fs(16), fontWeight: '800', letterSpacing: -0.4 }}>{L('Hayırlı sabahlar','Good morning')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: preview.text, fontSize: fs(16), fontWeight: '800', letterSpacing: -0.4 }}>{L('Hayırlı sabahlar','Good morning')}</Text>
           <Text style={{ color: preview.text, fontSize: fs(11), marginTop: 2, fontWeight: '500', opacity: 0.6 }}>{locationText}</Text>
         </View>
         <View style={[styles.themeLivePrayerCard, { backgroundColor: preview.surface }]}>
@@ -3250,7 +3250,7 @@ export default function SettingsScreen({ onBack, initialCategory = null, onIniti
                 ) : (
                   <>
                     <View style={[styles.hero, { backgroundColor: hc ? theme.surface : theme.primary, borderColor: border, borderWidth: hc ? 2 : 0 }, !hc && SHADOW_RAISED]}>
-                      <Text style={{ color: heroSub, fontSize: fs(13.5), fontWeight: '600' }}>{greeting}</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: heroSub, fontSize: fs(13.5), fontWeight: '600' }}>{greeting}</Text>
                       <Text numberOfLines={2} style={{ color: heroFg, fontSize: fs(36), lineHeight: fs(40), fontWeight: '800', letterSpacing: -1.4, marginTop: 6 }}>
                         {location?.district ? ((location.district === 'Konumum' || location.district === 'My location') ? L('Konumum','My location') : placeName(location.district)) : L('Konum seçin','Select location')}
                       </Text>

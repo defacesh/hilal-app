@@ -17,9 +17,20 @@ const PRAYER_NAME_EN = {
   'Akşam': 'Maghrib',
   'Yatsı': 'Isha',
 };
-const localizedPrayerName = (name) => {
+const PRAYER_NAME_TR_BY_EN = Object.fromEntries(
+  Object.entries(PRAYER_NAME_EN).map(([tr, en]) => [en, tr]),
+);
+// Payload names may already be localized in either language (depending on
+// the language active when they were scheduled). Canonicalize to the
+// Turkish key first, then localize from there — otherwise switching
+// EN -> TR leaves prayer names in English ("Fajr vakti ...").
+const canonicalPrayerName = (name) => {
   const raw = String(name ?? '').trim();
-  return PRAYER_NAME_EN[raw] || raw;
+  return PRAYER_NAME_TR_BY_EN[raw] || raw;
+};
+const localizedPrayerName = (name) => {
+  const canonical = canonicalPrayerName(name);
+  return tL(canonical, PRAYER_NAME_EN[canonical] || canonical);
 };
 
 const PRAYER_NOTIFICATION_TYPE = 'prayer_reminder';
@@ -624,6 +635,7 @@ async function scheduleSinglePrayerNotification(module, prayer, options = {}) {
 
   const channelId = getAndroidChannelId(preferences);
 
+  const canonicalName = canonicalPrayerName(prayerName);
   const displayName = localizedPrayerName(prayerName);
   const content = {
     title: offset > 0
@@ -635,7 +647,7 @@ async function scheduleSinglePrayerNotification(module, prayer, options = {}) {
         : tL(`${displayName} vakti girdi. Namazınızı hatırlayın.`, `${displayName} time has started. Remember your prayer.`),
     data: {
       type: PRAYER_NOTIFICATION_TYPE,
-      prayerName,
+      prayerName: canonicalName,
       offsetMinutes: offset,
       prayerTimestamp: prayerDate.getTime(),
     },
@@ -644,7 +656,7 @@ async function scheduleSinglePrayerNotification(module, prayer, options = {}) {
       : { sound: preferences.soundEnabled ? 'default' : null }),
   };
 
-  const identifier = createNotificationIdentifier(prayerName, prayerDate, 'prayer');
+  const identifier = createNotificationIdentifier(canonicalName, prayerDate, 'prayer');
   const trigger = buildTrigger(module, triggerDate, channelId);
 
   try {
@@ -813,4 +825,18 @@ export function schedulePrayerNotifications(prayerTimes = [], options = {}) {
   return enqueueOperation(() =>
     runSchedulePrayerNotifications(safePrayerTimes, safeOptions)
   );
+}
+
+// Re-schedule with the last known payload when the app language changes,
+// so already-booked notifications switch language too (the Home screen
+// effect only runs while Home is mounted). Prayer names are canonicalized
+// inside the scheduler, so a payload produced in the previous language
+// still yields correctly localized titles/bodies.
+export function reschedulePrayerNotificationsForLanguage() {
+  if (!Array.isArray(lastPrayerTimes) || lastPrayerTimes.length === 0) {
+    return Promise.resolve(0);
+  }
+  const payload = lastPrayerTimes.map((prayer) => ({ ...prayer }));
+  const options = { ...(lastScheduleOptions || {}) };
+  return schedulePrayerNotifications(payload, options);
 }
