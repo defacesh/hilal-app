@@ -198,10 +198,10 @@ const WordChip = memo(function WordChip({
 
 const HILAL_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.karakaya.hilal';
 
-// Shared verse share text in WhatsApp formatting (*bold*, _italic_):
-// surah name + reference, Arabic/latin (when present), the translation
-// in italics with its meal source named, and a short Hilal promo footer.
-const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true } = {}) => {
+// Shared verse share text in WhatsApp formatting (*bold*):
+// bold surah header, the translation in bold quotes with its meal
+// source named on the next line, and a short Hilal promo footer.
+const buildVerseShareText = (verse) => {
   const surahNumber = parseInt(String(verse.verseKey || '').split(':')[0], 10);
   const surahInfo = Number.isFinite(surahNumber) ? getSurahByNumber(surahNumber) : null;
   const sName = surahName(surahInfo);
@@ -209,27 +209,22 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
     ? `*📖 ${tL(`${sName} Suresi`, `Surah ${sName}`)} · ${verse.verseKey}*`
     : `*📖 ${verse.verseKey}*`;
   const parts = [header];
-  if (surahInfo) {
-    parts[0] += `\n_${revelationName(surahInfo.revelation)} · ${surahInfo.ayahCount} ${tL('ayet', 'verses')}_`;
-  }
-  if (includeArabic && verse.arabic) parts.push(`﴿${verse.arabic}﴾`);
-  if (includeLatin && verse.latin) parts.push(`_${verse.latin}_`);
   if (verse.translation) {
     let mealLine = '';
     try {
       const sourceInfo = getSourceInfo(useAppStore.getState?.().quranSource ?? 'offline');
-      const conciseMealNames = {
-        offline: tL('Diyanet', 'Diyanet'),
-        qurancom: tL('Diyanet', 'Saheeh International'),
-        diyanet: tL('Diyanet', 'Diyanet'),
+      const mealNames = {
+        offline: tL('Diyanet İşleri Başkanlığı', 'Diyanet Presidency'),
+        qurancom: tL('Diyanet İşleri Başkanlığı', 'Saheeh International'),
+        diyanet: tL('Diyanet İşleri Başkanlığı', 'Diyanet Presidency'),
         acikkuran: tL('Erhan Aktaş', 'Erhan Aktaş'),
         apacik: tL('Şinasi Güneş', 'Şinasi Güneş'),
       };
-      const mealName = conciseMealNames[sourceInfo.id]
+      const mealName = mealNames[sourceInfo.id]
         || tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution);
       if (mealName) mealLine = `*${tL('Meal', 'Translation')}:* ${mealName}`;
     } catch {}
-    parts.push(`_“${verse.translation}”_`);
+    parts.push(`*“${verse.translation}”*`);
     if (mealLine) parts.push(mealLine);
   }
   parts.push(
@@ -246,7 +241,7 @@ const MealOnlyVerse = memo(function MealOnlyVerse({
 }) {
   const handleShareVerse = useCallback(() => {
     haptic('medium');
-    Share.share({ message: buildVerseShareText(verse, { includeArabic: false, includeLatin: false }) }).catch(() => {});
+    Share.share({ message: buildVerseShareText(verse) }).catch(() => {});
   }, [verse]);
 
   const handlePress = useCallback(() => {
