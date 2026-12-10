@@ -1296,12 +1296,12 @@ const Row = memo(function Row({ item, last }) {
         ) : null}
         {chipValue ? (
           <View style={[styles.valueChip, { backgroundColor: hc ? theme.text : tintOf(pig, 0.14) }]}>
-            <Text numberOfLines={2} style={{ color: hc ? theme.background : inkOf(pig), fontSize: fs(12), fontWeight: '700' }}>{item.value}</Text>
+            <Text style={{ color: hc ? theme.background : inkOf(pig), fontSize: fs(12), fontWeight: '700' }}>{item.value}</Text>
           </View>
         ) : null}
       </View>
       {plainValue ? (
-        <Text numberOfLines={1} style={{ color: hc ? theme.text : dim, fontSize: fs(13), fontWeight: '600', marginRight: 6, maxWidth: '42%' }}>{item.value}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: hc ? theme.text : dim, fontSize: fs(13), fontWeight: '600', marginRight: 6, maxWidth: '42%' }}>{item.value}</Text>
       ) : null}
       {isSwitch ? (
         <PillSwitch value={!!item.on} disabled={item.disabled} />
@@ -1385,7 +1385,7 @@ const HubCard = memo(function HubCard({ cat, index, intro, summary, renderExtra,
                 {cat.label}
               </Text>
               {summary ? (
-                <Text numberOfLines={2} style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), lineHeight: fs(17), marginTop: 3, fontWeight: '500' }}>
+                <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), lineHeight: fs(17), marginTop: 3, fontWeight: '500' }}>
                   {summary}
                 </Text>
               ) : null}
@@ -1410,7 +1410,7 @@ const HubCard = memo(function HubCard({ cat, index, intro, summary, renderExtra,
                 {cat.label}
               </Text>
               {summary ? (
-                <Text numberOfLines={2} style={{ color: hc ? theme.text : dim, fontSize: fs(12), lineHeight: fs(16), marginTop: 3, fontWeight: '500' }}>
+                <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: hc ? theme.text : dim, fontSize: fs(12), lineHeight: fs(16), marginTop: 3, fontWeight: '500' }}>
                   {summary}
                 </Text>
               ) : null}
@@ -1789,8 +1789,8 @@ const ThemePreviewCard = memo(function ThemePreviewCard({ item, selected, onPres
       )}
       <View style={styles.themeCardMeta}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: selected ? theme.primary : theme.text, fontSize: fs(14), fontWeight: '800', letterSpacing: -0.2 }}>{((language || 'tr') === 'en' && (item.nameEn || item.labelEn)) ? (item.nameEn || item.labelEn) : item.name}</Text>
-          {(item.desc || item.descEn) ? <Text numberOfLines={1} style={{ color: hc ? theme.text : theme.textMuted, fontSize: fs(11), marginTop: 2 }}>{((language || 'tr') === 'en' && item.descEn) ? item.descEn : item.desc}</Text> : null}
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: selected ? theme.primary : theme.text, fontSize: fs(14), fontWeight: '800', letterSpacing: -0.2 }}>{((language || 'tr') === 'en' && (item.nameEn || item.labelEn)) ? (item.nameEn || item.labelEn) : item.name}</Text>
+          {(item.desc || item.descEn) ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: hc ? theme.text : theme.textMuted, fontSize: fs(11), marginTop: 2 }}>{((language || 'tr') === 'en' && item.descEn) ? item.descEn : item.desc}</Text> : null}
         </View>
         {selected ? (
           <View style={[styles.themeSelectedBadge, { backgroundColor: alpha(theme.primary, 0.16) }]}>
@@ -1835,8 +1835,8 @@ const SegmentCard = memo(function SegmentCard({ icon, title, options, value, onC
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconChip name={icon} size={38} pigment={CAT_BY_ID.look.pigment} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: theme.text, fontSize: fs(15), fontWeight: '800', letterSpacing: -0.2 }}>{title}</Text>
-          <Text numberOfLines={2} style={{ color: hc ? theme.text : dim, fontSize: fs(12), lineHeight: fs(16), marginTop: 2 }}>{selectedDesc}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: theme.text, fontSize: fs(15), fontWeight: '800', letterSpacing: -0.2 }}>{title}</Text>
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: hc ? theme.text : dim, fontSize: fs(12), lineHeight: fs(16), marginTop: 2 }}>{selectedDesc}</Text>
         </View>
       </View>
       <View style={styles.segRow}>
@@ -1853,7 +1853,7 @@ const SegmentCard = memo(function SegmentCard({ icon, title, options, value, onC
               style={[styles.segTile, { backgroundColor: sel ? theme.primary : (hc ? theme.surface : theme.surfaceElevated || theme.surface), borderColor: sel ? theme.text : border, borderWidth: hc ? 2 : 0, minHeight: big ? 86 : 74 }]}
             >
               <Ionicons name={o.icon} size={21} color={sel ? onPrimary : theme.text} />
-              <Text numberOfLines={2} style={{ color: sel ? onPrimary : theme.text, fontSize: fs(12), fontWeight: sel ? '800' : '600', marginTop: 6, textAlign: 'center' }}>{((language||'tr')==='en' && (o.labelEn||o.nameEn)) ? (o.labelEn||o.nameEn) : o.label}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: sel ? onPrimary : theme.text, fontSize: fs(12), fontWeight: sel ? '800' : '600', marginTop: 6, textAlign: 'center' }}>{((language||'tr')==='en' && (o.labelEn||o.nameEn)) ? (o.labelEn||o.nameEn) : o.label}</Text>
             </Tap>
           );
         })}
