@@ -220,7 +220,7 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
       const sourceInfo = getSourceInfo(useAppStore.getState?.().quranSource ?? 'offline');
       const conciseMealNames = {
         offline: tL('Diyanet', 'Diyanet'),
-        qurancom: tL('Diyanet (Quran.com)', 'Saheeh International (Quran.com)'),
+        qurancom: tL('Diyanet', 'Saheeh International'),
         diyanet: tL('Diyanet', 'Diyanet'),
         acikkuran: tL('Erhan Aktaş', 'Erhan Aktaş'),
         apacik: tL('Şinasi Güneş', 'Şinasi Güneş'),
