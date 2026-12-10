@@ -209,23 +209,31 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
     ? `*📖 ${tL(`${sName} Suresi`, `Surah ${sName}`)} · ${verse.verseKey}*`
     : `*📖 ${verse.verseKey}*`;
   const parts = [header];
-  if (includeArabic && verse.arabic) parts.push(verse.arabic);
+  if (surahInfo) {
+    parts[0] += `\n_${revelationName(surahInfo.revelation)} · ${surahInfo.ayahCount} ${tL('ayet', 'verses')}_`;
+  }
+  if (includeArabic && verse.arabic) parts.push(`﴿${verse.arabic}﴾`);
   if (includeLatin && verse.latin) parts.push(`_${verse.latin}_`);
   if (verse.translation) {
     let mealLine = '';
     try {
       const sourceInfo = getSourceInfo(useAppStore.getState?.().quranSource ?? 'offline');
-      const mealName = sourceInfo.id === 'qurancom'
-        ? tL('Diyanet İşleri Başkanlığı meali (Quran.com)', 'Saheeh International translation (Quran.com)')
-        : tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution);
+      const conciseMealNames = {
+        offline: tL('Diyanet', 'Diyanet'),
+        qurancom: tL('Diyanet (Quran.com)', 'Saheeh International (Quran.com)'),
+        diyanet: tL('Diyanet', 'Diyanet'),
+        acikkuran: tL('Erhan Aktaş', 'Erhan Aktaş'),
+        apacik: tL('Şinasi Güneş', 'Şinasi Güneş'),
+      };
+      const mealName = conciseMealNames[sourceInfo.id]
+        || tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution);
       if (mealName) mealLine = `*${tL('Meal', 'Translation')}:* ${mealName}`;
     } catch {}
     parts.push(mealLine ? `_“${verse.translation}”_\n${mealLine}` : `_“${verse.translation}”_`);
   }
   parts.push(
     `———\n` +
-    `*🌙 Hilal* — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}\n` +
-    HILAL_PLAY_URL,
+    `*🌙 Hilal* — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}: ${HILAL_PLAY_URL}`,
   );
   return parts.join('\n\n');
 };
