@@ -74,14 +74,56 @@ function translateWord(englishText) {
 }
 
 /* ================================================================
-   HTML temizleme
+   HTML temizleme + entity çözümü
+   Quran.com meal metinleri &quot;, &#39; gibi HTML entity'leri
+   içerebiliyor; etiketler temizlendikten sonra çözülürler.
    ================================================================ */
+const HTML_ENTITIES = {
+  quot: '"',
+  apos: "'",
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+};
+
+const decodeHtmlEntities = (s) =>
+  String(s ?? '').replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/g, (match, ent) => {
+    if (ent[0] === '#') {
+      const code =
+        ent[1] === 'x' || ent[1] === 'X'
+          ? parseInt(ent.slice(2), 16)
+          : parseInt(ent.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    const decoded = HTML_ENTITIES[ent.toLowerCase()];
+    return decoded ?? match;
+  });
+
 const stripHtml = (s) =>
-  String(s ?? '')
-    .replace(/<sup[^>]*>.*?<\/sup>/gi, '')
-    .replace(/<[^>]+>/g, '')
+  decodeHtmlEntities(
+    String(s ?? '')
+      .replace(/<sup[^>]*>.*?<\/sup>/gi, '')
+      .replace(/<[^>]+>/g, ''),
+  )
     .replace(/\s+/g, ' ')
     .trim();
+
+// Verses cached before the entity decoding fix may still contain
+// &quot; etc.; decode text fields again when serving from cache.
+function decodeCachedVerses(verses) {
+  return verses.map((verse) => ({
+    ...verse,
+    translation: decodeHtmlEntities(verse?.translation || ''),
+    words: Array.isArray(verse?.words)
+      ? verse.words.map((word) => ({
+          ...word,
+          translation: decodeHtmlEntities(word?.translation || ''),
+          transliteration: decodeHtmlEntities(word?.transliteration || ''),
+        }))
+      : verse?.words,
+  }));
+}
 
 /* ================================================================
    Fetch
@@ -164,7 +206,7 @@ export async function fetchSurahWordByWord(
         Array.isArray(parsed.verses) &&
         parsed.verses.length > 0
       ) {
-        return parsed.verses;
+        return decodeCachedVerses(parsed.verses);
       }
     }
   } catch {}
