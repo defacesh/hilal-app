@@ -1792,6 +1792,11 @@ const ThemePreviewCard = memo(function ThemePreviewCard({ item, selected, onPres
           <Text numberOfLines={1} style={{ color: selected ? theme.primary : theme.text, fontSize: fs(14), fontWeight: '800', letterSpacing: -0.2 }}>{((language || 'tr') === 'en' && (item.nameEn || item.labelEn)) ? (item.nameEn || item.labelEn) : item.name}</Text>
           {(item.desc || item.descEn) ? <Text numberOfLines={1} style={{ color: hc ? theme.text : theme.textMuted, fontSize: fs(11), marginTop: 2 }}>{((language || 'tr') === 'en' && item.descEn) ? item.descEn : item.desc}</Text> : null}
         </View>
+        {selected ? (
+          <View style={[styles.themeSelectedBadge, { backgroundColor: alpha(theme.primary, 0.16) }]}>
+            <Text style={{ color: theme.primary, fontSize: fs(10), fontWeight: '800' }}>{L('Seçili', 'Selected')}</Text>
+          </View>
+        ) : null}
         <View style={[styles.themeCardCheck, { backgroundColor: selected ? theme.primary : 'transparent', borderColor: selected ? theme.primary : alpha(theme.text, 0.25), borderWidth: selected ? 0 : 1.5 }]}>
           {selected ? <Ionicons name="checkmark" size={13} color={onPrimary} /> : null}
         </View>
@@ -3341,9 +3346,12 @@ export default function SettingsScreen({ onBack, initialCategory = null, onIniti
 
             {themeTab === 'theme' ? (
               <View>
-                <View style={{ marginBottom: 22 }}>
+                <View style={{ marginBottom: 10 }}>
                   <ThemeLivePreview item={selectedThemeMode} currentTheme={theme} accentName={accentName} locationText={locationLabel === L('Seçilmedi','Not selected') ? L('Konum seçilmedi','Location not selected') : locationLabel} />
                 </View>
+                <Text style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), fontWeight: '700', marginBottom: 18 }}>
+                  {L('Aktif tema', 'Active theme')}: {((language || 'tr') === 'en' && (selectedThemeMode.nameEn || selectedThemeMode.labelEn)) ? (selectedThemeMode.nameEn || selectedThemeMode.labelEn) : selectedThemeMode.name} · {L('Vurgu rengi', 'Accent color')}: {accentName}
+                </Text>
                 {themeSections.map((sec) => (
                   <View key={sec.key} style={{ marginBottom: 22 }}>
                     <Label>{sec.title} ({sec.list.length})</Label>
@@ -3360,15 +3368,16 @@ export default function SettingsScreen({ onBack, initialCategory = null, onIniti
             ) : (
               <View>
                 <View style={{ marginBottom: 22 }}>
-                  <ThemeLivePreview item={null} currentTheme={theme} accentName={accentName} locationText={locationLabel === L('Seçilmedi','Not selected') ? L('Konum seçilmedi','Location not selected') : locationLabel} />
+                  <ThemeLivePreview item={selectedThemeMode} currentTheme={theme} accentName={accentName} locationText={locationLabel === L('Seçilmedi','Not selected') ? L('Konum seçilmedi','Location not selected') : locationLabel} />
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 22 }}>
                   <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="checkmark" size={26} color={onPrimaryColor} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontSize: fs(18), fontWeight: '800', letterSpacing: -0.4 }}>{accentName}</Text>
-                    <Text style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), marginTop: 2 }}>{L(`Bu temayla uyumlu ${totalAllowedAccents} renk`, `${totalAllowedAccents} colors compatible with this theme`)}</Text>
+                    <Text style={{ color: hc ? theme.text : dim, fontSize: fs(11), fontWeight: '800', letterSpacing: 0.4 }}>{L('AKTİF VURGU RENGİ', 'ACTIVE ACCENT COLOR')}</Text>
+                    <Text style={{ color: theme.text, fontSize: fs(18), fontWeight: '800', letterSpacing: -0.4, marginTop: 2 }}>{accentName}</Text>
+                    <Text style={{ color: hc ? theme.text : dim, fontSize: fs(12.5), marginTop: 2 }}>{L(`Aktif tema: ${((language || 'tr') === 'en' && (selectedThemeMode.nameEn || selectedThemeMode.labelEn)) ? (selectedThemeMode.nameEn || selectedThemeMode.labelEn) : selectedThemeMode.name} · Bu temayla uyumlu ${totalAllowedAccents} renk`, `Active theme: ${((language || 'tr') === 'en' && (selectedThemeMode.nameEn || selectedThemeMode.labelEn)) ? (selectedThemeMode.nameEn || selectedThemeMode.labelEn) : selectedThemeMode.name} · ${totalAllowedAccents} colors compatible with this theme`)}</Text>
                   </View>
                 </View>
                 {visibleAccentGroups.map((group) => (
@@ -3869,6 +3878,7 @@ const styles = StyleSheet.create({
   themeDynamicHalf: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   themeCardMeta: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 2, gap: 6 },
   themeCardCheck: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  themeSelectedBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   swatchWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatchRing: { padding: 3, borderRadius: 30, borderWidth: 2.5 },
   swatch: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
