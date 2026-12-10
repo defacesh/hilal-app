@@ -2736,18 +2736,18 @@ export default function SettingsScreen({ onBack, initialCategory = null, onIniti
   /* ---------- Seçiciler ---------- */
   const pickers = {
     language: {
-      title: L('Dil / Language','Language'),
+      title: L('Dil','Language'),
       subtitle: L('Uygulama dilini seçin','Choose app language'),
       options: [
-        { id: 'tr', label: 'Türkçe', desc: L('Varsayılan dil','Default language') },
-        { id: 'en', label: 'English', desc: L('İngilizce (çeviri devam ediyor)','English (translation in progress)') },
+        { id: 'tr', label: L('Türkçe','Turkish'), desc: L('Varsayılan dil','Default language') },
+        { id: 'en', label: L('İngilizce','English'), desc: L('İngilizce (çeviri devam ediyor)','English (translation in progress)') },
       ],
       footer: L(
         'Uygulama öncelikli olarak Türkçe tasarlanmıştır; bu nedenle diğer dillerde eksiklikler olabilir. Eksik veya hatalı bir çeviri görürseniz lütfen geri bildirimde bulunun.',
         'The app is designed primarily in Turkish, so some content may be missing in other languages. If you notice a missing or incorrect translation, please send us feedback.',
       ),
       selected: language || 'tr',
-      onSelect: async (o) => { await setLanguage(o.id); return o.id === 'en' ? 'Language: English' : 'Dil: Türkçe'; },
+      onSelect: async (o) => { await setLanguage(o.id); return `${L('Dil','Language')}: ${o.id === 'en' ? 'English' : 'Türkçe'}`; },
     },
     dataSource: { title: L('Veri kaynağı','Data source'), subtitle: L('Namaz vakitlerinin hangi sunucudan alınacağını seçin','Choose where prayer times are fetched from'), options: DATA_SOURCES.map((d) => ({ id: d.id, label: (language||'tr')==='en'?(d.nameEn||d.name):d.name, desc: (language||'tr')==='en'?(d.descEn||d.desc):d.desc, icon: d.icon })), selected: prayerDataSource, onSelect: (o) => { setPrayerDataSource(o.id); return `${L('Kaynak','Source')}: ${((language||'tr')==='en'&&(o.labelEn||o.nameEn))?(o.labelEn||o.nameEn):o.label}`; } },
     method: { title: L('Hesaplama yöntemi','Calculation method'), subtitle: L('Vakit hesabında kullanılan astronomik standart','Astronomical standard used for prayer calculation'), options: CALCULATION_METHODS.map((m) => ({ id: m.id, label: m.name })), selected: String(prayerMethod), onSelect: (o) => { setPrayerMethod(Number(o.id)); return L('Yöntem güncellendi','Method updated'); } },
@@ -2838,7 +2838,7 @@ export default function SettingsScreen({ onBack, initialCategory = null, onIniti
   add('notifications', L('Özel zamanlar','Special times'), { id: 'quietHours', type: 'switch', icon: 'moon-outline', label: L('Sessiz saatler','Quiet hours'), desc: L('00:00 – 05:00 arası bildirim yok','No notifications between 00:00–05:00'), keywords: 'gece rahatsız etme', on: widgetsConfig.quietHoursEnabled === true, onChange: (v) => setWidget('quietHoursEnabled', v) });
 
   // Görünüm (Tema ve vurgu, Alt menü, Vakitler — her biri kendi bağımsız penceresine açılır)
-  add('look', L('Genel','General'), { id: 'language', type: 'link', icon: 'language-outline', label: L('Dil / Language','Language'), desc: L('Uygulama dili (test için temel çeviri)','App language (basic translation test)'), value: (language || 'tr') === 'en' ? 'English' : 'Türkçe', keywords: 'dil language english türkçe çeviri i18n', onPress: () => setPicker('language') });
+  add('look', L('Genel','General'), { id: 'language', type: 'link', icon: 'language-outline', label: L('Dil','Language'), desc: L('Uygulama dili','App language'), value: (language || 'tr') === 'en' ? 'English' : 'Türkçe', keywords: 'dil language english türkçe çeviri i18n', onPress: () => setPicker('language') });
   add('look', L('Tema ve vurgu','Theme & accent'), { id: 'theme', type: 'link', icon: 'color-palette-outline', label: L('Tema ve vurgu rengi','Theme & accent color'), desc: L('Karanlık, aydınlık tema ve vurgu rengi','Dark/light theme and accent color'), value: `${((language || 'tr') === 'en' && (selectedThemeMode.nameEn || selectedThemeMode.labelEn)) ? (selectedThemeMode.nameEn || selectedThemeMode.labelEn) : selectedThemeMode.name} · ${accentName}`, keywords: 'karanlık aydınlık dark light siyah vurgu renk tema', onPress: () => { setThemeTab('theme'); setThemeModal(true); } });
   add('look', L('Alt menü','Bottom menu'), { id: 'navbarStyle', type: 'link', icon: 'apps-outline', label: L('Alt menü stili','Bottom menu style'), desc: L('Zemin, yerleşim ve görünüm modu','Surface, layout and content mode'), value: navbarSummary, keywords: 'alt menü navbar buzlu cam opak yüzen birleşik simge metin performans', onPress: () => setNavbarModal(true) });
   add('look', L('Vakitler','Prayer times'), { id: 'prayerViewStyle', type: 'link', icon: 'grid-outline', label: L('Vakitler görünümü','Prayer times view'), desc: L('Izgara, dikey liste veya kompakt şerit','Grid, vertical list or compact strip'), value: prayerViewSummary, keywords: 'vakit listesi stili ızgara grid liste kompakt şerit günlük vakitler', onPress: () => setPrayerViewModal(true) });
