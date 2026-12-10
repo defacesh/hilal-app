@@ -3,4 +3,4 @@
 - Friday reminder now works in English mode too
 - Active theme/accent selection is clearer in the theme picker
 - Appearance settings texts now fit every screen
-- Verse sharing text renewed: surah name & meal source, WhatsApp-friendly
+- Verse sharing text renewed: surah name & meal source

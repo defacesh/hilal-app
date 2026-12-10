@@ -3,4 +3,4 @@
 - Cuma hatırlatması İngilizce modda da çalışıyor
 - Tema ve vurgu seçiminde aktif seçim bilgisi netleştirildi
 - Görünüm ayarlarındaki metinler artık her ekrana sığıyor
-- Ayet paylaşım metni yenilendi: sure adı ve meal kaynağıyla, WhatsApp uyumlu
+- Ayet paylaşım metni yenilendi: sure adı ve meal kaynağıyla
