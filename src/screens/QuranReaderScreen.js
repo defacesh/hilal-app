@@ -198,19 +198,19 @@ const WordChip = memo(function WordChip({
 
 const HILAL_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.karakaya.hilal';
 
-// Shared verse share text: surah name + reference, Arabic/latin (when
-// present), the translation in quotes with its meal source named, and a
-// short Hilal promo footer.
+// Shared verse share text in WhatsApp formatting (*bold*, _italic_):
+// surah name + reference, Arabic/latin (when present), the translation
+// in italics with its meal source named, and a short Hilal promo footer.
 const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true } = {}) => {
   const surahNumber = parseInt(String(verse.verseKey || '').split(':')[0], 10);
   const surahInfo = Number.isFinite(surahNumber) ? getSurahByNumber(surahNumber) : null;
   const sName = surahName(surahInfo);
   const header = sName
-    ? `📖 ${tL(`${sName} Suresi`, `Surah ${sName}`)} · ${verse.verseKey}`
-    : `📖 ${verse.verseKey}`;
+    ? `*📖 ${tL(`${sName} Suresi`, `Surah ${sName}`)} · ${verse.verseKey}*`
+    : `*📖 ${verse.verseKey}*`;
   const parts = [header];
   if (includeArabic && verse.arabic) parts.push(verse.arabic);
-  if (includeLatin && verse.latin) parts.push(verse.latin);
+  if (includeLatin && verse.latin) parts.push(`_${verse.latin}_`);
   if (verse.translation) {
     let mealLine = '';
     try {
@@ -218,13 +218,13 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
       const mealName = sourceInfo.id === 'qurancom'
         ? tL('Diyanet İşleri Başkanlığı meali (Quran.com)', 'Saheeh International translation (Quran.com)')
         : tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution);
-      if (mealName) mealLine = `${tL('Meal', 'Translation')}: ${mealName}`;
+      if (mealName) mealLine = `*${tL('Meal', 'Translation')}:* ${mealName}`;
     } catch {}
-    parts.push(mealLine ? `“${verse.translation}”\n${mealLine}` : `“${verse.translation}”`);
+    parts.push(mealLine ? `_“${verse.translation}”_\n${mealLine}` : `_“${verse.translation}”_`);
   }
   parts.push(
     `———\n` +
-    `🌙 Hilal — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}\n` +
+    `*🌙 Hilal* — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}\n` +
     HILAL_PLAY_URL,
   );
   return parts.join('\n\n');
