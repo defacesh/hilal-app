@@ -196,6 +196,24 @@ const WordChip = memo(function WordChip({
   );
 });
 
+const HILAL_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.karakaya.hilal';
+
+// Shared verse share text: reference, Arabic/latin (when present), the
+// translation in quotes, and a short Hilal promo footer.
+const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true } = {}) => {
+  const parts = [`📖 ${verse.verseKey}`];
+  if (includeArabic && verse.arabic) parts.push(verse.arabic);
+  if (includeLatin && verse.latin) parts.push(verse.latin);
+  if (verse.translation) parts.push(`“${verse.translation}”`);
+  parts.push(
+    `———\n` +
+    `🌙 Hilal — ${tL('İslami Yaşam ve Namaz Vakitleri', 'Islamic Life and Prayer Times')}\n` +
+    `${tL('Diyanet namaz vakitleri, kıble pusulası, Kur’an ve dualar için Hilal’i indirin:', 'Download Hilal for prayer times, Qibla compass, Qur’an and duas:')}\n` +
+    HILAL_PLAY_URL,
+  );
+  return parts.join('\n\n');
+};
+
 /* ================================================================
    Sadece Meal kartı
    ================================================================ */
@@ -204,8 +222,7 @@ const MealOnlyVerse = memo(function MealOnlyVerse({
 }) {
   const handleShareVerse = useCallback(() => {
     haptic('medium');
-    const parts = [`${verse.verseKey}\n\n${verse.translation}`];
-    Share.share({ message: parts.join('\n') }).catch(() => {});
+    Share.share({ message: buildVerseShareText(verse, { includeArabic: false, includeLatin: false }) }).catch(() => {});
   }, [verse]);
 
   const handlePress = useCallback(() => {
@@ -278,11 +295,7 @@ const VerseCard = memo(function VerseCard({
 
   const handleShareVerse = useCallback(() => {
     haptic('medium');
-    const parts = [`${verse.verseKey}\n`];
-    if (verse.arabic) parts.push(verse.arabic);
-    if (verse.latin) parts.push(`\n${verse.latin}`);
-    if (verse.translation) parts.push(`\n${verse.translation}`);
-    Share.share({ message: parts.join('\n') }).catch(() => {});
+    Share.share({ message: buildVerseShareText(verse) }).catch(() => {});
   }, [verse]);
 
   const handlePress = useCallback(() => {
@@ -610,12 +623,8 @@ const VerseDetailModal = memo(function VerseDetailModal({
   const handleShare = useCallback(async () => {
     if (!verse) return;
     haptic('medium');
-    const parts = [`${verse.verseKey}\n`];
-    if (verse.arabic) parts.push(verse.arabic);
-    if (verse.latin) parts.push(`\n${verse.latin}`);
-    if (verse.translation) parts.push(`\n${verse.translation}`);
     try {
-      await Share.share({ message: parts.join('\n') });
+      await Share.share({ message: buildVerseShareText(verse) });
     } catch {}
   }, [verse]);
 
