@@ -224,8 +224,7 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
   }
   parts.push(
     `———\n` +
-    `🌙 Hilal — ${tL('İslami Yaşam ve Namaz Vakitleri', 'Islamic Life and Prayer Times')}\n` +
-    `${tL('Diyanet namaz vakitleri, kıble pusulası, Kur’an ve dualar için Hilal’i indirin:', 'Download Hilal for prayer times, Qibla compass, Qur’an and duas:')}\n` +
+    `🌙 Hilal — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}\n` +
     HILAL_PLAY_URL,
   );
   return parts.join('\n\n');
