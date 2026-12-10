@@ -229,10 +229,10 @@ const buildVerseShareText = (verse, { includeArabic = true, includeLatin = true 
         || tL(sourceInfo.attribution, sourceInfo.attributionEn || sourceInfo.attribution);
       if (mealName) mealLine = `*${tL('Meal', 'Translation')}:* ${mealName}`;
     } catch {}
-    parts.push(mealLine ? `_“${verse.translation}”_\n${mealLine}` : `_“${verse.translation}”_`);
+    parts.push(`_“${verse.translation}”_`);
+    if (mealLine) parts.push(mealLine);
   }
   parts.push(
-    `———\n` +
     `*🌙 Hilal* — ${tL('namaz vakitleri, kıble ve dualar', 'prayer times, Qibla and duas')}: ${HILAL_PLAY_URL}`,
   );
   return parts.join('\n\n');
